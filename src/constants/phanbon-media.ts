@@ -24,6 +24,18 @@ export const PHANBON_MEDIA = {
   } satisfies MediaVideo,
 } as const;
 
+/**
+ * "Fertilise right" photo strip: work on the main crops of the area (client request: rubber, pepper, cashew,
+ * coffee). Unsplash photos + the client's own pepper photo. Timings are common practice in the South-East /
+ * Central Highlands, shown as a guide only (the caption says the technician adjusts to the garden).
+ */
+export const FIELD_CROPS = [
+  { crop: "Cà phê", tip: "Bón 3–4 đợt trong mùa mưa", src: unsplash("photo-1772228616071-aa344913b93e", 900), alt: "Nông dân bên xô cà phê chín vừa thu hái" },
+  { crop: "Cao su", tip: "Bón đầu và cuối mùa mưa", src: unsplash("photo-1679321750279-a76a991fe107", 900), alt: "Người làm vườn cạo mủ cây cao su" },
+  { crop: "Hồ tiêu", tip: "Rải quanh gốc trụ, chia nhiều đợt", src: "/tieu.webp", alt: "Chùm tiêu xanh trên trụ tiêu" },
+  { crop: "Điều", tip: "Bón đầu mùa mưa và trước khi ra hoa", src: unsplash("photo-1754449503068-43215deac414", 900), alt: "Trái điều chín còn nguyên hạt" },
+] as const;
+
 /** High-resolution default photos for the crop picker (CMS defaults – see lib/content/default-content.ts). */
 export const CROP_PHOTOS = {
   coffee: unsplash("photo-1672851613221-c56f31efce8c", 1600),

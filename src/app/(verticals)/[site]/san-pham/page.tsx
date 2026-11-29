@@ -96,18 +96,19 @@ export default async function ProductListing({ params, searchParams }: Props) {
           </button>
         </form>
       </VPageHead>
-      <Container className="grid gap-10 py-12 md:py-16 lg:grid-cols-[250px_1fr] lg:gap-14">
+      {/* wider than the default container so the filters sit further left and the grid fits 4 cards per row (client request, same as /phanbon/san-pham) */}
+      <Container className="grid max-w-[1440px] gap-10 py-12 md:py-16 lg:grid-cols-[230px_1fr] lg:gap-8 xl:gap-10">
         {/* Filters: product group + brand (per the client's sketch) */}
         <aside aria-label="Bộ lọc sản phẩm" className="lg:sticky lg:top-28 lg:self-start">
           <p className="mb-2 px-3.5 text-caption font-medium text-v-mute">Nhóm sản phẩm</p>
-          <ul className="flex gap-1 overflow-x-auto pb-2 [scrollbar-width:none] lg:block lg:space-y-0.5 lg:pb-0 [&::-webkit-scrollbar]:hidden [&_a]:whitespace-nowrap">
+          <ul className="flex gap-1 overflow-x-auto pb-2 [scrollbar-width:none] lg:block lg:space-y-0.5 lg:pb-0 [&::-webkit-scrollbar]:hidden [&_a]:whitespace-nowrap lg:[&_a]:whitespace-normal">
             <li><FilterLink href={url({ hang: brand })} active={!category}>Tất cả</FilterLink></li>
             {categories.map((c) => (
               <li key={c.slug}><FilterLink href={url({ nhom: c.slug, hang: brand })} active={category?.slug === c.slug}>{c.name}</FilterLink></li>
             ))}
           </ul>
           <p className="mb-2 mt-6 px-3.5 text-caption font-medium text-v-mute lg:mt-9">Thương hiệu</p>
-          <ul className="flex gap-1 overflow-x-auto pb-2 [scrollbar-width:none] lg:block lg:space-y-0.5 lg:pb-0 [&::-webkit-scrollbar]:hidden [&_a]:whitespace-nowrap">
+          <ul className="flex gap-1 overflow-x-auto pb-2 [scrollbar-width:none] lg:block lg:space-y-0.5 lg:pb-0 [&::-webkit-scrollbar]:hidden [&_a]:whitespace-nowrap lg:[&_a]:whitespace-normal">
             <li><FilterLink href={url({ nhom: category?.slug })} active={!brand}>Tất cả</FilterLink></li>
             {brands.map((b) => (
               <li key={b}><FilterLink href={url({ nhom: category?.slug, hang: b })} active={brand === b}>{b}</FilterLink></li>
@@ -120,9 +121,9 @@ export default async function ProductListing({ params, searchParams }: Props) {
             <span className="font-semibold text-v-fg">{items.length}</span> sản phẩm{brand ? ` · ${brand}` : ""}{q ? ` · kết quả cho “${q}”` : ""}
           </p>
           {items.length ? (
-            <div className="grid grid-cols-2 gap-x-3 gap-y-10 md:gap-x-5 xl:grid-cols-3">
+            <div className="grid grid-cols-2 gap-x-3 gap-y-10 md:grid-cols-3 md:gap-x-5 xl:grid-cols-4">
               {items.map((p, i) => (
-                <Reveal key={p.slug} delay={(i % 3) * 70}>
+                <Reveal key={p.slug} delay={(i % 4) * 60}>
                   <VProductCard product={p} headingLevel="h2" />
                 </Reveal>
               ))}

@@ -14,6 +14,6 @@ export type MediaVideo = {
 };
 
 /** Unsplash CDN URL for a photo id (or an `uploads/…` path), resized to `w` px wide. */
-export const unsplash = (id: string, w = 1600) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=75`;
-/** Mixkit clip in descending quality; the 360p file always exists. */
-export const mixkit = (id: number) => [720, 360].map((q) => `https://assets.mixkit.co/videos/${id}/${id}-${q}.mp4`);
+export const unsplash = (id: string, w = 1600) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=80`;
+/** Mixkit clip in 1080p, 720p and 360p (MediaVideo picks the order per screen; a missing size falls through). */
+export const mixkit = (id: number) => [1080, 720, 360].map((q) => `https://assets.mixkit.co/videos/${id}/${id}-${q}.mp4`);
