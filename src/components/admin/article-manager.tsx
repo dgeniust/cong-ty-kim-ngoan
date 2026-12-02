@@ -15,7 +15,8 @@ import type { ArticleBlock } from "@/types/phanbon";
 import type { Vertical } from "@/lib/verticals";
 import type { PreviewMessage } from "./article-preview-frame";
 import { cn } from "@/lib/utils";
-import { BTN_DANGER, BTN_PRIMARY, BTN_TEXT, ImagesField, PageHeader, TextField, Toggle } from "./notion-ui";
+import { BTN_DANGER, BTN_PRIMARY, BTN_TEXT, FieldLabel, ImagesField, PageHeader, TextField, Toggle } from "./notion-ui";
+import { NonBeBadge } from "@/components/shared/non-be";
 
 type Section = StoredArticle["section"];
 /** Article as edited in the admin – blocks carry a client-only key so React keeps their inputs stable. */
@@ -299,10 +300,10 @@ export function ArticleManager({ site, articles, preview }: { site: ArticleSite;
 
 /* ---------------- Side peek: write / edit an article ---------------- */
 
-function PropRow({ label, children, error }: { label: string; children: React.ReactNode; error?: string }) {
+function PropRow({ label, children, error, nonBe }: { label: string; children: React.ReactNode; error?: string; nonBe?: boolean }) {
   return (
     <div className="grid grid-cols-[120px_1fr] items-start gap-3 sm:grid-cols-[150px_1fr]">
-      <span className="pt-2 text-[13px] text-hub-ink/50">{label}</span>
+      <span className="pt-2 text-[13px] text-hub-ink/50"><FieldLabel label={label} nonBe={nonBe} /></span>
       <div>
         {children}
         {error && <p className="mt-0.5 text-[12px] text-[#d1242f]">{error}</p>}
@@ -476,6 +477,11 @@ function ArticlePeek({ site, original, initial, preview, onClose, onDelete, onSa
           />
           {err("title") && <p className="text-[13px] text-[#d1242f]">{err("title")}</p>}
 
+          {/* Backend stores only "Tin tức" (title, slug, content, cover, draft). Giới thiệu / Dịch vụ stay local. */}
+          {d.section !== "tin-tuc" && (
+            <p className="mt-3 text-[13px]"><NonBeBadge label="Chuyên mục này chưa dùng BE – lưu cục bộ" /></p>
+          )}
+
           {/* properties */}
           <div className="mt-5 space-y-1 border-b border-hub-line pb-5">
             {sections.length > 1 && (
@@ -502,13 +508,13 @@ function ArticlePeek({ site, original, initial, preview, onClose, onDelete, onSa
                 />
               </div>
             </PropRow>
-            <PropRow label="Ngày đăng" error={err("date")}>
+            <PropRow label="Ngày đăng" error={err("date")} nonBe>
               <input type="date" value={d.date} aria-label="Ngày đăng" onChange={(e) => set("date")(e.target.value)} className={PROP_INPUT} />
             </PropRow>
-            <PropRow label="Tác giả" error={err("author")}>
+            <PropRow label="Tác giả" error={err("author")} nonBe>
               <input value={d.author} aria-label="Tác giả" aria-invalid={err("author") ? true : undefined} onChange={(e) => set("author")(e.target.value)} className={PROP_INPUT} />
             </PropRow>
-            <PropRow label="Thẻ" error={err("tags")}>
+            <PropRow label="Thẻ" error={err("tags")} nonBe>
               <input
                 value={tagText}
                 aria-label="Thẻ, cách nhau bằng dấu phẩy"
@@ -527,6 +533,7 @@ function ArticlePeek({ site, original, initial, preview, onClose, onDelete, onSa
 
             <TextField
               label="Tóm tắt"
+              nonBe
               required
               multiline
               value={d.excerpt}
@@ -539,7 +546,7 @@ function ArticlePeek({ site, original, initial, preview, onClose, onDelete, onSa
 
             {arts.length > 0 && !d.cover && (
               <fieldset>
-                <legend className="mb-1.5 text-[13px] font-medium text-hub-ink/75">Hình minh hoạ (dùng khi chưa có ảnh bìa)</legend>
+                <legend className="mb-1.5 text-[13px] font-medium text-hub-ink/75"><FieldLabel label="Hình minh hoạ (dùng khi chưa có ảnh bìa)" nonBe /></legend>
                 <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
                   {arts.map((k) => (
                     <button key={k} type="button" aria-pressed={d.art === k} onClick={() => set("art")(k)} className={cn("flex flex-col items-center gap-1 rounded-lg border p-2 text-[11px] transition-colors", d.art === k ? "border-hub-blue bg-hub-blue-tint text-hub-blue" : "border-hub-line text-hub-ink/55 hover:bg-hub-ink/[0.03]")}>

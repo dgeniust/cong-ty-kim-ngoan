@@ -1,10 +1,10 @@
+import { NonBe } from "@/components/shared/non-be";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { getCategory } from "@/lib/mock/categories";
 import type { Product } from "@/types/phanbon";
 import { cn } from "@/lib/utils";
 
-export type LabelProduct = Pick<Product, "slug" | "name" | "categorySlug" | "ingredients" | "crops" | "packing" | "featured" | "isNew">;
+export type LabelProduct = Pick<Product, "slug" | "name" | "categorySlug" | "categoryName" | "ingredients" | "crops" | "packing" | "featured" | "isNew">;
 
 const NUTRIENT = [
   { key: "Đạm", short: "N", bar: "bg-brand-500" },
@@ -34,7 +34,7 @@ export function npkOf(p: Pick<Product, "ingredients" | "name">) {
  */
 export function NpkLabel({ product: p, className }: { product: LabelProduct; className?: string }) {
   const npk = npkOf(p);
-  const category = getCategory(p.categorySlug)?.name;
+  const category = p.categoryName;
   const isDrug = p.categorySlug.startsWith("thuoc") || p.categorySlug === "kich-thich-sinh-truong";
   const max = npk ? Math.max(30, ...npk.values) : 1;
   // not NPK: use the main ingredient with a % as the "formula" (e.g. "60% K₂O", "≥ 55% hữu cơ")
@@ -45,8 +45,10 @@ export function NpkLabel({ product: p, className }: { product: LabelProduct; cla
       <div className={cn("relative px-5 pb-4 pt-4", isDrug ? "bg-brand-100 text-brand-900" : "bg-brand-900 text-white")}>
         <p className={cn("flex items-center justify-between gap-3 text-caption", isDrug ? "text-brand-800" : "text-white/70")}>
           <span className="truncate">{category}</span>
-          {p.featured && <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-micro font-semibold", isDrug ? "bg-brand-900 text-white" : "bg-sun-300 text-brand-900")}>Bán chạy</span>}
+          {p.featured && <NonBe><span className={cn("shrink-0 rounded-full px-2 py-0.5 text-micro font-semibold", isDrug ? "bg-brand-900 text-white" : "bg-sun-300 text-brand-900")}>Bán chạy</span></NonBe>}
         </p>
+        {/* formula / main ingredient: derived from `ingredients` – not in the backend yet */}
+        <NonBe as="div">
         <p className="mt-1.5 flex items-baseline gap-1.5 font-semibold tabular-nums leading-none tracking-[-0.03em]">
           {npk ? (
             <>
@@ -62,9 +64,11 @@ export function NpkLabel({ product: p, className }: { product: LabelProduct; cla
             <span className="text-h4 line-clamp-1 leading-tight tracking-[-0.01em]">{isDrug ? "Thuốc BVTV" : category}</span>
           )}
         </p>
+        </NonBe>
       </div>
 
       <div className="flex flex-1 flex-col p-5">
+        <NonBe as="div">
         {npk ? (
           <dl className="space-y-2" aria-label={`Tỉ lệ dinh dưỡng ${npk.formula}`}>
             {NUTRIENT.map((n, i) => (
@@ -89,15 +93,16 @@ export function NpkLabel({ product: p, className }: { product: LabelProduct; cla
             ))}
           </dl>
         )}
+        </NonBe>
 
         <h3 className="mt-4 text-body font-semibold leading-snug text-brand-900">
           <Link href={`/phanbon/san-pham/${p.slug}`} className="after:absolute after:inset-0 after:rounded-2xl after:content-[''] group-hover:text-brand-700">
             {p.name}
           </Link>
         </h3>
-        <p className="mt-1.5 line-clamp-1 text-caption text-ink-muted">Hợp: {p.crops.join(" · ")}</p>
+        <p className="mt-1.5 line-clamp-1 text-caption text-ink-muted"><NonBe>Hợp: {p.crops.join(" · ")}</NonBe></p>
         <p className="mt-auto flex items-center justify-between gap-3 border-t border-brand-900/10 pt-3 text-caption">
-          <span className="truncate text-ink-subtle">{p.packing.join(" / ")}</span>
+          <span className="truncate text-ink-subtle"><NonBe>{p.packing.join(" / ")}</NonBe></span>
           <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-brand-700">
             Chi tiết <ArrowRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden />
           </span>

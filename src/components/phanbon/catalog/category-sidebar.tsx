@@ -2,7 +2,7 @@ import { telHref } from "@/lib/verticals";
 import Link from "next/link";
 import { Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { categoryGroups } from "@/lib/mock/categories";
+import { getFertilizerCategoryGroups } from "@/lib/categories/server";
 import { cn } from "@/lib/utils";
 
 const linkCls = (on: boolean) =>
@@ -13,7 +13,8 @@ const linkCls = (on: boolean) =>
 
 const Count = ({ n }: { n?: number }) => <span className="text-caption tabular-nums text-ink-subtle">{n ?? 0}</span>;
 
-export function CategorySidebar({ active, counts, phone }: { active?: string; counts: Record<string, number>; phone: string }) {
+export async function CategorySidebar({ active, counts, phone }: { active?: string; counts: Record<string, number>; phone: string }) {
+  const categoryGroups = await getFertilizerCategoryGroups();
   return (
     <aside className="space-y-6 lg:sticky lg:top-28">
       <nav aria-label="Danh mục sản phẩm" className="rounded-lg bg-surface p-4">
@@ -56,7 +57,8 @@ export function CategorySidebar({ active, counts, phone }: { active?: string; co
 }
 
 /** Horizontal category chips for small screens (sidebar is shown on lg+). */
-export function CategoryChips({ active }: { active?: string }) {
+export async function CategoryChips({ active }: { active?: string }) {
+  const categoryGroups = await getFertilizerCategoryGroups();
   const items = [{ slug: "", name: "Tất cả" }, ...categoryGroups.flatMap((g) => [g, ...g.children])];
   return (
     <nav aria-label="Danh mục sản phẩm" className="-mx-4 mb-8 overflow-x-auto px-4 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:hidden [&::-webkit-scrollbar]:hidden">

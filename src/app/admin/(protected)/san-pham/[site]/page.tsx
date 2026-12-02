@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { ProductManager, type AdminProduct, type AdminSite } from "@/components/admin/product-manager";
 import { getBrands, getCategories } from "@/lib/data/catalog";
-import { categories as fertilizerCategories } from "@/lib/mock/categories";
+import { getFertilizerCategories } from "@/lib/categories/server";
 import { getCatalogProducts, getFertilizerProducts } from "@/lib/products/server";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +14,8 @@ export default async function ProductsAdminPage({ params }: { params: Promise<{ 
   const s = site as AdminSite;
 
   if (s === "phanbon") {
-    const products = (await getFertilizerProducts()) as AdminProduct[];
+    // Categories come from the backend when enabled (only those can be assigned to a backend product).
+    const [products, fertilizerCategories] = await Promise.all([getFertilizerProducts() as Promise<AdminProduct[]>, getFertilizerCategories()]);
     // only leaf categories (with a parent) can be assigned; parent groups prefix the name for easier picking
     const parents = new Map(fertilizerCategories.filter((c) => !c.parent).map((c) => [c.slug, c.name]));
     const used = new Set(products.map((p) => p.categorySlug));
@@ -24,6 +25,6 @@ export default async function ProductsAdminPage({ params }: { params: Promise<{ 
     return <ProductManager site={s} products={products} categories={categories} brands={[]} />;
   }
 
-  const [products, brands] = await Promise.all([getCatalogProducts(s), getBrands(s)]);
-  return <ProductManager site={s} products={products as AdminProduct[]} categories={getCategories(s).map(({ slug, name }) => ({ slug, name }))} brands={brands} />;
+  const [products, brands, categories] = await Promise.all([getCatalogProducts(s), getBrands(s), getCategories(s)]);
+  return <ProductManager site={s} products={products as AdminProduct[]} categories={categories.map(({ slug, name }) => ({ slug, name }))} brands={brands} />;
 }

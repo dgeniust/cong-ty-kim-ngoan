@@ -1,3 +1,4 @@
+import { NonBe } from "@/components/shared/non-be";
 import Link from "next/link";
 import { SmartImage } from "@/components/shared/smart-image";
 import type { NewsItem } from "@/types/catalog";
@@ -19,14 +20,14 @@ export function VNewsCard({ item, large, headingLevel: Heading = "h3" }: { item:
         <p className="flex gap-2 text-caption text-v-mute">
           <time dateTime={item.date}>{formatDate(item.date)}</time>
           <span aria-hidden>·</span>
-          <span>{item.readingMinutes} phút đọc</span>
+          <NonBe>{item.readingMinutes} phút đọc</NonBe>
         </p>
         <Heading className={cn("mt-2 font-semibold leading-snug tracking-[-0.02em] text-v-fg transition-colors duration-200 group-hover:text-v-accent", large ? "text-h3" : "text-title")}>
           <Link href={item.href} className="after:absolute after:inset-0 after:content-['']">
             {item.title}
           </Link>
         </Heading>
-        <p className={cn("mt-2.5 text-body leading-relaxed text-v-mute", !large && "line-clamp-2")}>{item.excerpt}</p>
+        <p className={cn("mt-2.5 text-body leading-relaxed text-v-mute", !large && "line-clamp-2")}><NonBe>{item.excerpt}</NonBe></p>
       </div>
     </article>
   );

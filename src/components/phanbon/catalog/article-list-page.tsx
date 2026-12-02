@@ -1,3 +1,4 @@
+import { NonBeBadge } from "@/components/shared/non-be";
 import Link from "next/link";
 import { Container } from "@/components/shared/container";
 import { articleSections } from "@/lib/mock/articles";
@@ -20,7 +21,7 @@ export async function ArticleListPage({ section, page: pageParam }: { section: A
 
   return (
     <>
-      <PageHero title={meta.title} description={meta.description} crumbs={[{ label: meta.title }]} image={PB_PAGE_IMAGES[section]}>
+      <PageHero title={meta.title} description={section === "tin-tuc" ? meta.description : <>{meta.description} <NonBeBadge label="Chưa dùng BE – nội dung cục bộ" /></>} crumbs={[{ label: meta.title }]} image={PB_PAGE_IMAGES[section]}>
         <nav aria-label="Chuyên mục" className="mt-8 flex flex-wrap gap-2">
           {(Object.keys(articleSections) as ArticleSection[]).map((s) => (
             <Link

@@ -16,7 +16,7 @@ export const dynamicParams = false;
  */
 export default async function VerticalHomePage({ params }: { params: Promise<{ site: string }> }) {
   const { site, vertical } = await resolveSite((await params).site);
-  const categories = getCategories(site);
+  const categories = await getCategories(site);
   const content = await getCatalogContent(site);
   const props = {
     vertical,

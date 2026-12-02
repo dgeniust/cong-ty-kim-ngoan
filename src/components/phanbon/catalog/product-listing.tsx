@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Container } from "@/components/shared/container";
 import { JsonLd } from "@/components/shared/json-ld";
 import { getContent } from "@/lib/content/store";
-import { categories, categoryScope } from "@/lib/mock/categories";
+import { getFertilizerCategories } from "@/lib/categories/server";
+import type { Category } from "@/types/phanbon";
 import { getFertilizerProducts } from "@/lib/products/server";
 import type { Product } from "@/types/phanbon";
 import { absoluteUrl } from "@/lib/site";
@@ -33,10 +34,13 @@ function sortProducts(items: Product[], sort: string) {
   }
 }
 
-function countByCategory(products: Product[]) {
+/** A slug plus its direct children (the backend filters by exact category; groups list their children too). */
+const scopeOf = (categories: Category[], slug: string) => [slug, ...categories.filter((c) => c.parent === slug).map((c) => c.slug)];
+
+function countByCategory(products: Product[], categories: Category[]) {
   const counts: Record<string, number> = { __all: products.length };
   for (const c of categories) {
-    const scope = categoryScope(c.slug);
+    const scope = scopeOf(categories, c.slug);
     counts[c.slug] = products.filter((p) => scope.includes(p.categorySlug)).length;
   }
   return counts;
@@ -44,7 +48,7 @@ function countByCategory(products: Product[]) {
 
 type Props = {
   title: string;
-  description?: string;
+  description?: React.ReactNode;
   crumbs: Crumb[];
   basePath: string;
   categorySlug?: string;
@@ -52,10 +56,10 @@ type Props = {
 };
 
 export async function ProductListing({ title, description, crumbs, basePath, categorySlug, searchParams }: Props) {
-  const products = await getFertilizerProducts();
+  const [products, categories] = await Promise.all([getFertilizerProducts(), getFertilizerCategories()]);
   const { site } = await getContent();
   const sort = searchParams["sap-xep"] ?? "noi-bat";
-  const scope = categorySlug ? categoryScope(categorySlug) : null;
+  const scope = categorySlug ? scopeOf(categories, categorySlug) : null;
   const filtered = sortProducts(scope ? products.filter((p) => scope.includes(p.categorySlug)) : products, sort);
   const { items, page, totalPages } = paginate(filtered, Number(searchParams.page) || 1, PER_PAGE);
 
@@ -78,7 +82,7 @@ export async function ProductListing({ title, description, crumbs, basePath, cat
       {/* wider than the default container so the sidebar sits further left and the grid fits 4 cards per row (client request) */}
       <Container className="grid max-w-[1440px] gap-12 py-12 md:py-16 lg:grid-cols-[240px_1fr] lg:gap-8 xl:gap-10">
         <div className="hidden lg:block">
-          <CategorySidebar active={categorySlug} counts={countByCategory(products)} phone={site.phone} />
+          <CategorySidebar active={categorySlug} counts={countByCategory(products, categories)} phone={site.phone} />
         </div>
         <div className="min-w-0">
           <CategoryChips active={categorySlug} />

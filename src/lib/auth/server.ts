@@ -1,40 +1,94 @@
 import "server-only";
-import { cookies } from "next/headers";
-import { timingSafeEqual } from "crypto";
-import { authEnv } from "@/lib/env";
-import { SESSION_COOKIE, verifySession, type Role, type Session } from "./session";
-
-type UserRecord = { email: string; password: string; role: Role };
 
 /**
- * Users come from env. Replace with a DB lookup (+ bcrypt) when needed;
- * everything else only relies on the Session { sub, role } shape.
+ * Server-side session helpers for Server Components, Server Actions and Route Handlers.
+ *
+ * Layered admin protection:
+ *  1. `src/proxy.ts` blocks unauthenticated `/admin/*` requests before rendering.
+ *  2. `requireAdminPage()` re-checks the decrypted session + ADMIN role inside the admin layout.
+ *  3. `requireAdminSession()` is called by every Server Action / Route Handler that mutates data.
+ *  4. The backend validates the bearer token on every admin endpoint.
  */
-function getUsers(): UserRecord[] {
-  const { ADMIN_EMAIL, ADMIN_PASSWORD } = authEnv();
-  return [{ email: ADMIN_EMAIL, password: ADMIN_PASSWORD, role: "ADMIN" }];
-}
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { ApiError } from "@/lib/api/errors";
+import type { AdminSessionInfo } from "@/types/api";
+import { hasRole } from "./rbac";
+import { isAccessTokenFresh, sealSession, SESSION_COOKIE, sessionCookieOptions, toSessionInfo, unsealSession, type AdminSession } from "./session";
+import { refreshSession } from "./token-refresh";
 
-function safeEqual(a: string, b: string) {
-  const ab = Buffer.from(a);
-  const bb = Buffer.from(b);
-  return ab.length === bb.length && timingSafeEqual(ab, bb);
-}
+/** Session as used across the app. `sub` (= backend username) is kept for the existing admin UI. */
+export type Session = AdminSession & { sub: string };
 
-export function authenticate(email: string, password: string): Session | null {
-  const user = getUsers().find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
-  if (!user || !safeEqual(user.password, password)) return null;
-  return { sub: user.email, role: user.role };
-}
-
+/** Decrypt the session cookie of the current request (or `null`). */
 export async function getSession(): Promise<Session | null> {
   const store = await cookies();
-  return verifySession(store.get(SESSION_COOKIE)?.value);
+  const session = await unsealSession(store.get(SESSION_COOKIE)?.value);
+  return session ? { ...session, sub: session.username } : null;
 }
 
-/** Throws unless the current user has the ADMIN role. Use in every server action / route that mutates content. */
-export async function requireAdmin(): Promise<Session> {
+/** Non-secret session projection for UI (username, role, expiry). */
+export async function getSessionInfo(): Promise<AdminSessionInfo | null> {
   const session = await getSession();
-  if (!session || session.role !== "ADMIN") throw new Error("FORBIDDEN");
+  return session ? toSessionInfo(session) : null;
+}
+
+/**
+ * Persist the session cookie. Only allowed in Server Actions / Route Handlers; during a Server
+ * Component render Next.js forbids cookie writes, so we swallow that error (the proxy keeps the
+ * cookie fresh for page renders).
+ */
+export async function persistSession(session: AdminSession): Promise<boolean> {
+  try {
+    (await cookies()).set(SESSION_COOKIE, await sealSession(session), sessionCookieOptions(session));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Delete the session cookie (logout / failed refresh). Best effort outside actions/handlers. */
+export async function clearSession(): Promise<void> {
+  try {
+    (await cookies()).delete(SESSION_COOKIE);
+  } catch {
+    /* read-only context (Server Component render) */
+  }
+}
+
+/** Throw `AUTH_REQUIRED` unless an ADMIN session exists. Use in Server Actions / Route Handlers. */
+export async function requireAdminSession(): Promise<Session> {
+  const session = await getSession();
+  if (!session || !hasRole(session, "ADMIN")) {
+    throw new ApiError({ status: 401, code: "AUTH_REQUIRED", message: "Bạn cần đăng nhập bằng tài khoản quản trị." });
+  }
   return session;
+}
+
+/** Backwards-compatible name used by existing Server Actions and route handlers. */
+export const requireAdmin = requireAdminSession;
+
+/** Page guard: redirect to the login page unless an ADMIN session exists. */
+export async function requireAdminPage(next = "/admin"): Promise<AdminSession> {
+  const session = await getSession();
+  if (!session || !hasRole(session, "ADMIN")) redirect(`/admin/login?next=${encodeURIComponent(next)}`);
+  return session;
+}
+
+/**
+ * Return a session whose access token is valid for at least the refresh skew,
+ * refreshing (single-flight) and persisting it if needed.
+ * Throws `SESSION_EXPIRED` (and clears the cookie) when the refresh token is rejected.
+ */
+export async function getFreshSession(force = false): Promise<AdminSession> {
+  const session = await requireAdminSession();
+  if (!force && isAccessTokenFresh(session)) return session;
+  try {
+    const refreshed = await refreshSession(session);
+    await persistSession(refreshed);
+    return refreshed;
+  } catch (error) {
+    if (error instanceof ApiError && error.code === "SESSION_EXPIRED") await clearSession();
+    throw error;
+  }
 }

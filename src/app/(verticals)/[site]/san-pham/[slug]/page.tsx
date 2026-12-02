@@ -1,3 +1,4 @@
+import { NonBe } from "@/components/shared/non-be";
 import { realImage } from "@/lib/og";
 import { fitTitle, metaDescription, socialMeta } from "@/lib/seo";
 import type { Metadata } from "next";
@@ -52,7 +53,7 @@ export default async function ProductDetail({ params }: { params: Params }) {
   const { site, vertical } = await resolveSite(rawSite);
   const product = await getProduct(site, slug);
   if (!product) notFound();
-  const category = getCategory(site, product.categorySlug);
+  const category = await getCategory(site, product.categorySlug);
   const related = (await getProducts(site, { category: product.categorySlug })).filter((p) => p.slug !== slug).slice(0, 4);
   const url = `${vertical.base}/san-pham/${product.slug}`;
 
@@ -89,12 +90,14 @@ export default async function ProductDetail({ params }: { params: Params }) {
 
         {/* SHORT part: identity, key spec, short description, highlights, quote box */}
         <div>
+          {/* brand, SKU, key spec, highlights, specs: not in the backend yet */}
           <p className="text-small text-v-mute">
-            {product.brand} <span className="text-v-mark">/</span> {product.sku}
+            <NonBe>{product.brand} <span className="text-v-mark">/</span> {product.sku}</NonBe>
           </p>
-          <p className="mt-3"><span className="inline-block rounded-full bg-v-pill px-4 py-1 text-h2 font-semibold tabular-nums text-v-on-pill">{product.keySpec}</span></p>
+          <p className="mt-3"><NonBe><span className="inline-block rounded-full bg-v-pill px-4 py-1 text-h2 font-semibold tabular-nums text-v-on-pill">{product.keySpec}</span></NonBe></p>
           <p className="mt-5 text-title leading-relaxed text-v-mute">{product.shortDescription}</p>
 
+          <NonBe as="div">
           <ul className="mt-8 space-y-3">
             {product.highlights.map((h) => (
               <li key={h} className="flex gap-3 text-lead text-v-fg">
@@ -103,6 +106,7 @@ export default async function ProductDetail({ params }: { params: Params }) {
               </li>
             ))}
           </ul>
+          </NonBe>
 
           <div className="mt-9 rounded-xl bg-v-raise p-6 md:p-8">
             <p className="text-caption font-medium text-v-mute">Giá</p>
@@ -143,7 +147,7 @@ export default async function ProductDetail({ params }: { params: Params }) {
               )}
             </div>
             {product.specs.length > 0 && (
-              <div>
+              <NonBe as="div">
                 <h3 className="text-h4 font-semibold text-v-fg">Thông số kỹ thuật</h3>
                 <dl className="mt-4 overflow-hidden rounded-xl bg-v-raise">
                   {product.specs.map((s, i) => (
@@ -153,7 +157,7 @@ export default async function ProductDetail({ params }: { params: Params }) {
                     </div>
                   ))}
                 </dl>
-              </div>
+              </NonBe>
             )}
           </div>
         </Container>

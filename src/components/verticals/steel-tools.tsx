@@ -1,5 +1,7 @@
 "use client";
 
+import { NonBe } from "@/components/shared/non-be";
+
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
@@ -51,7 +53,7 @@ export function CategoryExplorer({ groups }: { groups: ExplorerGroup[] }) {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h3 className="text-h3 font-semibold text-v-fg">{g.name}</h3>
-            <p className="mt-1.5 max-w-lg text-body text-v-mute">{g.description}</p>
+            <p className="mt-1.5 max-w-lg text-body text-v-mute"><NonBe>{g.description}</NonBe></p>
           </div>
           <Link href={g.href} className="inline-flex h-9 items-center gap-1.5 rounded-md bg-v-raise px-3.5 text-small font-medium text-v-fg transition-colors hover:bg-v-tint">
             Xem nhóm này <ArrowUpRight className="size-4" aria-hidden />
@@ -73,9 +75,9 @@ export function CategoryExplorer({ groups }: { groups: ExplorerGroup[] }) {
                   <Link href={p.href} className="after:absolute after:inset-0 after:content-['']">{p.name}</Link>
                 </td>
                 <td className="hidden pr-3 sm:table-cell">
-                  <span className="rounded-md bg-v-chip px-2 py-0.5 text-caption tabular-nums text-v-fg">{p.spec}</span>
+                  <span className="rounded-md bg-v-chip px-2 py-0.5 text-caption tabular-nums text-v-fg"><NonBe>{p.spec}</NonBe></span>
                 </td>
-                <td className="hidden pr-3 text-v-mute md:table-cell">{p.brand}</td>
+                <td className="hidden pr-3 text-v-mute md:table-cell"><NonBe>{p.brand}</NonBe></td>
                 <td className="text-right text-v-mute">Liên hệ</td>
               </tr>
             ))}

@@ -50,8 +50,7 @@ npm run dev                  # http://localhost:3000
 | `npx tsc --noEmit` | Type-check only |
 | `npx knip` | Find unused files/exports (config in `knip.json`) |
 
-Admin: open `/admin`, sign in with `ADMIN_EMAIL` / `ADMIN_PASSWORD`
-(development default: `admin@kimngoan.vn` / `1`).
+Admin: open `/admin`, sign in with a **backend admin account** (username + password, `POST /api/v1/admin/auth/login`).
 
 ---
 
@@ -64,9 +63,10 @@ validates the configuration at start-up and logs every problem immediately.
 | Variable | Required in prod | Description |
 | --- | :---: | --- |
 | `NEXT_PUBLIC_SITE_URL` | ✓ | Public origin without trailing slash. Drives `metadataBase`, canonical URLs, sitemap, robots, JSON-LD. Fallback in production: `https://kimngoan.com`; in dev: `http://localhost:3000`. |
-| `ADMIN_EMAIL` | ✓ | Admin login e-mail. |
-| `ADMIN_PASSWORD` | ✓ | Admin password, ≥ 8 characters in production. |
-| `AUTH_SECRET` | ✓ | Session signing key, ≥ 32 characters (`openssl rand -base64 48`). Rotating it signs everyone out. |
+| `API_ORIGIN` | ✓ | Backend Phan Bon API origin, server-only (no `/api/v1`, no trailing slash). Empty → integration off, local data only. |
+| `AUTH_SECRET` | ✓ | Key that encrypts the admin session cookie, ≥ 32 characters (`openssl rand -base64 48`). Rotating it signs everyone out. |
+| `NEXT_PUBLIC_HIGHLIGHT_NON_BE` |  | `1` (default) paints data not provided by the backend red; `0` renders it normally. |
+| `BFF_MAX_BODY_BYTES` |  | Max upload body accepted by `/api/bff/*` (default 52 000 000). |
 | `DATA_DIR` |  | Directory for admin data and uploads. Default `data` (relative to the project root). Must be writable and backed up. |
 
 Platform-provided: `NODE_ENV`, `NEXT_RUNTIME` (read by Next.js / instrumentation).
@@ -218,8 +218,12 @@ create index articles_public_idx on articles (site, section, published_on desc) 
 order by published_on desc`; `upsertArticleAction` becomes an `insert … on conflict (site, section, slug) do
 update` (or an update by `id`). Tags can move to their own table later if tag pages are needed.
 
-**Authentication.** `proxy.ts` gates `/admin/**` and `/api/admin/**` with a signed cookie; the protected
-admin layout re-checks the session on the server (defence in depth). Admin responses are sent with
+**Authentication (backend).** The login form posts to a Server Action that calls the backend; the access and
+refresh JWTs are sealed into one encrypted cookie (`kn_session`, JWE A256GCM, `HttpOnly; Secure; SameSite=Strict`)
+and never reach JavaScript. `proxy.ts` gates `/admin/**` and `/api/admin/**`, refreshing the access token shortly
+before it expires (single-flight); the protected admin layout re-checks the session on the server, and the backend
+validates every bearer token. Browser-side admin calls (categories, account) go through the same-origin BFF
+`/api/bff/*` (allowlist + CSRF header + Origin check), which injects the token and refreshes on `401`. Admin responses are sent with
 `X-Robots-Tag: noindex` and `Cache-Control: no-store`.
 
 **Caching.** Catalog products, articles and category pages are prerendered (SSG) with
@@ -231,6 +235,39 @@ immutable.
 skeletons, except where streaming a skeleton would turn a 404 into a 200 (fertilizer category pages).
 
 ---
+
+## Backend integration
+
+Products, categories and news come from the **Backend Phan Bon API** (`FRONTEND_API_INTEGRATION.md`) when
+`API_ORIGIN` is set. `site_type` 1/2/3 ↔ `/phanbon` · `/satthep` · `/lopxe` (`lib/api/site-map.ts`).
+
+| Layer | Path | Role |
+| --- | --- | --- |
+| Types | `types/api/*` | Request/response contracts (raw arrays, `Paginated<T>`, error envelope) |
+| HTTP core | `lib/api/*` | Fetch wrapper, timeout/abort, `ApiError`, GET-only retry, server/browser transports, cache tags, BFF allowlist |
+| Services | `services/*` | One typed function per endpoint, transport-agnostic |
+| Adapters | `lib/backend/*` | Backend → existing app types (`Product`, `CatalogProduct`, `StoredArticle`…), block ⇄ text codec, admin write sync |
+| Auth | `lib/auth/*`, `proxy.ts`, `app/api/bff/[...path]` | Encrypted session, single-flight refresh, CSRF |
+| Hooks / validation | `hooks/*`, `validations/*` | React Query (categories, account screens), Zod schemas |
+
+**Backend first, local data for the rest.** The existing seams (`lib/products/server.ts`, `lib/data/catalog.ts`,
+`lib/categories/server.ts`, `lib/articles/server.ts`) read the backend; fields it does not model yet are merged
+from the local store by slug and wrapped in `<NonBe>` → **painted red** (`NEXT_PUBLIC_HIGHLIGHT_NON_BE`):
+
+| Entity | From the backend | Not in the backend yet (red) |
+| --- | --- | --- |
+| Fertilizer product | name, slug, category, short/long description, images | SKU, packing, origin, ingredients, uses, usage, crops, featured, new |
+| Tyre / steel product | same as above | brand, SKU, key spec, specs, highlights, illustration, featured, new |
+| Category | name, slug, parent | description, illustration |
+| News ("tin-tuc") | title, slug, content (blocks stored as text), cover, published/draft, date | excerpt, author, tags, illustration; reading time on lists |
+| Giới thiệu / Dịch vụ, settings, page copy | — | everything (local JSON, badge "Chưa dùng BE") |
+
+Admin saves send the backend fields to the API (images → `image_plan`, cover → `thumbnail`) and keep writing the
+non-backend fields to `DATA_DIR`. If the backend is unreachable, public pages fall back to the local data and log
+`[backend] … thất bại`. New admin screens: *Danh mục sản phẩm* (`/admin/danh-muc`) and *Tài khoản* (`/admin/tai-khoan`).
+
+Public reads are cached with tags (`products`/`news` 60 s because image URLs are presigned and expire,
+`categories` 600 s) and expired immediately after every admin write.
 
 ## SEO
 

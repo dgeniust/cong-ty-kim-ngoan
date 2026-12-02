@@ -4,6 +4,7 @@ import { QuickConsult } from "@/components/phanbon/quick-consult";
 import { BrandMarquee } from "@/components/phanbon/brand-marquee";
 import { HeroCropPanel, type HeroCrop } from "@/components/phanbon/hero-crop-panel";
 import { categoryHref, PbHero } from "@/components/phanbon/pb-hero";
+import { getFertilizerCategories } from "@/lib/categories/server";
 import { MediaVideo } from "@/components/shared/media-video";
 import { FIELD_CROPS, PHANBON_COPY, PHANBON_MEDIA } from "@/constants/phanbon-media";
 import { PlantDoctor } from "@/components/phanbon/plant-doctor";
@@ -37,7 +38,7 @@ import { BrandText } from "@/components/shared/brand-text";
  * stock media live in constants/phanbon-media.ts.
  */
 
-const toLabel = (p: Product): LabelProduct => ({ slug: p.slug, name: p.name, categorySlug: p.categorySlug, ingredients: p.ingredients, crops: p.crops, packing: p.packing, featured: p.featured, isNew: p.isNew });
+const toLabel = (p: Product): LabelProduct => ({ slug: p.slug, name: p.name, categorySlug: p.categorySlug, categoryName: p.categoryName, ingredients: p.ingredients, crops: p.crops, packing: p.packing, featured: p.featured, isNew: p.isNew });
 
 function SectionHead({ id, no, kicker, title, lead, action }: { id: string; no: string; kicker: string; title: React.ReactNode; lead?: string; action?: React.ReactNode }) {
   return (
@@ -59,7 +60,7 @@ function SectionHead({ id, no, kicker, title, lead, action }: { id: string; no: 
 export default async function HomePage() {
   const content = await getContent();
   const { site, about } = content;
-  const products = await getFertilizerProducts();
+  const [products, categories] = await Promise.all([getFertilizerProducts(), getFertilizerCategories()]);
   const featured = [...products].sort((a, b) => Number(!!b.featured) - Number(!!a.featured)).slice(0, 6);
   const news = await getFertilizerArticles("tin-tuc");
   const { COMPANY } = await getSettings();
@@ -76,6 +77,7 @@ export default async function HomePage() {
         hours={formatOpeningHours(COMPANY.openingHours)}
         groups={content.products.items}
         features={content.features}
+        categories={categories}
       />
 
       {/* 01. By crop – distributors + crop photo with suggestions (moved down from the old hero) */}
@@ -137,7 +139,7 @@ export default async function HomePage() {
                   <ul className="mt-2">
                     {g.bullets.map((b) => (
                       <li key={b}>
-                        <Link href={categoryHref(b)} className="group flex min-h-9 items-center justify-between gap-3 text-body text-ink-muted transition-colors hover:text-brand-900">
+                        <Link href={categoryHref(b, categories)} className="group flex min-h-9 items-center justify-between gap-3 text-body text-ink-muted transition-colors hover:text-brand-900">
                           {b}
                           <ArrowUpRight className="size-4 text-brand-600 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden />
                         </Link>

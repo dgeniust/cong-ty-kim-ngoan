@@ -1,3 +1,4 @@
+import { NonBe } from "@/components/shared/non-be";
 import Link from "next/link";
 import { Phone } from "lucide-react";
 import type { CatalogContent, CatalogProduct } from "@/types/catalog";
@@ -65,10 +66,10 @@ export function SteelBoard({ quote, products, base, phone, today }: { quote: Non
                     <Link href={`${base}/san-pham/${p.slug}`} className="after:absolute after:inset-0 after:content-[''] group-hover:underline">
                       {p.name}
                     </Link>
-                    <span className="mt-0.5 block text-caption font-normal tabular-nums text-white/55 sm:hidden">{p.keySpec}</span>
+                    <span className="mt-0.5 block text-caption font-normal tabular-nums text-white/55 sm:hidden"><NonBe>{p.keySpec}</NonBe></span>
                   </td>
-                  <td className="hidden tabular-nums text-white/70 sm:table-cell">{p.keySpec}</td>
-                  <td className="hidden text-white/70 md:table-cell">{p.brand}</td>
+                  <td className="hidden tabular-nums text-white/70 sm:table-cell"><NonBe>{p.keySpec}</NonBe></td>
+                  <td className="hidden text-white/70 md:table-cell"><NonBe>{p.brand}</NonBe></td>
                   <td className="text-right">
                     <span className="whitespace-nowrap text-small font-medium text-white/60">Liên hệ</span>
                   </td>

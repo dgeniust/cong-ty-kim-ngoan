@@ -1,3 +1,4 @@
+import { NonBe } from "@/components/shared/non-be";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Clock, MapPin, MessageCircle, Phone } from "lucide-react";
 import { Kicker } from "@/components/shared/kicker";
@@ -204,7 +205,7 @@ export async function LopXeHome({
                       <span className="font-semibold text-v-fg">0{i + 1}</span> {countBy(c.slug)} mẫu lốp
                     </span>
                     <span className="mt-2 text-h4 font-semibold tracking-[-0.02em] text-v-fg transition-colors group-hover:text-v-accent">{c.name}</span>
-                    <span className="mt-1.5 text-small leading-relaxed text-v-mute">{c.description}</span>
+                    <span className="mt-1.5 text-small leading-relaxed text-v-mute"><NonBe>{c.description}</NonBe></span>
                     <span className="mt-auto inline-flex items-center gap-1 pt-4 text-small font-semibold text-v-accent">
                       Xem lốp <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden />
                     </span>
@@ -388,10 +389,10 @@ export async function LopXeHome({
             <div className="grid gap-8 lg:grid-cols-12">
               <Link href={lead.href} className="group flex flex-col justify-between rounded-2xl bg-v-sunk p-7 text-v-fg transition-colors hover:bg-[#efdfcf] sm:p-10 lg:col-span-7">
                 <span className="text-caption font-semibold text-v-accent">
-                  {formatDate(lead.date)} · {lead.readingMinutes} phút đọc
+                  {formatDate(lead.date)} · <NonBe>{lead.readingMinutes} phút đọc</NonBe>
                 </span>
                 <span className="mt-16 block text-h2 font-semibold tracking-[-0.03em]">{lead.title}</span>
-                <span className="mt-3 block max-w-xl text-body leading-relaxed text-v-mute">{lead.excerpt}</span>
+                <span className="mt-3 block max-w-xl text-body leading-relaxed text-v-mute"><NonBe>{lead.excerpt}</NonBe></span>
                 <span className="mt-6 inline-flex items-center gap-1 text-small font-semibold text-v-accent">
                   Đọc bài <ArrowUpRight className="size-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden />
                 </span>
@@ -400,14 +401,14 @@ export async function LopXeHome({
                 {restNews.map((n) => (
                   <li key={n.slug} className="group relative border-t border-v-line py-5 first:border-v-fg lg:first:pt-0 lg:first:border-t-0">
                     <p className="text-caption text-v-mute">
-                      {formatDate(n.date)} · {n.readingMinutes} phút đọc
+                      {formatDate(n.date)} · <NonBe>{n.readingMinutes} phút đọc</NonBe>
                     </p>
                     <h3 className="mt-1.5 text-title font-semibold leading-snug text-v-fg">
                       <Link href={n.href} className="after:absolute after:inset-0 after:content-[''] group-hover:text-v-accent">
                         {n.title}
                       </Link>
                     </h3>
-                    <p className="mt-1 line-clamp-2 text-small text-v-mute">{n.excerpt}</p>
+                    <p className="mt-1 line-clamp-2 text-small text-v-mute"><NonBe>{n.excerpt}</NonBe></p>
                   </li>
                 ))}
               </ol>

@@ -1,3 +1,4 @@
+import { NonBe } from "@/components/shared/non-be";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Clock, MapPin, Phone } from "lucide-react";
 import { Kicker } from "@/components/shared/kicker";
@@ -323,7 +324,7 @@ export async function SatThepHome({
                     <Link href={n.href} className="text-h4 font-semibold tracking-[-0.02em] text-v-fg after:absolute after:inset-0 after:content-[''] group-hover:underline">
                       {n.title}
                     </Link>
-                    <span className="mt-1 line-clamp-1 block text-small text-v-mute">{n.excerpt}</span>
+                    <span className="mt-1 line-clamp-1 block text-small text-v-mute"><NonBe>{n.excerpt}</NonBe></span>
                   </span>
                   <span className="text-caption tabular-nums text-v-mute">
                     {formatDate(n.date)} · {n.readingMinutes} phút

@@ -1,3 +1,4 @@
+import { NonBe } from "@/components/shared/non-be";
 import { ProductArt } from "@/components/shared/product-art";
 import { SmartImage } from "@/components/shared/smart-image";
 import { BrandText } from "@/components/shared/brand-text";
@@ -66,7 +67,7 @@ export function VArticleView({ vertical, item, markBlocks }: { vertical: Vertica
         <p className="mt-6 flex flex-wrap gap-x-3 text-caption text-v-mute">
           <time dateTime={item.date}>{formatDate(item.date)}</time>
           <span aria-hidden className="text-v-mark">/</span>
-          <span><BrandText text={item.author} /></span>
+          <span><NonBe><BrandText text={item.author} /></NonBe></span>
           <span aria-hidden className="text-v-mark">/</span>
           <span>{item.readingMinutes} phút đọc</span>
         </p>
@@ -81,15 +82,17 @@ export function VArticleView({ vertical, item, markBlocks }: { vertical: Vertica
               item.art && <ProductArt kind={item.art} className="absolute inset-0 m-auto size-[70%]" />
             )}
           </div>
-          <p className="text-h4 font-medium leading-relaxed text-v-fg">{item.excerpt}</p>
+          <p className="text-h4 font-medium leading-relaxed text-v-fg"><NonBe>{item.excerpt}</NonBe></p>
           <div className="text-lead leading-[1.8] text-v-mute [&_li]:text-v-fg/90">
             {item.content.map((b, i) => <VArticleBlock key={i} block={b} index={markBlocks ? i : undefined} />)}
           </div>
+          <NonBe as="div">
           <ul className="mt-10 flex flex-wrap gap-2">
             {item.tags.map((t) => (
               <li key={t} className="rounded-full bg-v-chip px-3 py-1 text-caption text-v-fg">{t}</li>
             ))}
           </ul>
+          </NonBe>
         </div>
       </Container>
     </>

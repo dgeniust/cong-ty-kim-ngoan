@@ -11,7 +11,7 @@ import { SmartImage } from "@/components/shared/smart-image";
 import type { ArtKind } from "@/types/catalog";
 import { ART_KINDS, catalogProductSchema, fertilizerProductSchema } from "@/lib/products/schema";
 import { cn } from "@/lib/utils";
-import { BTN_DANGER, BTN_PRIMARY, BTN_TEXT, ImagesField, LinesField, PageHeader, PairsField, TextField, Toggle } from "./notion-ui";
+import { BTN_DANGER, BTN_PRIMARY, BTN_TEXT, FieldLabel, ImagesField, LinesField, PageHeader, PairsField, TextField, Toggle } from "./notion-ui";
 
 export type AdminSite = "phanbon" | "lopxe" | "satthep";
 type Pair = { name: string; value: string };
@@ -299,10 +299,10 @@ export function ProductManager({ site, products, categories, brands }: { site: A
 
 /* ---------------- Side peek: edit / add a product ---------------- */
 
-function PropRow({ label, children, error, tour }: { label: string; children: React.ReactNode; error?: string; tour?: string }) {
+function PropRow({ label, children, error, tour, nonBe }: { label: string; children: React.ReactNode; error?: string; tour?: string; nonBe?: boolean }) {
   return (
     <div data-tour={tour} className="grid grid-cols-[120px_1fr] items-start gap-3 sm:grid-cols-[150px_1fr]">
-      <span className="pt-2 text-[13px] text-hub-ink/50">{label}</span>
+      <span className="pt-2 text-[13px] text-hub-ink/50"><FieldLabel label={label} nonBe={nonBe} /></span>
       <div>
         {children}
         {error && <p className="mt-0.5 text-[12px] text-[#d1242f]">{error}</p>}
@@ -453,21 +453,21 @@ function ProductPeek({ site, original, initial, categories, brands, onClose, onD
                 ))}
               </select>
             </PropRow>
-            <PropRow label="Mã sản phẩm" error={err("sku")}>
+            <PropRow label="Mã sản phẩm" error={err("sku")} nonBe>
               <input value={p.sku} aria-label="Mã sản phẩm" aria-invalid={err("sku") ? true : undefined} onChange={(e) => set("sku")(e.target.value)} placeholder="VD: KN-001" className={PROP_INPUT} />
             </PropRow>
             {isCatalog ? (
               <>
-                <PropRow label="Thương hiệu" error={err("brand")}>
+                <PropRow label="Thương hiệu" error={err("brand")} nonBe>
                   <input list="brand-list" value={p.brand ?? ""} aria-label="Thương hiệu" aria-invalid={err("brand") ? true : undefined} onChange={(e) => set("brand")(e.target.value)} placeholder="Chọn hoặc gõ mới" className={PROP_INPUT} />
                   <datalist id="brand-list">{brands.map((b) => <option key={b} value={b} />)}</datalist>
                 </PropRow>
-                <PropRow label="Thông số chính" error={err("keySpec")}>
+                <PropRow label="Thông số chính" error={err("keySpec")} nonBe>
                   <input value={p.keySpec ?? ""} aria-label="Thông số chính" aria-invalid={err("keySpec") ? true : undefined} onChange={(e) => set("keySpec")(e.target.value)} placeholder={site === "lopxe" ? "VD: 205/55R16" : "VD: Ø10 – CB300"} className={PROP_INPUT} />
                 </PropRow>
               </>
             ) : (
-              <PropRow label="Xuất xứ">
+              <PropRow label="Xuất xứ" nonBe>
                 <input value={p.origin ?? ""} aria-label="Xuất xứ" onChange={(e) => set("origin")(e.target.value)} placeholder="VD: Việt Nam" className={PROP_INPUT} />
               </PropRow>
             )}
@@ -476,8 +476,8 @@ function ProductPeek({ site, original, initial, categories, brands, onClose, onD
 
           <div className="mt-6 space-y-6">
             <div data-tour="peek-flags" className="grid gap-2 sm:grid-cols-2">
-              <Toggle label="Bán chạy" hint="Lên khối nổi bật" checked={!!p.featured} onChange={set("featured")} />
-              <Toggle label="Hàng mới" hint="Gắn nhãn “Mới”" checked={!!p.isNew} onChange={set("isNew")} />
+              <Toggle nonBe label="Bán chạy" hint="Lên khối nổi bật" checked={!!p.featured} onChange={set("featured")} />
+              <Toggle nonBe label="Hàng mới" hint="Gắn nhãn “Mới”" checked={!!p.isNew} onChange={set("isNew")} />
             </div>
 
             {/* two descriptions: SHORT (card + top of the detail page) and LONG (the "Chi tiết sản phẩm" block) */}
@@ -501,7 +501,7 @@ function ProductPeek({ site, original, initial, categories, brands, onClose, onD
 
             {isCatalog && (
               <fieldset data-tour="peek-art">
-                <legend className="mb-1.5 text-[13px] font-medium text-hub-ink/75">Hình minh hoạ (dùng khi chưa có ảnh chụp)</legend>
+                <legend className="mb-1.5 text-[13px] font-medium text-hub-ink/75"><FieldLabel label="Hình minh hoạ (dùng khi chưa có ảnh chụp)" nonBe /></legend>
                 <div className="grid grid-cols-5 gap-2">
                   {ART_KINDS.map((k) => (
                     <button key={k} type="button" aria-pressed={p.art === k} onClick={() => set("art")(k)} className={cn("flex flex-col items-center gap-1 rounded-lg border p-2 text-[11px] transition-colors", p.art === k ? "border-hub-blue bg-hub-blue-tint text-hub-blue" : "border-hub-line text-hub-ink/55 hover:bg-hub-ink/[0.03]")}>
@@ -520,19 +520,19 @@ function ProductPeek({ site, original, initial, categories, brands, onClose, onD
             {isCatalog ? (
               <>
                 <div data-tour="peek-details">
-                <PairsField label="Bảng thông số kỹ thuật" value={p.specs ?? []} onChange={set("specs")} namePlaceholder="Thông số" valuePlaceholder="Giá trị" error={Object.entries(errors).find(([k]) => k.startsWith("specs"))?.[1]} />
+                <PairsField nonBe label="Bảng thông số kỹ thuật" value={p.specs ?? []} onChange={set("specs")} namePlaceholder="Thông số" valuePlaceholder="Giá trị" error={Object.entries(errors).find(([k]) => k.startsWith("specs"))?.[1]} />
                 </div>
-                <LinesField label="Điểm nổi bật" value={p.highlights ?? []} onChange={set("highlights")} />
+                <LinesField nonBe label="Điểm nổi bật" value={p.highlights ?? []} onChange={set("highlights")} />
               </>
             ) : (
               <>
                 <div data-tour="peek-details">
-                <PairsField label="Thành phần" value={p.ingredients ?? []} onChange={set("ingredients")} namePlaceholder="Chất" valuePlaceholder="Hàm lượng" error={Object.entries(errors).find(([k]) => k.startsWith("ingredients"))?.[1]} />
+                <PairsField nonBe label="Thành phần" value={p.ingredients ?? []} onChange={set("ingredients")} namePlaceholder="Chất" valuePlaceholder="Hàm lượng" error={Object.entries(errors).find(([k]) => k.startsWith("ingredients"))?.[1]} />
                 </div>
-                <LinesField label="Quy cách đóng gói" value={p.packing ?? []} onChange={set("packing")} placeholder={"Bao 25kg\nBao 50kg"} />
-                <LinesField label="Công dụng" value={p.uses ?? []} onChange={set("uses")} />
-                <LinesField label="Hướng dẫn sử dụng" value={p.usage ?? []} onChange={set("usage")} />
-                <LinesField label="Cây trồng phù hợp" value={p.crops ?? []} onChange={set("crops")} />
+                <LinesField nonBe label="Quy cách đóng gói" value={p.packing ?? []} onChange={set("packing")} placeholder={"Bao 25kg\nBao 50kg"} />
+                <LinesField nonBe label="Công dụng" value={p.uses ?? []} onChange={set("uses")} />
+                <LinesField nonBe label="Hướng dẫn sử dụng" value={p.usage ?? []} onChange={set("usage")} />
+                <LinesField nonBe label="Cây trồng phù hợp" value={p.crops ?? []} onChange={set("crops")} />
               </>
             )}
           </div>

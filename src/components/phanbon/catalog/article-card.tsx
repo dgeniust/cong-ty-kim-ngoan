@@ -1,3 +1,4 @@
+import { NonBe } from "@/components/shared/non-be";
 import Link from "next/link";
 import { SmartImage } from "@/components/shared/smart-image";
 import { formatDate } from "@/lib/format";
@@ -36,7 +37,7 @@ export function ArticleCard({
         <p className="flex flex-wrap items-center gap-x-3 text-caption text-ink-subtle">
           <span className="font-medium text-brand-600">{articleSections[article.section].title}</span>
           <time dateTime={article.date}>{formatDate(article.date)}</time>
-          <span>{article.readingMinutes} phút đọc</span>
+          <NonBe>{article.readingMinutes} phút đọc</NonBe>
         </p>
         <Heading
           className={cn(
@@ -48,11 +49,12 @@ export function ArticleCard({
             href={href}
             className="after:absolute after:inset-0 after:rounded-2xl after:content-[''] group-hover:text-brand-700 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-brand-500 focus-visible:after:ring-offset-4"
           >
-            {article.title}
+            {/* Giới thiệu / Dịch vụ articles are local only (no backend resource) */}
+            {article.section === "tin-tuc" ? article.title : <NonBe>{article.title}</NonBe>}
           </Link>
         </Heading>
         <p className={cn("mt-3 text-body leading-relaxed text-ink-muted", featured ? "md:text-body" : "line-clamp-2")}>
-          {article.excerpt}
+          <NonBe>{article.excerpt}</NonBe>
         </p>
         {featured && <p className="mt-6 text-body font-semibold text-brand-800 underline decoration-sun-400 underline-offset-[6px]">Đọc bài viết</p>}
       </div>

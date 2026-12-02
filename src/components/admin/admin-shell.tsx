@@ -6,7 +6,9 @@ import { usePathname } from "next/navigation";
 import {
   ExternalLink,
   FileText,
+  FolderTree,
   Home,
+  KeyRound,
   LogOut,
   Menu,
   Newspaper,
@@ -21,6 +23,7 @@ import { GuideButton, GuideProvider } from "./guide/guide-provider";
 import { NotifyCenter } from "./notify-center";
 import { BrandText } from "@/components/shared/brand-text";
 import { BrandMark } from "@/components/shared/brand-mark";
+import { NonBeBadge } from "@/components/shared/non-be";
 
 type AdminNavCounts = {
   phanbon: number;
@@ -46,13 +49,17 @@ export function AdminShell({
   // eslint-disable-next-line react-hooks/set-state-in-effect -- close the mobile menu on navigation
   useEffect(() => setOpen(false), [pathname]);
 
+  // `localOnly`: screens whose data is not in the backend (local JSON store) → red "Chưa dùng BE" badge.
   const pages = [
     { href: "/admin", label: "Tổng quan", icon: Home },
     {
       href: "/admin/thong-tin-chung",
       label: "Thông tin chung",
       icon: Settings2,
+      localOnly: true,
     },
+    { href: "/admin/danh-muc", label: "Danh mục sản phẩm", icon: FolderTree },
+    { href: "/admin/tai-khoan", label: "Tài khoản", icon: KeyRound },
   ];
   const contents = [
     { href: "/admin/noi-dung-phanbon", label: "Phân bón", id: "phanbon" as const },
@@ -121,12 +128,13 @@ export function AdminShell({
           >
             <p.icon className="size-4 shrink-0" strokeWidth={1.8} aria-hidden />{" "}
             {p.label}
+            {"localOnly" in p && p.localOnly && <NonBeBadge label="Chưa dùng BE" />}
           </Link>
         ))}
       </nav>
 
       <div data-tour="nav-content" className="mt-6">
-        <p className="px-2.5 text-[12px] font-medium text-hub-ink/45">Nội dung chuyên trang</p>
+        <p className="px-2.5 text-[12px] font-medium text-hub-ink/45">Nội dung chuyên trang <NonBeBadge label="Chưa dùng BE" /></p>
         <nav aria-label="Nội dung chuyên trang" className="mt-1 space-y-0.5">
           {contents.map((c) => (
             <Link key={c.href} href={c.href} aria-current={isActive(c.href) ? "page" : undefined} className={item(isActive(c.href))}>

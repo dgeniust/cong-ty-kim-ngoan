@@ -17,7 +17,8 @@ import { Breadcrumbs, type Crumb } from "@/components/phanbon/catalog/breadcrumb
 import { ProductCard } from "@/components/phanbon/catalog/product-card";
 import { ProductGallery } from "@/components/phanbon/catalog/product-gallery";
 import { getContent } from "@/lib/content/store";
-import { getCategory } from "@/lib/mock/categories";
+import { getFertilizerCategories } from "@/lib/categories/server";
+import { NonBe } from "@/components/shared/non-be";
 import { getFertilizerProduct as getProduct, getFertilizerProducts } from "@/lib/products/server";
 import { absoluteUrl } from "@/lib/site";
 import { siteNameFor } from "@/lib/site-name";
@@ -36,7 +37,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!p) return {};
   const { COMPANY } = await getSettings();
   const url = `/phanbon/san-pham/${p.slug}`;
-  const description = metaDescription([p.shortDescription, `${getCategory(p.categorySlug)?.name ?? "Sản phẩm"} chính hãng tại Kim Ngoan – ${COMPANY.area}`, "Tư vấn kỹ thuật miễn phí, giao tận vườn"]);
+  const description = metaDescription([p.shortDescription, `${p.categoryName ?? "Sản phẩm"} chính hãng tại Kim Ngoan – ${COMPANY.area}`, "Tư vấn kỹ thuật miễn phí, giao tận vườn"]);
   return {
     title: fitTitle(p.name, "Kim Ngoan"),
     description,
@@ -83,6 +84,8 @@ export default async function ProductDetailPage({ params }: { params: Params }) 
   if (!product) notFound();
   const [{ site }, { COMPANY }] = await Promise.all([getContent(), getSettings()]);
 
+  const categories = await getFertilizerCategories();
+  const getCategory = (slug: string) => categories.find((c) => c.slug === slug);
   const category = getCategory(product.categorySlug);
   const parent = category?.parent ? getCategory(category.parent) : undefined;
   const crumbs: Crumb[] = [{ label: "Sản phẩm", href: "/phanbon/san-pham" }];
@@ -127,19 +130,22 @@ export default async function ProductDetailPage({ params }: { params: Params }) 
                   {category.name}
                 </Link>
               )}
-              {product.isNew && <Badge variant="sun">Mới</Badge>}
-              {product.featured && <Badge>Bán chạy</Badge>}
+              {product.isNew && <NonBe><Badge variant="sun">Mới</Badge></NonBe>}
+              {product.featured && <NonBe><Badge>Bán chạy</Badge></NonBe>}
             </div>
             <h1 className="text-h1 display mt-3">{product.name}</h1>
             <p className="mt-4 text-title leading-relaxed text-ink-muted">{product.shortDescription}</p>
 
             <dl className="mt-8 rounded-2xl bg-white px-5 py-2 sm:px-6">
-              <Spec label="Mã sản phẩm">
-                <span className="tabular-nums">{product.sku}</span>
-              </Spec>
-              <Spec label="Quy cách">{product.packing.join(", ")}</Spec>
-              <Spec label="Xuất xứ">{product.origin}</Spec>
-              <Spec label="Phù hợp cho">{product.crops.join(", ")}</Spec>
+              {/* SKU, packing, origin, crops: not in the backend yet (local data) */}
+              <NonBe as="div">
+                <Spec label="Mã sản phẩm">
+                  <span className="tabular-nums">{product.sku}</span>
+                </Spec>
+                <Spec label="Quy cách">{product.packing.join(", ")}</Spec>
+                <Spec label="Xuất xứ">{product.origin}</Spec>
+                <Spec label="Phù hợp cho">{product.crops.join(", ")}</Spec>
+              </NonBe>
             </dl>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -194,6 +200,8 @@ export default async function ProductDetailPage({ params }: { params: Params }) 
               </div>
             </DetailBlock>
 
+            {/* ingredients, uses, usage: not in the backend yet */}
+            <NonBe as="div" className="space-y-14">
             <DetailBlock id="thanh-phan" title="Thành phần">
               <div className="overflow-hidden rounded-2xl">
                 <Table>
@@ -238,6 +246,7 @@ export default async function ProductDetailPage({ params }: { params: Params }) 
                 ))}
               </ul>
             </DetailBlock>
+            </NonBe>
           </div>
         </Container>
       </div>

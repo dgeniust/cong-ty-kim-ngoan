@@ -666,3 +666,15 @@
 :is(.brand-dark, [data-dark]) .brand-plain { display: none; }
 .brand-badge:not(.brand-dark .brand-badge), [data-dark] .brand-badge { display: none; }
 .brand-light:not([data-dark] .brand-light) { display: none; }
+
+/* ── "Not from backend" markers (components/shared/non-be.tsx) ─────────────────────────────────
+ * Fields/sections still served from local JSON or sample data are painted red so the team can see what
+ * the backend has to add. Disable with NEXT_PUBLIC_HIGHLIGHT_NON_BE=0. */
+[data-non-be],
+[data-non-be] * {
+  color: #dc2626 !important;
+  text-decoration-color: #dc2626 !important;
+}
+[data-non-be] svg {
+  stroke: #dc2626;
+}

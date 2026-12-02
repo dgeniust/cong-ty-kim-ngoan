@@ -12,7 +12,7 @@ export default async function ArticlesAdminPage({ params }: { params: Promise<{ 
   const { site } = await params;
   if (!ARTICLE_SITES.includes(site as ArticleSite)) notFound();
   const s = site as ArticleSite;
-  const [articles, content, settings] = await Promise.all([getAllArticles(s), getContent(), getSettings()]);
+  const [articles, content, settings] = await Promise.all([getAllArticles(s, { withContent: true }), getContent(), getSettings()]);
   // what the preview needs besides the article: the fertilizer call card number, or the tyre/steel site header data
   const preview = s === "phanbon" ? { phone: content.site.phone } : { phone: settings.VERTICALS[s].phone, vertical: settings.VERTICALS[s] };
   return <ArticleManager site={s} articles={articles} preview={preview} />;

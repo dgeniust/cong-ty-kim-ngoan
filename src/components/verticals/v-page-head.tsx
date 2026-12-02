@@ -12,7 +12,7 @@ import { BrandText } from "@/components/shared/brand-text";
 type VCrumb = { label: string; href?: string };
 
 /** Sub-page header: tinted band (theme `--v-head-bg`), breadcrumb (with schema.org BreadcrumbList), large H1, optional photo on the right. */
-export function VPageHead({ vertical, crumbs, title, lead, image, children }: { vertical: Vertical; crumbs: VCrumb[]; title: string; lead?: string; image?: HeadImage; children?: React.ReactNode }) {
+export function VPageHead({ vertical, crumbs, title, lead, image, children }: { vertical: Vertical; crumbs: VCrumb[]; title: string; lead?: React.ReactNode; image?: HeadImage; children?: React.ReactNode }) {
   const trail: VCrumb[] = [{ label: "Kim Ngoan", href: "/" }, { label: vertical.short, href: vertical.base }, ...crumbs];
   return (
     <div className="relative isolate overflow-hidden border-b border-v-line bg-v-bg [background-image:var(--v-head-bg)]">
