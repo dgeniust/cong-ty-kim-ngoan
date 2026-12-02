@@ -48,11 +48,15 @@ export const fetchProduct = cache(async (site: VerticalId, slug: string): Promis
 /** Flat backend categories of a site (id ascending). */
 export const fetchCategories = cache((site: VerticalId) => serverApi.categories.list({ site_type: SITE_TYPE_OF[site] }));
 
-/** Paragraphs of `long_description` (blank line = new paragraph). */
+/**
+ * Paragraphs of `long_description`: every non-empty line is one paragraph. This is the same model as the admin
+ * form ("mỗi dòng là một đoạn văn", saved joined by a blank line), and it also keeps line breaks written by other
+ * clients (Swagger, scripts) that use a single "\n" – a single "\n" inside one <p> would be collapsed by HTML.
+ */
 export const toParagraphs = (text: string | undefined) =>
   (text ?? "")
     .replace(/\r\n?/g, "\n")
-    .split(/\n{2,}/)
+    .split("\n")
     .map((s) => s.trim())
     .filter(Boolean);
 
@@ -120,9 +124,11 @@ export function toCatalogProduct(site: "lopxe" | "satthep", be: ProductListItem 
 }
 
 export function toCatalogCategories(site: "lopxe" | "satthep", be: BeCategory[]): CatalogCategory[] {
+  const slugOf = new Map(be.map((c) => [c.id, c.slug]));
   return be.map((c) => ({
     slug: c.slug,
     name: c.name,
+    parent: c.parent_id !== null ? slugOf.get(c.parent_id) : undefined,
     description: "", // TODO(BE): category description
     art: DEFAULT_ART[site], // TODO(BE): category illustration kind
   }));

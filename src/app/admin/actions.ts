@@ -15,7 +15,7 @@ import { settingsSchema, type SiteSettings } from "@/lib/settings/schema";
 import { defaultSettings, resetSettings, saveSettings } from "@/lib/settings/server";
 import { catalogProductSchema, fertilizerProductSchema } from "@/lib/products/schema";
 import type { ProductSite } from "@/lib/products/server";
-import { deleteNewsFromBackend, deleteProductFromBackend, fieldOf, syncNewsToBackend, syncProductToBackend } from "@/lib/backend/admin-sync.server";
+import { deleteNewsFromBackend, deleteProductFromBackend, fieldOf, loadProductForEdit, syncNewsToBackend, syncProductToBackend } from "@/lib/backend/admin-sync.server";
 import type { CatalogContent, CatalogProduct } from "@/types/catalog";
 import { catalogContentSchema } from "@/lib/catalog-content/schema";
 import { CATALOG_CONTENT_DEFAULTS, resetCatalogContent, saveCatalogContent } from "@/lib/catalog-content/server";
@@ -160,6 +160,21 @@ export async function upsertProductAction(site: ProductSite, input: unknown, ori
   }
   revalidatePath("/", "layout");
   return { ok: true, slug: next.slug };
+}
+
+/**
+ * Load the full product for the edit form: the list API has no `long_description` (see loadProductForEdit),
+ * so the form is only opened after this succeeds – never with an empty, unsaved-looking long description.
+ */
+export async function loadProductForEditAction(site: ProductSite, slug: string): Promise<FormResult & { product?: { shortDescription: string; description: string[]; images: string[] } }> {
+  const denied = await guard();
+  if (denied) return denied;
+  try {
+    return { ok: true, product: await loadProductForEdit(site, slug) };
+  } catch (e) {
+    if (isApiError(e) && e.code === "SESSION_EXPIRED") return { ok: false, error: fieldOf(e).message, code: "FORBIDDEN" };
+    return { ok: false, error: isApiError(e) && e.status === 404 ? "Sản phẩm không còn trên backend – tải lại trang." : fieldOf(e).message };
+  }
 }
 
 /** Delete a product and its images in the backend (`DELETE /api/v1/admin/products/{id}`). */

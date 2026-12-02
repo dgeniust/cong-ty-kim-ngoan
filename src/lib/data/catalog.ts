@@ -14,11 +14,19 @@ export const getCategories = cache(async (site: CatalogSite): Promise<CatalogCat
 
 export const getCategory = async (site: CatalogSite, slug: string) => (await getCategories(site)).find((c) => c.slug === slug);
 
+/** A category slug plus all its descendants – the backend filters by the exact category only (doc §1.6). */
+function scopeOf(categories: CatalogCategory[], slug: string): string[] {
+  const out = [slug];
+  for (let i = 0; i < out.length; i++) for (const c of categories) if (c.parent === out[i] && !out.includes(c.slug)) out.push(c.slug);
+  return out;
+}
+
 export async function getProducts(site: CatalogSite, filter: { category?: string; brand?: string; q?: string } = {}) {
   const q = filter.q?.trim().toLowerCase();
+  const scope = filter.category ? scopeOf(await getCategories(site), filter.category) : null;
   return (await getCatalogProducts(site)).filter(
     (p) =>
-      (!filter.category || p.categorySlug === filter.category) &&
+      (!scope || scope.includes(p.categorySlug)) &&
       (!filter.brand || p.brand === filter.brand) &&
       (!q || `${p.name} ${p.brand} ${p.keySpec}`.toLowerCase().includes(q)),
   );

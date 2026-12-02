@@ -256,6 +256,14 @@ endpoint coverage are in [`docs/BE-GAPS-CHECKLIST.md`](./docs/BE-GAPS-CHECKLIST.
 page copy stay in `DATA_DIR` (no backend resource). The fertilizer "Dịch vụ" page is temporarily hidden
 (`src/constants/hidden-pages.ts`).
 
+**Short vs long description (product).** The backend has two strings (doc §3): `short_description` – in the list and
+detail API – is shown on every product card and at the top of the detail page; `long_description` – **only in the
+detail API** – is shown in the "Mô tả sản phẩm / Chi tiết sản phẩm" block of the detail page (hidden when empty).
+Admin form: "Mô tả ngắn" / "Mô tả chi tiết (dài)" (one line = one paragraph, stored joined by a blank line).
+Because the list has no `long_description`, the admin opens the editor only after reading the detail API
+(`loadProductForEditAction`); otherwise the field would be empty and saving would clear it (PUT: `""` = clear,
+omitted = keep). There is no "undo" after deleting a product / news with a cover: the backend deletes its images.
+
 Admin → *Tổng quan* shows a live backend status (health + counts, never cached). Check every endpoint against the
 real backend with `KN_ADMIN_USER=… KN_ADMIN_PASS=… node tools/api-smoke/check.mjs [--write]`.
 

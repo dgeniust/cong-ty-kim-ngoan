@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 const text = z.string().trim();
-const slug = text.min(2, "Tối thiểu 2 ký tự").regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Chỉ gồm chữ thường không dấu, số và dấu gạch ngang");
+const slug = text.min(1, "Vui lòng nhập đường dẫn").max(220, "Tối đa 220 ký tự").regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Chỉ gồm chữ thường không dấu, số và dấu gạch ngang");
 const lines = z.array(text.min(1)).default([]);
 const pairs = z.array(z.object({ name: text.min(1, "Thiếu tên"), value: text.min(1, "Thiếu giá trị") })).default([]);
 const imagePath = text.refine((v) => v.startsWith("/") || /^https?:\/\//.test(v), "Ảnh phải là /đường-dẫn hoặc https://");

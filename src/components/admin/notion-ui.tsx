@@ -329,3 +329,15 @@ export function ItemsField<T extends Record<string, string>>({
     </div>
   );
 }
+
+/** Advisory result of `GET /admin/{products|news}/check-slug` under a slug input (the backend still answers 409 on save). */
+export function SlugHint({ status }: { status: "idle" | "checking" | "available" | "taken" | "error" }) {
+  if (status === "idle") return null;
+  const text = { checking: "Đang kiểm tra đường dẫn…", available: "Đường dẫn có thể sử dụng", taken: "Đường dẫn đã tồn tại – hãy chọn đường dẫn khác", error: "Chưa kiểm tra được đường dẫn (vẫn có thể lưu)" }[status];
+  const tone = status === "taken" ? "text-[#d1242f]" : status === "available" ? "text-[#1a6b46]" : "text-hub-ink/45";
+  return (
+    <p role="status" aria-live="polite" className={`mt-0.5 pl-2 text-[12px] ${tone}`}>
+      {text}
+    </p>
+  );
+}

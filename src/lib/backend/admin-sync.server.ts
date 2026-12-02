@@ -99,6 +99,19 @@ async function findBackendProduct(site: VerticalId, slug: string): Promise<BeAdm
 }
 
 /**
+ * Everything the edit form needs that the list API does not return.
+ * `GET /api/v1/products` has only `short_description`; `long_description` exists only in the detail API
+ * (doc §3 "ProductListItem không có long_description"). Opening the form with list data would show an empty
+ * long description and the next save would send `long_description=""`, wiping it on the backend.
+ * Always read fresh (no data cache): the editor must see exactly what is stored.
+ */
+export async function loadProductForEdit(site: VerticalId, slug: string) {
+  const p = await serverApi.products.getBySlug(slug, undefined, { fresh: true });
+  if (p.site_type !== SITE_TYPE_OF[site]) throw new FieldError("slug", "Sản phẩm không thuộc chuyên trang này");
+  return { shortDescription: p.short_description, description: toParagraphs(p.long_description), images: p.images ?? [] };
+}
+
+/**
  * Create or update one product in the backend.
  * `originalSlug` = slug before editing (null → create).
  */

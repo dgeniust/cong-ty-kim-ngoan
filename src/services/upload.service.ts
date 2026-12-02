@@ -62,8 +62,9 @@ export function buildProductCreateForm(input: ProductCreateInput): FormData {
   form.append("name", input.name);
   form.append("slug", input.slug);
   form.append("category_id", String(input.category_id));
-  form.append("short_description", input.short_description);
-  form.append("long_description", input.long_description);
+  // both descriptions are required on create but may be empty; never append `undefined` (it would become "undefined")
+  form.append("short_description", input.short_description ?? "");
+  form.append("long_description", input.long_description ?? "");
   for (const file of input.images ?? []) form.append("images", file);
   return form;
 }

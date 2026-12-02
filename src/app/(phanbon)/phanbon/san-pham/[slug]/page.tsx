@@ -104,7 +104,7 @@ export default async function ProductDetailPage({ params }: { params: Params }) 
     "@type": "Product",
     name: product.name,
     sku: product.sku || undefined, // TODO(BE)
-    description: [product.shortDescription, ...product.description].join(" "),
+    description: product.description.length ? product.description.join(" ") : product.shortDescription,
     image: product.images.map((src) => absoluteUrl(src)),
     category: category?.name,
     brand: { "@type": "Brand", name: `${site.companyPrefix} ${site.companyName}`.trim() },
@@ -172,7 +172,10 @@ export default async function ProductDetailPage({ params }: { params: Params }) 
         </Container>
       </div>
 
-      {/* All detail content is rendered in the HTML (not hidden in tabs) so it's crawlable and scannable. */}
+      {/* All detail content is rendered in the HTML (not hidden in tabs) so it's crawlable and scannable.
+          The card/top of the page use `short_description`; this block is the backend `long_description`
+          and is only shown when the product has one. */}
+      {product.description.length > 0 && (
       <div className="bg-surface py-16 md:py-24">
         <Container className="grid gap-10 lg:grid-cols-[220px_1fr] lg:gap-16">
           <nav aria-label="Nội dung sản phẩm" className="hidden lg:block">
@@ -249,6 +252,7 @@ export default async function ProductDetailPage({ params }: { params: Params }) 
           </div>
         </Container>
       </div>
+      )}
 
       {related.length > 0 && (
         <section aria-labelledby="lien-quan-title" className="py-20 md:py-28">

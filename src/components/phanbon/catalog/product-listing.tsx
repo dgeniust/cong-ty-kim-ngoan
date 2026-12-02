@@ -34,8 +34,12 @@ function sortProducts(items: Product[], sort: string) {
   }
 }
 
-/** A slug plus its direct children (the backend filters by exact category; groups list their children too). */
-const scopeOf = (categories: Category[], slug: string) => [slug, ...categories.filter((c) => c.parent === slug).map((c) => c.slug)];
+/** A slug plus ALL its descendants: the backend filters by the exact category only (doc §1.6), so a group lists its sub-categories' products here. */
+function scopeOf(categories: Category[], slug: string): string[] {
+  const out = [slug];
+  for (let i = 0; i < out.length; i++) for (const c of categories) if (c.parent === out[i] && !out.includes(c.slug)) out.push(c.slug);
+  return out;
+}
 
 function countByCategory(products: Product[], categories: Category[]) {
   const counts: Record<string, number> = { __all: products.length };

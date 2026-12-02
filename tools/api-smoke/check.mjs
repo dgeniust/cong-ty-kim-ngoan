@@ -53,6 +53,9 @@ async function step(name, expected, fn) {
 }
 
 const count = (r, f) => ({ ...r, note: f(r.data) });
+/** Turn a response into a failed step (status 0) when a field check does not hold. */
+const must = (r, ok, why) => (ok ? r : { ...r, status: 0, data: { error_code: "MISMATCH", message: why } });
+const nl = (s) => String(s ?? "").replace(/\r\n/g, "\n"); // multipart bodies carry CRLF newlines
 
 async function main() {
   console.log(`Backend: ${ORIGIN}  ·  mode: ${WRITE ? "read + write" : "read-only"}\n`);
@@ -124,7 +127,29 @@ async function main() {
         upd.append("images", new Blob([PNG], { type: "image/png" }), "b.png");
         upd.append("image_plan", JSON.stringify([{ file_index: 0 }, ...(prod.data.image_items ?? []).slice(0, 1).map((i) => ({ image_id: i.id }))]));
         await step("PUT /api/v1/admin/products/{id} (image_plan)", 200, async () => count(await call("PUT", `/api/v1/admin/products/${prod.data.id}`, { token: access, form: upd }), (d) => `${d.image_items?.length} ảnh`));
-        await step("GET /api/v1/products/{slug} (mới tạo)", 200, () => call("GET", `/api/v1/products/${TAG}-prod`));
+        // short / long description contract (doc §3, §4): detail has both, list has only the short one,
+        // an omitted field is kept on PUT (the PUT above sent only name + images), "" clears it.
+        await step("GET /api/v1/products/{slug}: có đủ short + long, giữ nguyên sau PUT thiếu field", 200, async () => {
+          const r = await call("GET", `/api/v1/products/${TAG}-prod`);
+          return must(r, nl(r.data?.short_description) === "ngắn" && nl(r.data?.long_description) === "dài", `short=${JSON.stringify(r.data?.short_description)} long=${JSON.stringify(r.data?.long_description)}`);
+        });
+        await step("GET /api/v1/products: list chỉ có short_description (không có long)", 200, async () => {
+          const r = await call("GET", "/api/v1/products", { query: { site_type: 1, category_id: root.data.id } });
+          const item = r.data?.items?.find((i) => i.slug === `${TAG}-prod`);
+          return must(r, !!item && nl(item.short_description) === "ngắn" && !("long_description" in item), item ? `keys=${Object.keys(item).join(",")}` : "không thấy sản phẩm trong list");
+        });
+        const upd2 = new FormData();
+        upd2.append("long_description", "dài mới\nđoạn 2");
+        await step("PUT /admin/products/{id} chỉ long_description (short giữ nguyên)", 200, async () => {
+          const r = await call("PUT", `/api/v1/admin/products/${prod.data.id}`, { token: access, form: upd2 });
+          return must(r, nl(r.data?.long_description) === "dài mới\nđoạn 2" && nl(r.data?.short_description) === "ngắn", `short=${JSON.stringify(r.data?.short_description)} long=${JSON.stringify(r.data?.long_description)}`);
+        });
+        const upd3 = new FormData();
+        upd3.append("long_description", "");
+        await step("PUT /admin/products/{id} long_description rỗng → xoá nội dung", 200, async () => {
+          const r = await call("PUT", `/api/v1/admin/products/${prod.data.id}`, { token: access, form: upd3 });
+          return must(r, r.data?.long_description === "" && nl(r.data?.short_description) === "ngắn", `long=${JSON.stringify(r.data?.long_description)}`);
+        });
       }
     }
 

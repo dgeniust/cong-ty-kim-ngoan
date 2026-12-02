@@ -60,7 +60,7 @@ export default async function ProductDetail({ params }: { params: Params }) {
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.name,
-    description: [product.shortDescription, ...product.description].join(" "),
+    description: product.description.length ? product.description.join(" ") : product.shortDescription,
     sku: product.sku || undefined, // TODO(BE)
     brand: product.brand ? { "@type": "Brand", name: product.brand } : undefined, // TODO(BE)
     category: category?.name,
@@ -128,22 +128,20 @@ export default async function ProductDetail({ params }: { params: Params }) {
         </div>
       </Container>
 
-      {/* LONG part: full product detail – long description + technical specs, side by side on desktop */}
+      {/* LONG part: backend `long_description` (+ technical specs once the backend has them). Hidden when the
+          product has no long description – the short one is already shown at the top and on the cards. */}
+      {product.description.length > 0 && (
       <section aria-labelledby="chi-tiet-title" className="border-t border-v-line py-14 md:py-20">
         <Container>
           <h2 id="chi-tiet-title" className="text-h2 v-display text-v-fg">Chi tiết sản phẩm</h2>
           <div className="mt-8 grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] lg:gap-16">
             <div>
               <h3 className="text-h4 font-semibold text-v-fg">Mô tả</h3>
-              {product.description.length > 0 ? (
-                <div className="mt-4 max-w-[68ch] space-y-4">
-                  {product.description.map((t, i) => (
-                    <p key={i} className="text-lead leading-[1.75] text-v-mute">{t}</p>
-                  ))}
-                </div>
-              ) : (
-                <p className="mt-4 text-lead leading-[1.75] text-v-mute">{product.shortDescription}</p>
-              )}
+              <div className="mt-4 max-w-[68ch] space-y-4">
+                {product.description.map((t, i) => (
+                  <p key={i} className="text-lead leading-[1.75] text-v-mute">{t}</p>
+                ))}
+              </div>
             </div>
             {/* TODO(BE): not in the backend yet (rendered when product.specs.length > 0)
                 <h3 className="text-h4 font-semibold text-v-fg">Thông số kỹ thuật</h3>
@@ -159,6 +157,7 @@ export default async function ProductDetail({ params }: { params: Params }) {
           </div>
         </Container>
       </section>
+      )}
 
       {related.length > 0 && (
         <section aria-labelledby="lien-quan-title" className="border-t border-v-line bg-v-sunk py-16 md:py-24">

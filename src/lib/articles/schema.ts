@@ -29,7 +29,7 @@ export const articleSchema = z
   .object({
     site: z.enum(ARTICLE_SITES),
     section: z.enum(ARTICLE_SECTIONS),
-    slug: text.min(2, "Tối thiểu 2 ký tự").regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Chỉ gồm chữ thường không dấu, số và dấu gạch ngang"),
+    slug: text.min(1, "Vui lòng nhập đường dẫn").max(260, "Tối đa 260 ký tự").regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Chỉ gồm chữ thường không dấu, số và dấu gạch ngang"),
     title: text.min(5, "Tiêu đề tối thiểu 5 ký tự").max(240, "Tiêu đề tối đa 240 ký tự"),
     // TODO(BE): excerpt / date / author / tags / art are not stored for news ("tin-tuc") – optional there,
     // still required for the local sections (checked in superRefine below).

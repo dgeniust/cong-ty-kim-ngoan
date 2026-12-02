@@ -15,7 +15,8 @@ import type { ArticleBlock } from "@/types/phanbon";
 import type { Vertical } from "@/lib/verticals";
 import type { PreviewMessage } from "./article-preview-frame";
 import { cn } from "@/lib/utils";
-import { BTN_DANGER, BTN_PRIMARY, BTN_TEXT, ImagesField, PageHeader, TextField, Toggle } from "./notion-ui";
+import { useSlugCheck } from "@/hooks/use-slug-check";
+import { BTN_DANGER, BTN_PRIMARY, BTN_TEXT, ImagesField, PageHeader, SlugHint, TextField, Toggle } from "./notion-ui";
 
 type Section = StoredArticle["section"];
 /** Article as edited in the admin – blocks carry a client-only key so React keeps their inputs stable. */
@@ -141,7 +142,9 @@ export function ArticleManager({ site, articles, preview }: { site: ArticleSite;
     startDelete(async () => {
       const res = await n.promise(deleteArticleAction(site, target.section, target.slug), {
         loading: { title: "Đang xoá bài viết…", description: target.title },
-        success: { title: "Đã xoá bài viết", description: `“${target.title}” đã gỡ khỏi website`, action: { label: "Hoàn tác", onClick: () => undo(target, at) }, duration: 10000 },
+        // No "undo" for backend news with a cover: the backend deletes the thumbnail with the news (doc §4 DELETE),
+        // so the re-created article could not get its image back. Local sections / news without a cover can.
+        success: { title: "Đã xoá bài viết", description: `“${target.title}” đã gỡ khỏi website`, ...(target.section !== "tin-tuc" || !target.cover ? { action: { label: "Hoàn tác", onClick: () => undo(target, at) }, duration: 10000 } : {}) },
         error: failure("Chưa xoá được bài viết"),
       });
       setConfirmDelete(null);
@@ -333,6 +336,8 @@ function ArticlePeek({ site, original, initial, preview, onClose, onDelete, onSa
   const sections = SECTIONS_BY_SITE[site];
   const arts = ARTS_BY_SITE[site];
   const dirty = JSON.stringify(payload(site, d)) !== JSON.stringify(payload(site, initial));
+  // advisory slug check, only for backend news ("tin-tuc"); the local sections keep their own per-section slugs
+  const slugStatus = useSlugCheck("news", d.section === "tin-tuc" ? d.slug : "", original?.section === "tin-tuc" ? original.slug : undefined);
   const errors = showErrors ? { ...validate(site, d), ...serverErrors } : {};
   const err = (k: string) => errors[k];
 
@@ -371,6 +376,7 @@ function ArticlePeek({ site, original, initial, preview, onClose, onDelete, onSa
 
   function save() {
     const local = validate(site, d);
+    if (slugStatus === "taken") local.slug = "Đường dẫn đã tồn tại – hãy chọn đường dẫn khác";
     const count = Object.keys(local).length;
     if (count) {
       setShowErrors(true);
@@ -501,6 +507,7 @@ function ArticlePeek({ site, original, initial, preview, onClose, onDelete, onSa
                   className={cn(PROP_INPUT, "pl-0.5")}
                 />
               </div>
+              <SlugHint status={slugStatus} />
             </PropRow>
             {/* TODO(BE): date / author / tags are not stored for news ("Tin tức" – the backend sets published_at itself);
                 they are only shown for the local sections (Giới thiệu, Dịch vụ). */}
