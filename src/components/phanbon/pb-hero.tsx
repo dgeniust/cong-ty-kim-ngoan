@@ -47,12 +47,14 @@ export function PbHero({
       <MediaVideo
         priority
         video={PHANBON_MEDIA.heroVideo}
+        // same clip, a touch brighter and livelier
+        videoClassName="brightness-[1.14] saturate-[1.1] contrast-[1.03]"
         buttonClassName="bottom-5 right-4 sm:right-6 md:bottom-7 lg:right-8"
         overlay={
           <>
             {/* light garden-green wash so the video stays bright: only the text side (lg: left, phones: top + bottom) is darkened */}
-            <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(13,40,26,0.55)_0%,rgba(13,40,26,0.38)_40%,rgba(13,40,26,0.86)_100%)] lg:bg-[linear-gradient(90deg,rgba(13,40,26,0.82)_0%,rgba(13,40,26,0.56)_40%,rgba(13,40,26,0)_76%)]" />
-            <div className="absolute inset-x-0 bottom-0 hidden h-48 bg-[linear-gradient(0deg,rgba(13,40,26,0.82),rgba(13,40,26,0))] lg:block" />
+            <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(13,40,26,0.58)_0%,rgba(13,40,26,0.4)_40%,rgba(13,40,26,0.86)_100%)] lg:bg-[linear-gradient(90deg,rgba(13,40,26,0.8)_0%,rgba(13,40,26,0.5)_38%,rgba(13,40,26,0)_70%)]" />
+            <div className="absolute inset-x-0 bottom-0 hidden h-40 bg-[linear-gradient(0deg,rgba(13,40,26,0.78),rgba(13,40,26,0))] lg:block" />
           </>
         }
       >

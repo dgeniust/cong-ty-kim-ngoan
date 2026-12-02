@@ -18,8 +18,10 @@ const isSmall = () => window.matchMedia(SMALL).matches;
  * - Plays only while on screen (saves data and CPU), pauses when scrolled away.
  * - prefers-reduced-motion: never autoplays – the poster stays, the button can still start it.
  * - If every source fails to load, the poster simply remains.
+ * - One file is set as `src` at a time (loaded once, so the opening seconds never replay); on error the next
+ *   file is tried. The poster stays painted on top until frames are playing, then fades out.
  * - Larger screens get the 1080p files first (sharp on full-width heroes), phones the 720p ones (sharp on
- *   high-density phone screens, much lighter than 1080p); 360p is the last fallback. The <source>s are attached
+ *   high-density phone screens, much lighter than 1080p); 360p is the last fallback. The file is chosen
  *   after mount, once the screen size is known (the poster covers that first moment).
  */
 export function MediaVideo({
@@ -51,7 +53,7 @@ export function MediaVideo({
   const small = useSyncExternalStore(subscribeSmall, isSmall, () => null);
   const sources = useMemo(() => {
     if (small === null) return [];
-    // order files by fit for this screen; a missing file (e.g. no 1080p version) just falls through to the next <source>
+    // order files by fit for this screen; a missing file (e.g. no 1080p version) just falls through to the next file
     const res = (s: string) => Number(/-(\d{3,4})\.mp4$/.exec(s)?.[1] ?? 0);
     const rank = (r: number) => (small ? [720, 360, 1080] : [1080, 720, 360]).indexOf(r);
     // keep clips in their given order (first clip preferred), sort only the sizes of each clip
@@ -67,13 +69,17 @@ export function MediaVideo({
     return small ? sorted.filter((s) => res(s) !== 1080) : sorted;
   }, [small, video.sources]);
 
-  useEffect(() => {
-    if (sources.length) ref.current?.load();
-  }, [sources]);
+  // One file at a time through `src` (no <source> list + manual load()): the browser loads it exactly once,
+  // so the first seconds never restart. A file that fails (e.g. no 1080p version) moves on to the next one.
+  const [failed, setFailed] = useState<{ list: readonly string[]; n: number }>({ list: [], n: 0 });
+  const tries = failed.list === sources ? failed.n : 0;
+  const src = sources[tries];
+  // the video fades in over the poster only once frames are actually playing
+  const [shown, setShown] = useState(false);
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || !sources.length) return;
+    if (!el || !src) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const io = new IntersectionObserver(
       ([entry]) => {
@@ -85,7 +91,7 @@ export function MediaVideo({
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [choice, sources]);
+  }, [choice, src]);
 
   const toggle = () => {
     const el = ref.current;
@@ -108,15 +114,20 @@ export function MediaVideo({
         playsInline
         preload={priority ? "auto" : "metadata"}
         poster={video.poster}
+        src={src}
         aria-label={video.label}
         onPlay={() => setPlaying(true)}
+        onPlaying={() => setShown(true)}
         onPause={() => setPlaying(false)}
+        onError={() => setFailed({ list: sources, n: tries + 1 })}
         className={cn("size-full object-cover", bg && "absolute inset-0 -z-10", videoClassName)}
-      >
-        {sources.map((src) => (
-          <source key={src} src={src} type="video/mp4" />
-        ))}
-      </video>
+      />
+      {/* poster painted on top until playback starts, then faded out – no flash of a black or restarting frame */}
+      <div
+        aria-hidden
+        className={cn("pointer-events-none absolute inset-0 bg-cover bg-center transition-opacity duration-700 motion-reduce:transition-none", bg && "-z-10", shown ? "opacity-0" : "opacity-100", videoClassName)}
+        style={{ backgroundImage: `url("${video.poster}")` }}
+      />
       {overlay && <div aria-hidden className={cn("pointer-events-none absolute inset-0", bg && "-z-10")}>{overlay}</div>}
       {children}
       <button
