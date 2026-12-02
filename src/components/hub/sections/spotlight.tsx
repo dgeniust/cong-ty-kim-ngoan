@@ -1,6 +1,5 @@
 "use client";
 
-import { NonBe } from "@/components/shared/non-be";
 
 import { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
@@ -164,8 +163,8 @@ export function SpotlightTabs({ items }: { items: Spotlight[] }) {
                       <ArrowUpRight className="mt-0.5 size-4 shrink-0 text-mv-ink/30 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden />
                     </span>
                     {/* spec / crops: not in the backend yet */}
-                    {line.spec && <span className="mt-2 text-small tabular-nums text-mv-ink-soft"><NonBe>{line.spec}</NonBe></span>}
-                    {line.use && <span className="mt-1 text-small text-mv-ink-soft"><NonBe>Dùng cho: {line.use}</NonBe></span>}
+                    {/* TODO(BE): {line.spec && <span className="mt-2 text-small tabular-nums text-mv-ink-soft">{line.spec}</span>} */}
+                    {/* TODO(BE): {line.use && <span className="mt-1 text-small text-mv-ink-soft">Dùng cho: {line.use}</span>} */}
                     <span className="mt-auto pt-4">
                       <span aria-hidden className={cn("block h-1 w-10 rounded-full transition-[width] duration-300 group-hover:w-16", st.accent)} />
                     </span>

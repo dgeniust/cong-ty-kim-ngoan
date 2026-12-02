@@ -1,4 +1,3 @@
-import { NonBe } from "@/components/shared/non-be";
 import { getSettings } from "@/lib/settings/server";
 import { fitTitle, metaDescription, socialMeta } from "@/lib/seo";
 import type { Metadata } from "next";
@@ -51,7 +50,7 @@ export default async function CategoryPage({
   return (
     <ProductListing
       title={category.name}
-      description={category.description ? <NonBe>{category.description}</NonBe> : undefined}
+      description={undefined /* TODO(BE): category.description */}
       crumbs={crumbs}
       basePath={`/phanbon/danh-muc/${slug}`}
       categorySlug={slug}

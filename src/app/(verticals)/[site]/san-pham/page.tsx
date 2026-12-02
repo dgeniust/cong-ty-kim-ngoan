@@ -1,4 +1,3 @@
-import { NonBe } from "@/components/shared/non-be";
 import { fitTitle, metaDescription, socialMeta } from "@/lib/seo";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -76,7 +75,7 @@ export default async function ProductListing({ params, searchParams }: Props) {
         image={V_PAGE_IMAGES[site]["san-pham"]}
         crumbs={category ? [{ label: "Sản phẩm", href: base }, { label: category.name }] : [{ label: "Sản phẩm" }]}
         title={category?.name ?? "Tất cả sản phẩm"}
-        lead={category ? <NonBe>{category.description}</NonBe> : vertical.description}
+        lead={category ? undefined /* TODO(BE): category.description */ : vertical.description}
       >
         <form id="tim-kiem" action={base} role="search" className="mt-7 flex max-w-xl scroll-mt-28 gap-2">
           {category && <input type="hidden" name="nhom" value={category.slug} />}

@@ -1,26 +1,16 @@
 import "server-only";
 import { cache } from "react";
-import { isBackendEnabled } from "@/lib/env";
-import { fetchCategories, toCatalogCategories, withLocalFallback } from "@/lib/backend/catalog.server";
+import { fetchCategories, toCatalogCategories } from "@/lib/backend/catalog.server";
 import { getCatalogProduct, getCatalogProducts } from "@/lib/products/server";
 import type { CatalogSite } from "@/lib/verticals";
 import type { CatalogCategory } from "@/types/catalog";
-import * as lopxe from "./lopxe";
-import * as satthep from "./satthep";
 
 /**
  * Data access for /lopxe and /satthep.
- * Categories and products come from the backend (`GET /api/v1/categories`, `GET /api/v1/products`) when
- * API_ORIGIN is set; category description/illustration are not in the backend and stay local (red in the UI).
+ * Categories and products come ONLY from the backend (`GET /api/v1/categories`, `GET /api/v1/products`).
  * Page copy stays in code / the admin content store.
  */
-const SOURCES = { lopxe, satthep } as const;
-
-export const getCategories = cache(async (site: CatalogSite): Promise<CatalogCategory[]> => {
-  const local = SOURCES[site].categories;
-  if (!isBackendEnabled()) return local;
-  return withLocalFallback(`Danh mục ${site}`, async () => toCatalogCategories(site, await fetchCategories(site), local), () => local);
-});
+export const getCategories = cache(async (site: CatalogSite): Promise<CatalogCategory[]> => toCatalogCategories(site, await fetchCategories(site)));
 
 export const getCategory = async (site: CatalogSite, slug: string) => (await getCategories(site)).find((c) => c.slug === slug);
 

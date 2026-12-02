@@ -64,7 +64,8 @@ export const HUB_NAV: NavItem[] = [
     links: [
       { label: "Về Kim Ngoan", href: "/#gioi-thieu", note: "Câu chuyện từ đại lý phân bón Chơn Thành" },
       { label: "Ba ngành hàng", href: "/#san-pham", note: "Phân bón, lốp xe, tôn – sắt thép" },
-      { label: "Dịch vụ kỹ thuật", href: "/phanbon/dich-vu", note: "Tư vấn tận vườn, giao hàng tận nơi" },
+      // Hidden for now (constants/hidden-pages.ts – SHOW_PB_SERVICES):
+      // { label: "Dịch vụ kỹ thuật", href: "/phanbon/dich-vu", note: "Tư vấn tận vườn, giao hàng tận nơi" },
     ],
   },
   { kind: "sectors", label: "Sản phẩm", href: "/#san-pham", spy: "san-pham", sectors: NAV_SECTORS },

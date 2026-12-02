@@ -12,7 +12,9 @@ export const metadata: Metadata = { title: { absolute: "Quản trị · Kim Ngoa
 export default async function ProtectedLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
   if (session?.role !== "ADMIN") redirect("/admin/login");
-  const [pb, lx, st, apb, alx, ast] = await Promise.all([getFertilizerProducts(), getCatalogProducts("lopxe"), getCatalogProducts("satthep"), getAllArticles("phanbon"), getAllArticles("lopxe"), getAllArticles("satthep")]);
+  // Sidebar counts must never take the whole admin down when the backend fails (the pages show the error).
+  const none = () => [];
+  const [pb, lx, st, apb, alx, ast] = await Promise.all([getFertilizerProducts().catch(none), getCatalogProducts("lopxe").catch(none), getCatalogProducts("satthep").catch(none), getAllArticles("phanbon").catch(none), getAllArticles("lopxe").catch(none), getAllArticles("satthep").catch(none)]);
   return (
     <AdminShell user={session.sub} counts={{ phanbon: pb.length, lopxe: lx.length, satthep: st.length }} articleCounts={{ phanbon: apb.length, lopxe: alx.length, satthep: ast.length }}>
       {/* React Query for the backend screens that fetch from the browser through the BFF (categories, account) */}

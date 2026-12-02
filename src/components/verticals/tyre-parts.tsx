@@ -1,4 +1,3 @@
-import { NonBe } from "@/components/shared/non-be";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Check, Phone } from "lucide-react";
 import type { CatalogProduct } from "@/types/catalog";
@@ -25,11 +24,11 @@ export function TyreLabel({ product: p, href }: { product: CatalogProduct; href:
   return (
     <article className="group relative flex h-full flex-col rounded-2xl border-t-4 border-v-spark bg-v-raise p-5 ring-1 ring-v-line transition-shadow duration-300 hover:shadow-[0_12px_32px_-14px_rgb(0_0_0/0.28)]">
       <p className="flex items-center justify-between gap-3 text-caption">
-        <span className="font-semibold uppercase tracking-[0.12em] text-v-fg"><NonBe>{p.brand}</NonBe></span>
-        {(p.featured || p.isNew) && <NonBe><span className="rounded-full bg-v-pill px-2 py-0.5 text-micro font-semibold text-v-on-pill">{p.isNew ? "Mới" : "Bán chạy"}</span></NonBe>}
+        {/* TODO(BE): <span className="font-semibold uppercase tracking-[0.12em] text-v-fg">{p.brand}</span> */}
+        {/* TODO(BE): {(p.featured || p.isNew) && <span className="rounded-full bg-v-pill px-2 py-0.5 text-micro font-semibold text-v-on-pill">{p.isNew ? "Mới" : "Bán chạy"}</span>} */}
       </p>
       <p className="mt-5 flex flex-wrap items-baseline gap-x-2 gap-y-1 font-semibold tabular-nums leading-none tracking-[-0.03em] text-v-fg">
-        <span className="text-h3 whitespace-nowrap"><NonBe>{size}</NonBe></span>
+        {/* TODO(BE): <span className="text-h3 whitespace-nowrap">{size}</span> */}
         {load.code && speed.code && (
           <span className="text-body text-v-accent">
             {load.code}

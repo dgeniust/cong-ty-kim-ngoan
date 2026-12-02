@@ -18,7 +18,6 @@ import { ProductCard } from "@/components/phanbon/catalog/product-card";
 import { ProductGallery } from "@/components/phanbon/catalog/product-gallery";
 import { getContent } from "@/lib/content/store";
 import { getFertilizerCategories } from "@/lib/categories/server";
-import { NonBe } from "@/components/shared/non-be";
 import { getFertilizerProduct as getProduct, getFertilizerProducts } from "@/lib/products/server";
 import { absoluteUrl } from "@/lib/site";
 import { siteNameFor } from "@/lib/site-name";
@@ -53,9 +52,10 @@ const TRUST = [
 
 const SECTIONS = [
   { id: "mo-ta", label: "Mô tả" },
-  { id: "thanh-phan", label: "Thành phần" },
-  { id: "cong-dung", label: "Công dụng" },
-  { id: "huong-dan", label: "Hướng dẫn sử dụng" },
+  // TODO(BE): sections below are commented out until the backend stores ingredients / uses / usage
+  // { id: "thanh-phan", label: "Thành phần" },
+  // { id: "cong-dung", label: "Công dụng" },
+  // { id: "huong-dan", label: "Hướng dẫn sử dụng" },
 ];
 
 function Spec({ label, children }: { label: string; children: React.ReactNode }) {
@@ -103,12 +103,12 @@ export default async function ProductDetailPage({ params }: { params: Params }) 
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.name,
-    sku: product.sku,
+    sku: product.sku || undefined, // TODO(BE)
     description: [product.shortDescription, ...product.description].join(" "),
     image: product.images.map((src) => absoluteUrl(src)),
     category: category?.name,
     brand: { "@type": "Brand", name: `${site.companyPrefix} ${site.companyName}`.trim() },
-    countryOfOrigin: product.origin,
+    countryOfOrigin: product.origin || undefined, // TODO(BE)
     url: absoluteUrl(`/phanbon/san-pham/${product.slug}`),
   };
 
@@ -130,23 +130,22 @@ export default async function ProductDetailPage({ params }: { params: Params }) 
                   {category.name}
                 </Link>
               )}
-              {product.isNew && <NonBe><Badge variant="sun">Mới</Badge></NonBe>}
-              {product.featured && <NonBe><Badge>Bán chạy</Badge></NonBe>}
+              {/* TODO(BE): {product.isNew && <Badge variant="sun">Mới</Badge>} */}
+              {/* TODO(BE): {product.featured && <Badge>Bán chạy</Badge>} */}
             </div>
             <h1 className="text-h1 display mt-3">{product.name}</h1>
             <p className="mt-4 text-title leading-relaxed text-ink-muted">{product.shortDescription}</p>
 
+            {/* TODO(BE): SKU, packing, origin, crops are not in the backend yet
             <dl className="mt-8 rounded-2xl bg-white px-5 py-2 sm:px-6">
-              {/* SKU, packing, origin, crops: not in the backend yet (local data) */}
-              <NonBe as="div">
                 <Spec label="Mã sản phẩm">
                   <span className="tabular-nums">{product.sku}</span>
                 </Spec>
                 <Spec label="Quy cách">{product.packing.join(", ")}</Spec>
                 <Spec label="Xuất xứ">{product.origin}</Spec>
                 <Spec label="Phù hợp cho">{product.crops.join(", ")}</Spec>
-              </NonBe>
             </dl>
+            */}
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Button asChild variant="sun" size="lg" className="sm:flex-1">
@@ -201,7 +200,7 @@ export default async function ProductDetailPage({ params }: { params: Params }) 
             </DetailBlock>
 
             {/* ingredients, uses, usage: not in the backend yet */}
-            <NonBe as="div" className="space-y-14">
+            {/* TODO(BE): not in the backend yet
             <DetailBlock id="thanh-phan" title="Thành phần">
               <div className="overflow-hidden rounded-2xl">
                 <Table>
@@ -246,7 +245,7 @@ export default async function ProductDetailPage({ params }: { params: Params }) 
                 ))}
               </ul>
             </DetailBlock>
-            </NonBe>
+            */}
           </div>
         </Container>
       </div>

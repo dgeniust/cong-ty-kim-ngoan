@@ -4,7 +4,6 @@ import { Container } from "@/components/shared/container";
 import { MediaVideo } from "@/components/shared/media-video";
 import { BrandText } from "@/components/shared/brand-text";
 import { PHANBON_MEDIA } from "@/constants/phanbon-media";
-import { categories as localCategories } from "@/lib/mock/categories";
 import type { Category } from "@/types/phanbon";
 import { normalize } from "@/lib/mock/search";
 import { resolveHref } from "@/lib/site";
@@ -15,7 +14,7 @@ import { HeroSearch } from "./hero-search";
 const TRUST = [BadgeCheck, Truck, HeartHandshake, Leaf];
 
 /** The CMS stores product groups as text ("Phân bón NPK") → link to the category with that name, else to search. */
-export const categoryHref = (label: string, categories: Category[] = localCategories) => {
+export const categoryHref = (label: string, categories: Category[]) => {
   const c = categories.find((x) => normalize(x.name) === normalize(label));
   return c ? `/phanbon/danh-muc/${c.slug}` : `/phanbon/tim-kiem?q=${encodeURIComponent(label)}`;
 };
@@ -43,8 +42,8 @@ export function PbHero({
   hours: string;
   groups: Group[];
   features: { title: string; description: string }[];
-  /** Categories to resolve group labels to links (backend list; local sample data when omitted). */
-  categories?: Category[];
+  /** Backend categories, to resolve group labels to links. */
+  categories: Category[];
 }) {
   return (
     <section aria-labelledby="hero-title" className="brand-dark overflow-hidden bg-brand-950 text-white">

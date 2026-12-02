@@ -65,7 +65,6 @@ validates the configuration at start-up and logs every problem immediately.
 | `NEXT_PUBLIC_SITE_URL` | ✓ | Public origin without trailing slash. Drives `metadataBase`, canonical URLs, sitemap, robots, JSON-LD. Fallback in production: `https://kimngoan.com`; in dev: `http://localhost:3000`. |
 | `API_ORIGIN` |  | Backend Phan Bon API origin, server-only. Unset → `https://backend-phanbon-production.up.railway.app`; `off` → integration disabled (local data only). A trailing `/api/v1` is stripped. |
 | `AUTH_SECRET` | ✓ | Key that encrypts the admin session cookie, ≥ 32 characters (`openssl rand -base64 48`). Rotating it signs everyone out. |
-| `NEXT_PUBLIC_HIGHLIGHT_NON_BE` |  | `1` (default) paints data not provided by the backend red; `0` renders it normally. |
 | `BFF_MAX_BODY_BYTES` |  | Max upload body accepted by `/api/bff/*` (default 52 000 000). |
 | `DATA_DIR` |  | Directory for admin data and uploads. Default `data` (relative to the project root). Must be writable and backed up. |
 
@@ -250,21 +249,15 @@ Products, categories and news come from the **Backend Phan Bon API** (`FRONTEND_
 | Auth | `lib/auth/*`, `proxy.ts`, `app/api/bff/[...path]` | Encrypted session, single-flight refresh, CSRF |
 | Hooks / validation | `hooks/*`, `validations/*` | React Query (categories, account screens), Zod schemas |
 
-**Backend first, local data for the rest.** The existing seams (`lib/products/server.ts`, `lib/data/catalog.ts`,
-`lib/categories/server.ts`, `lib/articles/server.ts`) read the backend; fields it does not model yet are merged
-from the local store by slug and wrapped in `<NonBe>` → **painted red** (`NEXT_PUBLIC_HIGHLIGHT_NON_BE`):
+**Backend only (v1.1).** Products, categories and news are read ONLY from the backend – no sample data, no local
+fallback (a failing backend shows the error page; the Next.js data cache may still serve the last good response for
+up to 60 s). UI for fields the backend does not model yet is commented out with `TODO(BE)`; the full list and the
+endpoint coverage are in [`docs/BE-GAPS-CHECKLIST.md`](./docs/BE-GAPS-CHECKLIST.md). "Giới thiệu" articles, settings and
+page copy stay in `DATA_DIR` (no backend resource). The fertilizer "Dịch vụ" page is temporarily hidden
+(`src/constants/hidden-pages.ts`).
 
-| Entity | From the backend | Not in the backend yet (red) |
-| --- | --- | --- |
-| Fertilizer product | name, slug, category, short/long description, images | SKU, packing, origin, ingredients, uses, usage, crops, featured, new |
-| Tyre / steel product | same as above | brand, SKU, key spec, specs, highlights, illustration, featured, new |
-| Category | name, slug, parent | description, illustration |
-| News ("tin-tuc") | title, slug, content (blocks stored as text), cover, published/draft, date | excerpt, author, tags, illustration; reading time on lists |
-| Giới thiệu / Dịch vụ, settings, page copy | — | everything (local JSON, badge "Chưa dùng BE") |
-
-Admin saves send the backend fields to the API (images → `image_plan`, cover → `thumbnail`) and keep writing the
-non-backend fields to `DATA_DIR`. If the backend is unreachable, public pages fall back to the local data and log
-`[backend] … thất bại`. New admin screens: *Danh mục sản phẩm* (`/admin/danh-muc`) and *Tài khoản* (`/admin/tai-khoan`).
+Admin → *Tổng quan* shows a live backend status (health + counts, never cached). Check every endpoint against the
+real backend with `KN_ADMIN_USER=… KN_ADMIN_PASS=… node tools/api-smoke/check.mjs [--write]`.
 
 Public reads are cached with tags (`products`/`news` 60 s because image URLs are presigned and expire,
 `categories` 600 s) and expired immediately after every admin write.

@@ -1,4 +1,3 @@
-import { NonBe } from "@/components/shared/non-be";
 import { realImage } from "@/lib/og";
 import { fitTitle, metaDescription, socialMeta } from "@/lib/seo";
 import type { Metadata } from "next";
@@ -38,8 +37,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!p) return {};
   const v = VERTICALS[site];
   const url = `${v.base}/san-pham/${p.slug}`;
-  const title = `${p.name} – ${p.keySpec}`;
-  const description = metaDescription([p.shortDescription, `${p.brand} ${p.keySpec} chính hãng tại Kim Ngoan – ${COMPANY.area}`, site === "lopxe" ? "Tư vấn đúng cỡ, gọi hoặc nhắn Zalo để nhận báo giá" : "Gửi quy cách, khối lượng để nhận báo giá, giao tận công trình"]);
+  const title = p.name; // TODO(BE): `${p.name} – ${p.keySpec}` once the backend has the key spec
+  const description = metaDescription([p.shortDescription, `${p.name} chính hãng tại Kim Ngoan – ${COMPANY.area}` /* TODO(BE): brand + keySpec */, site === "lopxe" ? "Tư vấn đúng cỡ, gọi hoặc nhắn Zalo để nhận báo giá" : "Gửi quy cách, khối lượng để nhận báo giá, giao tận công trình"]);
   return {
     title: fitTitle(p.name, `${v.name} Kim Ngoan`),
     description,
@@ -62,8 +61,8 @@ export default async function ProductDetail({ params }: { params: Params }) {
     "@type": "Product",
     name: product.name,
     description: [product.shortDescription, ...product.description].join(" "),
-    sku: product.sku,
-    brand: { "@type": "Brand", name: product.brand },
+    sku: product.sku || undefined, // TODO(BE)
+    brand: product.brand ? { "@type": "Brand", name: product.brand } : undefined, // TODO(BE)
     category: category?.name,
     url: absoluteUrl(url),
     ...(product.images?.length ? { image: product.images.map((i) => absoluteUrl(i)) } : {}),
@@ -92,12 +91,12 @@ export default async function ProductDetail({ params }: { params: Params }) {
         <div>
           {/* brand, SKU, key spec, highlights, specs: not in the backend yet */}
           <p className="text-small text-v-mute">
-            <NonBe>{product.brand} <span className="text-v-mark">/</span> {product.sku}</NonBe>
+            {/* TODO(BE): {product.brand} <span className="text-v-mark">/</span> {product.sku} */}
           </p>
-          <p className="mt-3"><NonBe><span className="inline-block rounded-full bg-v-pill px-4 py-1 text-h2 font-semibold tabular-nums text-v-on-pill">{product.keySpec}</span></NonBe></p>
+          {/* TODO(BE): <p className="mt-3"><span className="inline-block rounded-full bg-v-pill px-4 py-1 text-h2 font-semibold tabular-nums text-v-on-pill">{product.keySpec}</span></p> */}
           <p className="mt-5 text-title leading-relaxed text-v-mute">{product.shortDescription}</p>
 
-          <NonBe as="div">
+          {/* TODO(BE): not in the backend yet
           <ul className="mt-8 space-y-3">
             {product.highlights.map((h) => (
               <li key={h} className="flex gap-3 text-lead text-v-fg">
@@ -106,7 +105,7 @@ export default async function ProductDetail({ params }: { params: Params }) {
               </li>
             ))}
           </ul>
-          </NonBe>
+          */}
 
           <div className="mt-9 rounded-xl bg-v-raise p-6 md:p-8">
             <p className="text-caption font-medium text-v-mute">Giá</p>
@@ -146,8 +145,7 @@ export default async function ProductDetail({ params }: { params: Params }) {
                 <p className="mt-4 text-lead leading-[1.75] text-v-mute">{product.shortDescription}</p>
               )}
             </div>
-            {product.specs.length > 0 && (
-              <NonBe as="div">
+            {/* TODO(BE): not in the backend yet (rendered when product.specs.length > 0)
                 <h3 className="text-h4 font-semibold text-v-fg">Thông số kỹ thuật</h3>
                 <dl className="mt-4 overflow-hidden rounded-xl bg-v-raise">
                   {product.specs.map((s, i) => (
@@ -157,8 +155,7 @@ export default async function ProductDetail({ params }: { params: Params }) {
                     </div>
                   ))}
                 </dl>
-              </NonBe>
-            )}
+            */}
           </div>
         </Container>
       </section>

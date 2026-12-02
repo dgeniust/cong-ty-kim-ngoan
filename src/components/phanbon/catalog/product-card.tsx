@@ -1,4 +1,3 @@
-import { NonBe } from "@/components/shared/non-be";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { SmartImage } from "@/components/shared/smart-image";
@@ -22,8 +21,8 @@ export function ProductCard({ product, headingLevel = "h3", priority = false }: 
         />
         {(product.isNew || product.featured) && (
           <div className="absolute left-3 top-3 flex gap-1.5">
-            {product.isNew && <NonBe><Badge variant="sun">Mới</Badge></NonBe>}
-            {product.featured && <NonBe><Badge variant="glass">Bán chạy</Badge></NonBe>}
+            {/* TODO(BE): {product.isNew && <Badge variant="sun">Mới</Badge>} */}
+            {/* TODO(BE): {product.featured && <Badge variant="glass">Bán chạy</Badge>} */}
           </div>
         )}
       </div>
@@ -38,7 +37,7 @@ export function ProductCard({ product, headingLevel = "h3", priority = false }: 
           </Link>
         </Heading>
         <p className="mt-2 line-clamp-2 hidden text-small leading-relaxed text-ink-muted sm:block">{product.shortDescription}</p>
-        <p className="mt-auto pt-2 text-caption text-ink-subtle sm:pt-3"><NonBe>{product.packing.join(" / ")}</NonBe></p>
+        {/* TODO(BE): <p className="mt-auto pt-2 text-caption text-ink-subtle sm:pt-3">{product.packing.join(" / ")}</p> */}
       </div>
     </article>
   );

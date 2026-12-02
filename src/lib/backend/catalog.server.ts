@@ -3,9 +3,8 @@ import "server-only";
 /**
  * Backend → app adapters for products and categories.
  *
- * The backend is the source of truth for every field it models (name, slug, category, short/long
- * description, images). Fields the backend does not have yet (SKU, packing, specs, brand, …) are merged
- * from the local JSON store / sample data by slug and are painted red in the UI (<NonBe>).
+ * The backend is the ONLY source of products and categories (no sample data, no local fallback): if the
+ * backend fails, the error reaches the page's error boundary so it is visible.
  *
  * Endpoints: GET /api/v1/products (paginated, 100/page), GET /api/v1/products/{slug},
  *            GET /api/v1/categories?site_type=  — all public, cached in the Next.js data cache
@@ -57,48 +56,41 @@ export const toParagraphs = (text: string | undefined) =>
     .map((s) => s.trim())
     .filter(Boolean);
 
-const bySlug = <T extends { slug: string }>(list: T[]) => new Map(list.map((x) => [x.slug, x]));
-
 /* ------------------------------- fertilizer ------------------------------- */
 
-export function toFertilizerProduct(be: ProductListItem | BeProduct, local?: Product): Product {
+/**
+ * Backend product → fertilizer view model. Only backend data is used (no sample/local data).
+ * Fields the UI type requires but the backend does not have yet are left empty – their UI is commented
+ * out (see docs/BE-GAPS-CHECKLIST.md, `TODO(BE)` in the code).
+ */
+export function toFertilizerProduct(be: ProductListItem | BeProduct): Product {
   return {
-    // ── from the backend
     beId: be.id,
     slug: be.slug,
     name: be.name,
-    categorySlug: be.category?.slug ?? local?.categorySlug ?? "",
+    categorySlug: be.category?.slug ?? "",
     categoryName: be.category?.name,
     shortDescription: be.short_description,
     images: be.images ?? [],
-    description: "long_description" in be ? toParagraphs(be.long_description) : (local?.description ?? []),
-    // ── NOT in the backend yet (local/sample data, highlighted red in the UI)
-    sku: local?.sku ?? "",
-    packing: local?.packing ?? [],
-    origin: local?.origin ?? "",
-    ingredients: local?.ingredients ?? [],
-    uses: local?.uses ?? [],
-    usage: local?.usage ?? [],
-    crops: local?.crops ?? [],
-    featured: local?.featured,
-    isNew: local?.isNew,
+    description: "long_description" in be ? toParagraphs(be.long_description) : [],
+    // TODO(BE): not in the backend yet
+    sku: "",
+    packing: [],
+    origin: "",
+    ingredients: [],
+    uses: [],
+    usage: [],
+    crops: [],
   };
 }
 
-export function mergeFertilizerProducts(be: ProductListItem[], local: Product[]): Product[] {
-  const map = bySlug(local);
-  return be.map((p) => toFertilizerProduct(p, map.get(p.slug)));
-}
-
-export function toFertilizerCategories(be: BeCategory[], local: Category[]): Category[] {
-  const map = bySlug(local);
+export function toFertilizerCategories(be: BeCategory[]): Category[] {
   const slugOf = new Map(be.map((c) => [c.id, c.slug]));
   return be.map((c) => ({
     slug: c.slug,
     name: c.name,
     parent: c.parent_id !== null ? slugOf.get(c.parent_id) : undefined,
-    // NOT in the backend: category description
-    description: map.get(c.slug)?.description ?? "",
+    description: "", // TODO(BE): category description
   }));
 }
 
@@ -106,52 +98,32 @@ export function toFertilizerCategories(be: BeCategory[], local: Category[]): Cat
 
 const DEFAULT_ART: Record<"lopxe" | "satthep", ArtKind> = { lopxe: "tyre", satthep: "rebar" };
 
-export function toCatalogProduct(site: "lopxe" | "satthep", be: ProductListItem | BeProduct, local?: CatalogProduct): CatalogProduct {
+export function toCatalogProduct(site: "lopxe" | "satthep", be: ProductListItem | BeProduct): CatalogProduct {
   return {
-    // ── from the backend
     site,
     beId: be.id,
     slug: be.slug,
     name: be.name,
-    categorySlug: be.category?.slug ?? local?.categorySlug ?? "",
+    categorySlug: be.category?.slug ?? "",
     categoryName: be.category?.name,
     shortDescription: be.short_description,
     images: be.images?.length ? be.images : undefined,
-    description: "long_description" in be ? toParagraphs(be.long_description) : (local?.description ?? []),
-    // ── NOT in the backend yet
-    brand: local?.brand ?? "",
-    sku: local?.sku ?? "",
-    keySpec: local?.keySpec ?? "",
-    specs: local?.specs ?? [],
-    highlights: local?.highlights ?? [],
-    art: local?.art ?? DEFAULT_ART[site],
-    featured: local?.featured,
-    isNew: local?.isNew,
+    description: "long_description" in be ? toParagraphs(be.long_description) : [],
+    // TODO(BE): not in the backend yet
+    brand: "",
+    sku: "",
+    keySpec: "",
+    specs: [],
+    highlights: [],
+    art: DEFAULT_ART[site], // fallback vector illustration (code, not data) when a product has no photo
   };
 }
 
-export function mergeCatalogProducts(site: "lopxe" | "satthep", be: ProductListItem[], local: CatalogProduct[]): CatalogProduct[] {
-  const map = bySlug(local);
-  return be.map((p) => toCatalogProduct(site, p, map.get(p.slug)));
-}
-
-export function toCatalogCategories(site: "lopxe" | "satthep", be: BeCategory[], local: CatalogCategory[]): CatalogCategory[] {
-  const map = bySlug(local);
+export function toCatalogCategories(site: "lopxe" | "satthep", be: BeCategory[]): CatalogCategory[] {
   return be.map((c) => ({
     slug: c.slug,
     name: c.name,
-    // NOT in the backend: description + illustration kind
-    description: map.get(c.slug)?.description ?? "",
-    art: map.get(c.slug)?.art ?? DEFAULT_ART[site],
+    description: "", // TODO(BE): category description
+    art: DEFAULT_ART[site], // TODO(BE): category illustration kind
   }));
-}
-
-/** Run a backend read; on failure log and use the local data so the public site keeps working. */
-export async function withLocalFallback<T>(label: string, read: () => Promise<T>, local: () => T | Promise<T>): Promise<T> {
-  try {
-    return await read();
-  } catch (e) {
-    console.error(`[backend] ${label} thất bại, dùng dữ liệu cục bộ:`, isApiError(e) ? `${e.code} ${e.message}` : e);
-    return local();
-  }
 }

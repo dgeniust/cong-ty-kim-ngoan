@@ -1,3 +1,4 @@
+import { isHiddenHref } from "@/constants/hidden-pages";
 import type { MetadataRoute } from "next";
 import { getCategories, getProducts } from "@/lib/data/catalog";
 import { getNews } from "@/lib/data/news";
@@ -23,13 +24,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const phanbon = [
     entry(pb, 0.9, "weekly"),
     entry(`${pb}/san-pham`, 0.9, "weekly"),
-    entry(`${pb}/dich-vu`, 0.6, "monthly"),
+    // "/phanbon/dich-vu" is temporarily hidden (constants/hidden-pages.ts)
     entry(`${pb}/tin-tuc`, 0.7, "weekly"),
     entry(`${pb}/gioi-thieu`, 0.5, "yearly"),
     entry(`${pb}/lien-he`, 0.6, "yearly"),
     ...(await getFertilizerCategories()).map((c) => entry(`${pb}/danh-muc/${c.slug}`, c.parent ? 0.7 : 0.8, "weekly")),
     ...(await getFertilizerProducts()).map((p) => entry(`${pb}/san-pham/${p.slug}`, 0.8, "monthly")),
-    ...(await getPublishedArticles("phanbon")).map((a) => entry(`${pb}/${a.section}/${a.slug}`, 0.6, "monthly", new Date(a.date))),
+    ...(await getPublishedArticles("phanbon")).filter((a) => !isHiddenHref(`${pb}/${a.section}`)).map((a) => entry(`${pb}/${a.section}/${a.slug}`, 0.6, "monthly", new Date(a.date))),
   ];
 
   const catalogs = (

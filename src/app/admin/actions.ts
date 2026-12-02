@@ -14,7 +14,7 @@ import { resetContent, saveContent } from "@/lib/content/store";
 import { settingsSchema, type SiteSettings } from "@/lib/settings/schema";
 import { defaultSettings, resetSettings, saveSettings } from "@/lib/settings/server";
 import { catalogProductSchema, fertilizerProductSchema } from "@/lib/products/schema";
-import { getLocalCatalogProducts, getLocalFertilizerProducts, saveCatalogProducts, saveFertilizerProducts, type ProductSite } from "@/lib/products/server";
+import type { ProductSite } from "@/lib/products/server";
 import { deleteNewsFromBackend, deleteProductFromBackend, fieldOf, syncNewsToBackend, syncProductToBackend } from "@/lib/backend/admin-sync.server";
 import type { CatalogContent, CatalogProduct } from "@/types/catalog";
 import { catalogContentSchema } from "@/lib/catalog-content/schema";
@@ -138,13 +138,12 @@ export async function resetSettingsAction(): Promise<FormResult & { settings?: S
  * Products – CRUD per sector site
  * ===================================================================== */
 /**
- * Create / update a product.
- * Backend first (when API_ORIGIN is set): name, slug, category, descriptions and images go to the API
- * (lib/backend/admin-sync.server.ts). The fields the backend does not have yet (SKU, packing, specs…)
- * are still saved to the local store, so the form keeps working exactly as before.
- * `insertAt`: insertion index for new items (used by "Undo" after a delete to restore the original position).
+ * Create / update a product – backend only (lib/backend/admin-sync.server.ts): name, slug, category,
+ * descriptions and images. Fields the backend does not model yet are no longer stored anywhere
+ * (their form inputs are commented out – TODO(BE)).
+ * `insertAt` is kept for the existing UI ("Undo" after a delete) and is ignored by the backend.
  */
-export async function upsertProductAction(site: ProductSite, input: unknown, originalSlug: string | null, insertAt?: number): Promise<FormResult & { slug?: string }> {
+export async function upsertProductAction(site: ProductSite, input: unknown, originalSlug: string | null, _insertAt?: number): Promise<FormResult & { slug?: string }> {
   const denied = await guard();
   if (denied) return denied;
 
@@ -152,51 +151,25 @@ export async function upsertProductAction(site: ProductSite, input: unknown, ori
   if (!parsed.success) return { ok: false, error: "Vui lòng kiểm tra các ô được đánh dấu", fieldErrors: firstErrors(parsed.error.issues) };
   const next = parsed.data as Product | CatalogProduct;
 
-  // 1. backend (source of truth for the fields it models)
-  if (isBackendEnabled()) {
-    try {
-      await syncProductToBackend(site, next, originalSlug);
-    } catch (e) {
-      const { field, message } = fieldOf(e);
-      if (isApiError(e) && e.code === "SESSION_EXPIRED") return { ok: false, error: message, code: "FORBIDDEN" };
-      return { ok: false, error: field ? "Vui lòng kiểm tra các ô được đánh dấu" : message, fieldErrors: field ? { [field]: message } : undefined };
-    }
+  try {
+    await syncProductToBackend(site, next, originalSlug);
+  } catch (e) {
+    const { field, message } = fieldOf(e);
+    if (isApiError(e) && e.code === "SESSION_EXPIRED") return { ok: false, error: message, code: "FORBIDDEN" };
+    return { ok: false, error: field ? "Vui lòng kiểm tra các ô được đánh dấu" : message, fieldErrors: field ? { [field]: message } : undefined };
   }
-
-  // 2. local store (non-backend fields; the whole record when the backend is off)
-  const list: (Product | CatalogProduct)[] = [...(site === "phanbon" ? await getLocalFertilizerProducts() : await getLocalCatalogProducts(site))];
-  const clash = list.findIndex((p) => p.slug === next.slug);
-  const idx = originalSlug ? list.findIndex((p) => p.slug === originalSlug) : -1;
-  if (!isBackendEnabled() && clash !== -1 && clash !== idx) return { ok: false, error: "Đường dẫn (slug) đã tồn tại", fieldErrors: { slug: "Đã có sản phẩm dùng đường dẫn này" } };
-  if (idx >= 0) list[idx] = next;
-  else if (clash >= 0) list[clash] = next;
-  else if (typeof insertAt === "number" && insertAt >= 0) list.splice(Math.min(insertAt, list.length), 0, next);
-  else list.unshift(next);
-  if (site === "phanbon") await saveFertilizerProducts(list as Product[]);
-  else await saveCatalogProducts(site, list as CatalogProduct[]);
-
   revalidatePath("/", "layout");
   return { ok: true, slug: next.slug };
 }
 
+/** Delete a product and its images in the backend (`DELETE /api/v1/admin/products/{id}`). */
 export async function deleteProductAction(site: ProductSite, slug: string): Promise<FormResult> {
   const denied = await guard();
   if (denied) return denied;
-  if (isBackendEnabled()) {
-    try {
-      await deleteProductFromBackend(site, slug);
-    } catch (e) {
-      return { ok: false, error: fieldOf(e).message };
-    }
-  }
-  if (site === "phanbon") {
-    const list = await getLocalFertilizerProducts();
-    if (!isBackendEnabled() && list.length <= 1) return { ok: false, error: "Cần giữ lại ít nhất 1 sản phẩm" };
-    await saveFertilizerProducts(list.filter((p) => p.slug !== slug));
-  } else {
-    const list = await getLocalCatalogProducts(site);
-    if (!isBackendEnabled() && list.length <= 1) return { ok: false, error: "Cần giữ lại ít nhất 1 sản phẩm" };
-    await saveCatalogProducts(site, list.filter((p) => p.slug !== slug));
+  try {
+    await deleteProductFromBackend(site, slug);
+  } catch (e) {
+    return { ok: false, error: fieldOf(e).message };
   }
   revalidatePath("/", "layout");
   return { ok: true };
@@ -246,9 +219,8 @@ export async function upsertArticleAction(site: ArticleSite, input: unknown, ori
   const parsed = articleSchema.safeParse({ ...(input as object), site });
   if (!parsed.success) return { ok: false, error: "Vui lòng kiểm tra các ô được đánh dấu", fieldErrors: firstErrors(parsed.error.issues) };
   const next = { ...parsed.data, readingMinutes: readingMinutes(parsed.data.content) };
-  const toBackend = isBackendEnabled() && next.section === "tin-tuc";
-
-  if (toBackend) {
+  // News lives ONLY in the backend; Giới thiệu / Dịch vụ only in the local store (no backend resource).
+  if (next.section === "tin-tuc") {
     if (original && original.section !== "tin-tuc") return { ok: false, error: "Không thể chuyển bài từ chuyên mục cục bộ sang Tin tức – hãy tạo bài mới" };
     try {
       await syncNewsToBackend(site, next, original?.slug ?? null);
@@ -257,14 +229,15 @@ export async function upsertArticleAction(site: ArticleSite, input: unknown, ori
       if (isApiError(e) && e.code === "SESSION_EXPIRED") return { ok: false, error: message, code: "FORBIDDEN" };
       return { ok: false, error: field ? "Vui lòng kiểm tra các ô được đánh dấu" : message, fieldErrors: field ? { [field]: message } : undefined };
     }
-  } else if (isBackendEnabled() && original?.section === "tin-tuc") {
-    return { ok: false, error: "Tin tức đang lưu trên backend – không thể chuyển sang chuyên mục cục bộ" };
+    revalidatePath("/", "layout");
+    return { ok: true, slug: next.slug };
   }
+  if (original?.section === "tin-tuc") return { ok: false, error: "Tin tức đang lưu trên backend – không thể chuyển sang chuyên mục cục bộ" };
 
   const list = [...(await getLocalArticles(site))];
   const idx = original ? list.findIndex((a) => a.section === original.section && a.slug === original.slug) : -1;
   const clash = list.findIndex((a) => a.section === next.section && a.slug === next.slug);
-  if (!toBackend && clash !== -1 && clash !== idx) return { ok: false, error: "Đường dẫn (slug) đã tồn tại", fieldErrors: { slug: "Đã có bài viết dùng đường dẫn này trong chuyên mục" } };
+  if (clash !== -1 && clash !== idx) return { ok: false, error: "Đường dẫn (slug) đã tồn tại", fieldErrors: { slug: "Đã có bài viết dùng đường dẫn này trong chuyên mục" } };
   if (idx >= 0) list[idx] = next;
   else if (clash >= 0) list[clash] = next;
   else if (typeof insertAt === "number" && insertAt >= 0) list.splice(Math.min(insertAt, list.length), 0, next);
@@ -279,9 +252,11 @@ export async function deleteArticleAction(site: ArticleSite, section: string, sl
   const denied = await guard();
   if (denied) return denied;
   if (!ARTICLE_SITES.includes(site)) return { ok: false, error: "Chuyên trang không hợp lệ" };
-  if (isBackendEnabled() && section === "tin-tuc") {
+  if (section === "tin-tuc") {
     try {
       await deleteNewsFromBackend(site, slug);
+      revalidatePath("/", "layout");
+      return { ok: true };
     } catch (e) {
       return { ok: false, error: fieldOf(e).message };
     }

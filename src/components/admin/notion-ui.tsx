@@ -1,6 +1,5 @@
 "use client";
 
-import { NonBe, NonBeBadge } from "@/components/shared/non-be";
 import { useId, useRef, useState } from "react";
 import { ChevronDown, ChevronUp, ImageUp, Loader2, Plus, Trash2, X } from "lucide-react";
 import { useNotify } from "@/hooks/use-notify";
@@ -54,26 +53,14 @@ export function Grid({ children, cols = 2 }: { children: React.ReactNode; cols?:
   return <div className={cn("grid gap-4", cols === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3")}>{children}</div>;
 }
 
-/** `nonBe`: the field is not stored in the backend yet (local data only) → label painted red. */
-type BaseField = { label: string; hint?: string; error?: string; required?: boolean; nonBe?: boolean };
+type BaseField = { label: string; hint?: string; error?: string; required?: boolean };
 
-/** Label text, red + "Chưa có BE" badge when the field is not stored in the backend. */
-export const FieldLabel = ({ label, nonBe }: { label: string; nonBe?: boolean }) =>
-  nonBe ? (
-    <>
-      <NonBe>{label}</NonBe>
-      <NonBeBadge label="Chưa có BE" />
-    </>
-  ) : (
-    <>{label}</>
-  );
-
-function FieldShell({ id, label, hint, error, required, nonBe, counter, over, children }: BaseField & { id: string; counter?: string; over?: boolean; children: React.ReactNode }) {
+function FieldShell({ id, label, hint, error, required, counter, over, children }: BaseField & { id: string; counter?: string; over?: boolean; children: React.ReactNode }) {
   return (
     <div>
       <div className="mb-1.5 flex items-baseline justify-between gap-2">
         <label htmlFor={id} className="text-[13px] font-medium text-hub-ink/75">
-          <FieldLabel label={label} nonBe={nonBe} /> {required && <span className="text-[#d1242f]">*</span>}
+          {label} {required && <span className="text-[#d1242f]">*</span>}
         </label>
         {counter && <span className={cn("text-[12px] tabular-nums", over ? "font-medium text-[#b26b00]" : "text-hub-ink/40")}>{counter}</span>}
       </div>
@@ -120,11 +107,11 @@ export function LinesField({ value, onChange, placeholder, ...f }: BaseField & {
 }
 
 /** Name–value property table (specs, ingredients), like Notion page properties. */
-export function PairsField({ label, value, onChange, namePlaceholder = "Tên", valuePlaceholder = "Giá trị", error, nonBe }: { label: string; nonBe?: boolean; value: { name: string; value: string }[]; onChange: (v: { name: string; value: string }[]) => void; namePlaceholder?: string; valuePlaceholder?: string; error?: string }) {
+export function PairsField({ label, value, onChange, namePlaceholder = "Tên", valuePlaceholder = "Giá trị", error }: { label: string; value: { name: string; value: string }[]; onChange: (v: { name: string; value: string }[]) => void; namePlaceholder?: string; valuePlaceholder?: string; error?: string }) {
   const update = (i: number, k: "name" | "value", v: string) => onChange(value.map((row, j) => (j === i ? { ...row, [k]: v } : row)));
   return (
     <div>
-      <p className="mb-1.5 text-[13px] font-medium text-hub-ink/75"><FieldLabel label={label} nonBe={nonBe} /></p>
+      <p className="mb-1.5 text-[13px] font-medium text-hub-ink/75">{label}</p>
       <div className="overflow-hidden rounded-lg border border-hub-line">
         {value.map((row, i) => (
           <div key={i} className="grid grid-cols-[1fr_1.4fr_auto] border-b border-hub-line last:border-b-0">
@@ -144,7 +131,7 @@ export function PairsField({ label, value, onChange, namePlaceholder = "Tên", v
   );
 }
 
-export function Toggle({ label, checked, onChange, hint, nonBe }: { label: string; checked: boolean; onChange: (v: boolean) => void; hint?: string; nonBe?: boolean }) {
+export function Toggle({ label, checked, onChange, hint }: { label: string; checked: boolean; onChange: (v: boolean) => void; hint?: string }) {
   return (
     <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-hub-line px-3.5 py-3 transition-colors hover:bg-hub-ink/[0.02]">
       <span className="relative mt-0.5 inline-flex">
@@ -153,7 +140,7 @@ export function Toggle({ label, checked, onChange, hint, nonBe }: { label: strin
         <span className="absolute left-0.5 top-0.5 size-4 rounded-full bg-white shadow transition-transform duration-200 [transition-timing-function:cubic-bezier(0.34,1.56,0.64,1)] peer-checked:translate-x-4" />
       </span>
       <span>
-        <span className="block text-sm font-medium text-hub-ink"><FieldLabel label={label} nonBe={nonBe} /></span>
+        <span className="block text-sm font-medium text-hub-ink">{label}</span>
         {hint && <span className="block text-[12px] text-hub-ink/50">{hint}</span>}
       </span>
     </label>

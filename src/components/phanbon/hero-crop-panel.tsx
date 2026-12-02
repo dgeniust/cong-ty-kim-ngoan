@@ -1,6 +1,5 @@
 "use client";
 
-import { NonBe } from "@/components/shared/non-be";
 
 import Link from "next/link";
 import { cropKey, cropLabel as label } from "@/lib/content/crop-match";
@@ -21,12 +20,12 @@ function MiniLabel({ p }: { p: LabelProduct }) {
     <Link href={`/phanbon/san-pham/${p.slug}`} className="group flex h-full w-[11.5rem] shrink-0 snap-start flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-brand-900/10 transition-shadow hover:shadow-lift sm:w-auto">
       <span className="block bg-brand-900 px-3.5 pb-3 pt-2.5 text-white">
         <span className="block truncate text-[11px] text-white/65">{cat}</span>
-        <NonBe as="span" className="block">
+        {/* TODO(BE): not in the backend yet
         <span className="mt-0.5 block whitespace-nowrap text-title font-semibold tabular-nums tracking-[-0.02em]">
           {npk ? npk.formula : main ? main.value.replace(/\s+/g, " ") : "Hữu cơ"}
           {npk?.extra && <span className="ml-1 text-caption text-sun-300">{npk.extra}</span>}
         </span>
-        </NonBe>
+        */}
       </span>
       {npk && (
         <span className="flex gap-1 px-3.5 pt-3" aria-label={`N ${npk.values[0]}%, P ${npk.values[1]}%, K ${npk.values[2]}%`}>

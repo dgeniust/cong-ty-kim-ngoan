@@ -1,4 +1,3 @@
-import { NonBe } from "@/components/shared/non-be";
 import Image from "next/image";
 import Link from "next/link";
 import { ProductArt } from "@/components/shared/product-art";
@@ -31,7 +30,7 @@ export async function HubNewsCard({ item, large, headingLevel: Heading = "h3" }:
             {item.title}
           </Link>
         </Heading>
-        <p className="mt-2 line-clamp-2 text-body leading-relaxed text-hub-ink-soft"><NonBe>{item.excerpt}</NonBe></p>
+        {/* TODO(BE): <p className="mt-2 line-clamp-2 text-body leading-relaxed text-hub-ink-soft">{item.excerpt}</p> */}
       </div>
     </article>
   );

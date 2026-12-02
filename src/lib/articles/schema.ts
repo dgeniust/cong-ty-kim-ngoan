@@ -30,12 +30,14 @@ export const articleSchema = z
     site: z.enum(ARTICLE_SITES),
     section: z.enum(ARTICLE_SECTIONS),
     slug: text.min(2, "Tối thiểu 2 ký tự").regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Chỉ gồm chữ thường không dấu, số và dấu gạch ngang"),
-    title: text.min(5, "Tiêu đề tối thiểu 5 ký tự").max(140, "Tiêu đề tối đa 140 ký tự"),
-    excerpt: text.min(10, "Tóm tắt tối thiểu 10 ký tự").max(300, "Tóm tắt tối đa 300 ký tự"),
+    title: text.min(5, "Tiêu đề tối thiểu 5 ký tự").max(240, "Tiêu đề tối đa 240 ký tự"),
+    // TODO(BE): excerpt / date / author / tags / art are not stored for news ("tin-tuc") – optional there,
+    // still required for the local sections (checked in superRefine below).
+    excerpt: text.max(300, "Tóm tắt tối đa 300 ký tự").default(""),
     cover: imagePath.optional(),
     art: z.enum(ART_KINDS).optional(),
-    date: text.regex(/^\d{4}-\d{2}-\d{2}$/, "Ngày không hợp lệ"),
-    author: text.min(1, "Bắt buộc"),
+    date: text.default(""),
+    author: text.default(""),
     readingMinutes: z.number().int().min(1).default(1),
     tags: z.array(text.min(1)).max(6, "Tối đa 6 thẻ").default([]),
     content: z.array(articleBlockSchema).min(1, "Bài viết cần ít nhất 1 khối nội dung"),
@@ -44,7 +46,11 @@ export const articleSchema = z
   })
   .superRefine((a, ctx) => {
     if (!SECTIONS_BY_SITE[a.site].includes(a.section)) ctx.addIssue({ code: "custom", path: ["section"], message: "Chuyên mục không thuộc chuyên trang này" });
-    // fertilizer cards and article heads always show a photo
+    if (a.section === "tin-tuc") return; // backend article: only title/slug/content/cover/draft matter
+    // local sections (Giới thiệu, Dịch vụ) keep their original rules
+    if (a.excerpt.length < 10) ctx.addIssue({ code: "custom", path: ["excerpt"], message: "Tóm tắt tối thiểu 10 ký tự" });
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(a.date)) ctx.addIssue({ code: "custom", path: ["date"], message: "Ngày không hợp lệ" });
+    if (!a.author) ctx.addIssue({ code: "custom", path: ["author"], message: "Bắt buộc" });
     if (a.site === "phanbon" && !a.cover) ctx.addIssue({ code: "custom", path: ["cover"], message: "Cần ảnh bìa" });
   });
 

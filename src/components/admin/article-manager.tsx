@@ -15,8 +15,7 @@ import type { ArticleBlock } from "@/types/phanbon";
 import type { Vertical } from "@/lib/verticals";
 import type { PreviewMessage } from "./article-preview-frame";
 import { cn } from "@/lib/utils";
-import { BTN_DANGER, BTN_PRIMARY, BTN_TEXT, FieldLabel, ImagesField, PageHeader, TextField, Toggle } from "./notion-ui";
-import { NonBeBadge } from "@/components/shared/non-be";
+import { BTN_DANGER, BTN_PRIMARY, BTN_TEXT, ImagesField, PageHeader, TextField, Toggle } from "./notion-ui";
 
 type Section = StoredArticle["section"];
 /** Article as edited in the admin – blocks carry a client-only key so React keeps their inputs stable. */
@@ -300,10 +299,10 @@ export function ArticleManager({ site, articles, preview }: { site: ArticleSite;
 
 /* ---------------- Side peek: write / edit an article ---------------- */
 
-function PropRow({ label, children, error, nonBe }: { label: string; children: React.ReactNode; error?: string; nonBe?: boolean }) {
+function PropRow({ label, children, error }: { label: string; children: React.ReactNode; error?: string }) {
   return (
     <div className="grid grid-cols-[120px_1fr] items-start gap-3 sm:grid-cols-[150px_1fr]">
-      <span className="pt-2 text-[13px] text-hub-ink/50"><FieldLabel label={label} nonBe={nonBe} /></span>
+      <span className="pt-2 text-[13px] text-hub-ink/50">{label}</span>
       <div>
         {children}
         {error && <p className="mt-0.5 text-[12px] text-[#d1242f]">{error}</p>}
@@ -477,11 +476,6 @@ function ArticlePeek({ site, original, initial, preview, onClose, onDelete, onSa
           />
           {err("title") && <p className="text-[13px] text-[#d1242f]">{err("title")}</p>}
 
-          {/* Backend stores only "Tin tức" (title, slug, content, cover, draft). Giới thiệu / Dịch vụ stay local. */}
-          {d.section !== "tin-tuc" && (
-            <p className="mt-3 text-[13px]"><NonBeBadge label="Chuyên mục này chưa dùng BE – lưu cục bộ" /></p>
-          )}
-
           {/* properties */}
           <div className="mt-5 space-y-1 border-b border-hub-line pb-5">
             {sections.length > 1 && (
@@ -508,13 +502,17 @@ function ArticlePeek({ site, original, initial, preview, onClose, onDelete, onSa
                 />
               </div>
             </PropRow>
-            <PropRow label="Ngày đăng" error={err("date")} nonBe>
+            {/* TODO(BE): date / author / tags are not stored for news ("Tin tức" – the backend sets published_at itself);
+                they are only shown for the local sections (Giới thiệu, Dịch vụ). */}
+            {d.section !== "tin-tuc" && (
+              <>
+            <PropRow label="Ngày đăng" error={err("date")}>
               <input type="date" value={d.date} aria-label="Ngày đăng" onChange={(e) => set("date")(e.target.value)} className={PROP_INPUT} />
             </PropRow>
-            <PropRow label="Tác giả" error={err("author")} nonBe>
+            <PropRow label="Tác giả" error={err("author")}>
               <input value={d.author} aria-label="Tác giả" aria-invalid={err("author") ? true : undefined} onChange={(e) => set("author")(e.target.value)} className={PROP_INPUT} />
             </PropRow>
-            <PropRow label="Thẻ" error={err("tags")} nonBe>
+            <PropRow label="Thẻ" error={err("tags")}>
               <input
                 value={tagText}
                 aria-label="Thẻ, cách nhau bằng dấu phẩy"
@@ -526,14 +524,17 @@ function ArticlePeek({ site, original, initial, preview, onClose, onDelete, onSa
                 className={PROP_INPUT}
               />
             </PropRow>
+              </>
+            )}
           </div>
 
           <div className="mt-6 space-y-6">
             <Toggle label="Bản nháp" hint="Lưu lại nhưng chưa hiện trên website" checked={!!d.draft} onChange={set("draft")} />
 
+            {/* TODO(BE): excerpt is not stored for news – local sections only */}
+            {d.section !== "tin-tuc" && (
             <TextField
               label="Tóm tắt"
-              nonBe
               required
               multiline
               value={d.excerpt}
@@ -541,12 +542,14 @@ function ArticlePeek({ site, original, initial, preview, onClose, onDelete, onSa
               error={err("excerpt")}
               hint={`${d.excerpt.length}/${EXCERPT_MAX} ký tự · 1–2 câu, hiện trên thẻ bài viết, đầu bài và khi chia sẻ lên Zalo, Facebook${d.excerpt.length > EXCERPT_MAX ? " – nên rút gọn" : ""}`}
             />
+            )}
 
-            <ImagesField label={site === "phanbon" ? "Ảnh bìa *" : "Ảnh bìa (tuỳ chọn)"} value={d.cover ? [d.cover] : []} onChange={(v) => set("cover")(v[0])} error={err("cover")} max={1} />
+            <ImagesField label={site === "phanbon" && d.section !== "tin-tuc" ? "Ảnh bìa *" : "Ảnh bìa (tuỳ chọn)"} value={d.cover ? [d.cover] : []} onChange={(v) => set("cover")(v[0])} error={err("cover")} max={1} />
 
+            {/* TODO(BE): illustration kind is not stored by the backend (news of tyres/steel)
             {arts.length > 0 && !d.cover && (
               <fieldset>
-                <legend className="mb-1.5 text-[13px] font-medium text-hub-ink/75"><FieldLabel label="Hình minh hoạ (dùng khi chưa có ảnh bìa)" nonBe /></legend>
+                <legend className="mb-1.5 text-[13px] font-medium text-hub-ink/75">Hình minh hoạ (dùng khi chưa có ảnh bìa)</legend>
                 <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
                   {arts.map((k) => (
                     <button key={k} type="button" aria-pressed={d.art === k} onClick={() => set("art")(k)} className={cn("flex flex-col items-center gap-1 rounded-lg border p-2 text-[11px] transition-colors", d.art === k ? "border-hub-blue bg-hub-blue-tint text-hub-blue" : "border-hub-line text-hub-ink/55 hover:bg-hub-ink/[0.03]")}>
@@ -557,6 +560,7 @@ function ArticlePeek({ site, original, initial, preview, onClose, onDelete, onSa
                 </div>
               </fieldset>
             )}
+            */}
 
             {/* body: the same blocks the article page renders */}
             <section aria-labelledby="body-label">

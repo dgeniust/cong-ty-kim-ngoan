@@ -1,4 +1,3 @@
-import { NonBe, NonBeBadge } from "@/components/shared/non-be";
 import Link from "next/link";
 import { Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -88,12 +87,10 @@ export function PbArticleView({ article, sectionTitle, aside, markBlocks }: { ar
             <Link href={`/phanbon/${section}`} className="text-small font-medium text-brand-600 hover:text-brand-800">
               {sectionTitle}
             </Link>
-            {/* Giới thiệu / Dịch vụ: local content only, the backend has no such resource */}
-            {section !== "tin-tuc" && <NonBeBadge />}
-            <h1 className="text-h1 mt-3 font-bold text-brand-900">{section === "tin-tuc" ? article.title : <NonBe>{article.title}</NonBe>}</h1>
-            <p className="mt-5 text-lead text-ink-muted"><NonBe>{article.excerpt}</NonBe></p>
+            <h1 className="text-h1 mt-3 font-bold text-brand-900">{article.title}</h1>
+            {/* TODO(BE): <p className="mt-5 text-lead text-ink-muted">{article.excerpt}</p> */}
             <p className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-1 text-small text-ink-subtle">
-              <span className="font-medium text-ink-muted"><NonBe><BrandText text={article.author} /></NonBe></span>
+              {/* TODO(BE): <span className="font-medium text-ink-muted"><BrandText text={article.author} /></span> */}
               <time dateTime={article.date}>{formatDate(article.date)}</time>
               <span>{article.readingMinutes} phút đọc</span>
             </p>
@@ -114,8 +111,7 @@ export function PbArticleView({ article, sectionTitle, aside, markBlocks }: { ar
           ))}
 
           <footer className="mt-14 flex flex-wrap items-center justify-between gap-5 rounded-2xl bg-surface px-5 py-4">
-            {article.tags.length > 0 && (
-              <NonBe as="div">
+                        {/* TODO(BE): not in the backend yet (rendered when article.tags.length > 0)
               <ul className="flex flex-wrap gap-2" aria-label="Chủ đề">
                 {article.tags.map((t) => (
                   <li key={t}>
@@ -125,8 +121,7 @@ export function PbArticleView({ article, sectionTitle, aside, markBlocks }: { ar
                   </li>
                 ))}
               </ul>
-              </NonBe>
-            )}
+            */}
             <ShareButtons title={article.title} />
           </footer>
         </div>

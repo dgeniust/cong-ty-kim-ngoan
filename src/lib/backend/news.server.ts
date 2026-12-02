@@ -4,8 +4,7 @@ import "server-only";
  * Backend → app adapter for news ("tin-tuc" articles of the three sector sites).
  *
  * Backend fields: title, slug, content (string), thumbnail, is_published, published_at.
- * Not in the backend (merged from the local article store by slug, red in the UI):
- * excerpt, author, tags, the tyre/steel fallback illustration (`art`).
+ * Not in the backend (left empty, UI commented out – TODO(BE)): excerpt, author, tags, illustration.
  * `content` is stored with the block codec in content-codec.ts, so admin-written blocks round-trip.
  *
  * Public: GET /api/v1/news(+/{slug}) — published only, cached (tag `news`, 60 s).
@@ -66,11 +65,13 @@ export async function fetchAdminNewsDetails(ids: number[]): Promise<News[]> {
   return out;
 }
 
-/** Map a backend news item to the app's article shape, merging non-backend fields from `local`. */
-export function toArticle(site: ArticleSite, be: NewsListItem | News, local?: StoredArticle): BeArticle {
-  const content = "content" in be ? decodeContent(be.content) : (local?.content ?? []);
+/**
+ * Map a backend news item to the app's article shape. Backend data only: fields the backend does not have
+ * (excerpt, author, tags, illustration) are derived or empty – their UI is commented out (TODO(BE)).
+ */
+export function toArticle(site: ArticleSite, be: NewsListItem | News): BeArticle {
+  const content = "content" in be ? decodeContent(be.content) : [];
   return {
-    // ── from the backend
     beId: be.id,
     site,
     section: "tin-tuc",
@@ -80,16 +81,11 @@ export function toArticle(site: ArticleSite, be: NewsListItem | News, local?: St
     date: (be.published_at ?? be.updated_at ?? be.created_at).slice(0, 10),
     draft: !be.is_published,
     content,
-    readingMinutes: "content" in be ? readingMinutes(content) : (local?.readingMinutes ?? 1),
-    // ── NOT in the backend yet (local store / derived; red in the UI)
-    excerpt: local?.excerpt ?? excerptFromBlocks(content),
-    author: local?.author ?? "Kim Ngoan",
-    tags: local?.tags ?? [],
-    art: local?.art,
+    // derived from the backend content when it is loaded (detail); list items have no content
+    readingMinutes: content.length ? readingMinutes(content) : 0,
+    excerpt: excerptFromBlocks(content),
+    // TODO(BE): not in the backend yet
+    author: "",
+    tags: [],
   };
-}
-
-export function mergeNews(site: ArticleSite, be: (NewsListItem | News)[], local: StoredArticle[]): BeArticle[] {
-  const map = new Map(local.filter((a) => a.section === "tin-tuc").map((a) => [a.slug, a]));
-  return be.map((n) => toArticle(site, n, map.get(n.slug)));
 }
