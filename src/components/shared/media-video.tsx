@@ -5,24 +5,33 @@ import { Pause, Play } from "lucide-react";
 import type { MediaVideo as Video } from "@/constants/media";
 import { cn } from "@/lib/utils";
 
-const SMALL = "(max-width: 767px)";
-const subscribeSmall = (cb: () => void) => {
-  const mq = window.matchMedia(SMALL);
-  mq.addEventListener("change", cb);
-  return () => mq.removeEventListener("change", cb);
-};
-const isSmall = () => window.matchMedia(SMALL).matches;
+/* screen-size and motion preferences, read after hydration (null on the server) */
+const media = (q: string) => ({
+  subscribe: (cb: () => void) => {
+    const mq = window.matchMedia(q);
+    mq.addEventListener("change", cb);
+    return () => mq.removeEventListener("change", cb);
+  },
+  get: () => window.matchMedia(q).matches,
+});
+const SMALL = media("(max-width: 767px)");
+const REDUCE = media("(prefers-reduced-motion: reduce)");
 
 /**
  * Muted, looping background-style video with a visible pause/play button (WCAG 2.2.2).
- * - Plays only while on screen (saves data and CPU), pauses when scrolled away.
- * - prefers-reduced-motion: never autoplays – the poster stays, the button can still start it.
- * - If every source fails to load, the poster simply remains.
- * - One file is set as `src` at a time (loaded once, so the opening seconds never replay); on error the next
- *   file is tried. The poster stays painted on top until frames are playing, then fades out.
- * - Larger screens get the 1080p files first (sharp on full-width heroes), phones the 720p ones (sharp on
- *   high-density phone screens, much lighter than 1080p); 360p is the last fallback. The file is chosen
- *   after mount, once the screen size is known (the poster covers that first moment).
+ *
+ * How it loads (each point fixes a visible glitch):
+ * - ONE file is set as `src` and loaded once – no <source> list + manual load(), which restarted clips that
+ *   had already begun. A file that fails moves on to the next (1080p → 720p → 360p, then a fallback clip).
+ * - No still image before playback: stock posters are not the clip's first frame, so showing one made the
+ *   opening look duplicated (sharp still, then the same scene softer) or "stuck on a picture". The video is
+ *   invisible (the container's background shows) until frames are actually playing, then fades in.
+ * - Below the fold, the file starts loading ~1 screen before the video scrolls into view (`rootMargin`), so it
+ *   is ready when the visitor gets there instead of freezing; above the fold (`priority`) it loads at once.
+ * - Plays only while ≥ 25 % visible; pauses when scrolled away (saves data and CPU).
+ * - The poster is used only when the video cannot play: prefers-reduced-motion (until the button is pressed)
+ *   or every file failed.
+ * - Larger screens get 1080p first, phones 720p (never 1080p); 360p is the last fallback of each clip.
  */
 export function MediaVideo({
   video,
@@ -49,56 +58,64 @@ export function MediaVideo({
   const [playing, setPlaying] = useState(false);
   /** null = follow visibility/motion preference; true/false = the visitor pressed the button. */
   const [choice, setChoice] = useState<boolean | null>(null);
-  // null until hydrated (server render has no sources), then true on phones
-  const small = useSyncExternalStore(subscribeSmall, isSmall, () => null);
+  const small = useSyncExternalStore(SMALL.subscribe, SMALL.get, () => null);
+  const reduce = useSyncExternalStore(REDUCE.subscribe, REDUCE.get, () => false);
+
+  // file order for this screen: clips keep their given order, sizes are sorted within each clip
   const sources = useMemo(() => {
     if (small === null) return [];
-    // order files by fit for this screen; a missing file (e.g. no 1080p version) just falls through to the next file
     const res = (s: string) => Number(/-(\d{3,4})\.mp4$/.exec(s)?.[1] ?? 0);
-    const rank = (r: number) => (small ? [720, 360, 1080] : [1080, 720, 360]).indexOf(r);
-    // keep clips in their given order (first clip preferred), sort only the sizes of each clip
+    const rank = (r: number) => {
+      const i = (small ? [720, 360] : [1080, 720, 360]).indexOf(r);
+      return i < 0 ? 99 : i;
+    };
     const clipOf = (s: string) => s.replace(/-\d{3,4}\.mp4$/, "");
     const clips = [...new Set(video.sources.map(clipOf))];
-    const sorted = clips.flatMap((c) =>
-      video.sources.filter((s) => clipOf(s) === c).sort((a, b) => {
-        const ra = rank(res(a)), rb = rank(res(b));
-        return (ra < 0 ? 99 : ra) - (rb < 0 ? 99 : rb);
-      }),
-    );
-    // phones never need the 1080p file
+    const sorted = clips.flatMap((c) => video.sources.filter((s) => clipOf(s) === c).sort((a, b) => rank(res(a)) - rank(res(b))));
     return small ? sorted.filter((s) => res(s) !== 1080) : sorted;
   }, [small, video.sources]);
 
-  // One file at a time through `src` (no <source> list + manual load()): the browser loads it exactly once,
-  // so the first seconds never restart. A file that fails (e.g. no 1080p version) moves on to the next one.
+  // below the fold: wait until the video is about one screen away
+  const [near, setNear] = useState(!!priority);
+  useEffect(() => {
+    if (near) return;
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: "100% 0px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [near]);
+
   const [failed, setFailed] = useState<{ list: readonly string[]; n: number }>({ list: [], n: 0 });
   const tries = failed.list === sources ? failed.n : 0;
-  const src = sources[tries];
-  // the video fades in over the poster only once frames are actually playing
+  const exhausted = sources.length > 0 && tries >= sources.length;
+  const wantsMotion = choice ?? !reduce;
+  /** true once frames are really playing – the video fades in then and stays visible */
   const [shown, setShown] = useState(false);
+  // keep the file once playback has started, so pausing never unloads it
+  const src = near && (wantsMotion || shown) && !exhausted ? sources[tries] : undefined;
+  const still = !shown && (exhausted || !wantsMotion);
 
   useEffect(() => {
     const el = ref.current;
     if (!el || !src) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const io = new IntersectionObserver(
       ([entry]) => {
-        const want = choice ?? !reduce;
-        if (entry.isIntersecting && want) el.play().catch(() => {});
+        if (entry.isIntersecting && wantsMotion) el.play().catch(() => {});
         else el.pause();
       },
       { threshold: 0.25 },
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [choice, src]);
+  }, [wantsMotion, src]);
 
   const toggle = () => {
     const el = ref.current;
     if (!el) return;
     if (el.paused) {
       setChoice(true);
-      el.play().catch(() => {});
+      if (el.src) el.play().catch(() => {});
     } else {
       setChoice(false);
       el.pause();
@@ -112,35 +129,43 @@ export function MediaVideo({
         muted
         loop
         playsInline
-        preload={priority ? "auto" : "metadata"}
-        poster={video.poster}
+        preload="auto"
         src={src}
         aria-label={video.label}
         onPlay={() => setPlaying(true)}
         onPlaying={() => setShown(true)}
         onPause={() => setPlaying(false)}
         onError={() => setFailed({ list: sources, n: tries + 1 })}
-        className={cn("size-full object-cover", bg && "absolute inset-0 -z-10", videoClassName)}
+        className={cn(
+          "size-full object-cover transition-opacity duration-700 ease-out motion-reduce:transition-none",
+          shown ? "opacity-100" : "opacity-0",
+          bg && "absolute inset-0 -z-10",
+          videoClassName,
+        )}
       />
-      {/* poster painted on top until playback starts, then faded out – no flash of a black or restarting frame */}
-      <div
-        aria-hidden
-        className={cn("pointer-events-none absolute inset-0 bg-cover bg-center transition-opacity duration-700 motion-reduce:transition-none", bg && "-z-10", shown ? "opacity-0" : "opacity-100", videoClassName)}
-        style={{ backgroundImage: `url("${video.poster}")` }}
-      />
+      {/* still picture only when the video cannot play (reduced motion, or every file failed) */}
+      {still && (
+        <div
+          aria-hidden
+          className={cn("pointer-events-none absolute inset-0 bg-cover bg-center", bg && "-z-10", videoClassName)}
+          style={{ backgroundImage: `url("${video.poster}")` }}
+        />
+      )}
       {overlay && <div aria-hidden className={cn("pointer-events-none absolute inset-0", bg && "-z-10")}>{overlay}</div>}
       {children}
-      <button
-        type="button"
-        onClick={toggle}
-        aria-label={playing ? "Tạm dừng video" : "Phát video"}
-        className={cn(
-          "absolute bottom-4 right-4 z-10 grid size-11 place-items-center rounded-full bg-black/45 text-white backdrop-blur-sm transition-colors hover:bg-black/65",
-          buttonClassName,
-        )}
-      >
-        {playing ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
-      </button>
+      {!exhausted && (
+        <button
+          type="button"
+          onClick={toggle}
+          aria-label={playing ? "Tạm dừng video" : "Phát video"}
+          className={cn(
+            "absolute bottom-4 right-4 z-10 grid size-11 place-items-center rounded-full bg-black/45 text-white backdrop-blur-sm transition-colors hover:bg-black/65",
+            buttonClassName,
+          )}
+        >
+          {playing ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
+        </button>
+      )}
     </div>
   );
 }

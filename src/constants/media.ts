@@ -7,6 +7,7 @@ export type MediaImage = { src: string; alt: string; credit?: string };
 export type MediaVideo = {
   /** Tried in order – the browser plays the first one it can load. */
   sources: readonly string[];
+  /** Still shown only when the video cannot play (reduced motion, every file failed) – not before playback. */
   poster: string;
   /** Short description for screen readers. */
   label: string;
