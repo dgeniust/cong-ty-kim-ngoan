@@ -32,11 +32,18 @@ export function authEnv(): AuthEnv {
   return authCache;
 }
 
+/** Production backend used when API_ORIGIN is not set (the project's only backend today). */
+export const DEFAULT_API_ORIGIN = "https://backend-phanbon-production.up.railway.app";
+
 /**
- * Backend Phan Bon API origin (server-only, never NEXT_PUBLIC_*), without `/api/v1` and trailing slash.
- * Empty → the site keeps running on the local JSON/sample data (backend integration disabled).
+ * Backend Phan Bon API origin (server-only, never NEXT_PUBLIC_*).
+ * - unset / empty → DEFAULT_API_ORIGIN (a missing .env.local or Vercel variable no longer blocks admin login)
+ * - "off"         → backend integration disabled, the site runs on the local JSON/sample data
+ * Trailing slashes and an accidental `/api/v1` suffix are stripped (endpoints already include it).
  */
-export const API_ORIGIN = (process.env.API_ORIGIN ?? "").trim().replace(/\/+$/, "");
+const RAW_API_ORIGIN = (process.env.API_ORIGIN ?? "").trim();
+export const API_ORIGIN =
+  RAW_API_ORIGIN.toLowerCase() === "off" ? "" : (RAW_API_ORIGIN || DEFAULT_API_ORIGIN).replace(/\/+$/, "").replace(/\/api\/v1$/i, "");
 export const isBackendEnabled = () => API_ORIGIN.length > 0;
 
 /** Max body accepted by the /api/bff proxy (bytes). Backend default limit: 52 000 000. */
@@ -50,7 +57,8 @@ export function checkEnv(): string[] {
   const problems: string[] = [];
   if (IS_PROD && !process.env.NEXT_PUBLIC_SITE_URL) problems.push("NEXT_PUBLIC_SITE_URL chưa đặt – sitemap/canonical đang dùng https://kimngoan.com");
   if (process.env.NEXT_PUBLIC_SITE_URL && !/^https?:\/\/[^/]+/.test(process.env.NEXT_PUBLIC_SITE_URL)) problems.push("NEXT_PUBLIC_SITE_URL phải có dạng https://ten-mien.com");
-  if (IS_PROD && !API_ORIGIN) problems.push("API_ORIGIN chưa đặt – website đang dùng dữ liệu cục bộ, đăng nhập admin sẽ không hoạt động");
+  if (!RAW_API_ORIGIN) problems.push(`API_ORIGIN chưa đặt – đang dùng mặc định ${DEFAULT_API_ORIGIN}`);
+  if (!API_ORIGIN) problems.push("API_ORIGIN=off – tắt kết nối backend, website dùng dữ liệu cục bộ, đăng nhập admin không hoạt động");
   if (API_ORIGIN && !/^https?:\/\/[^/]+$/.test(API_ORIGIN)) problems.push("API_ORIGIN phải có dạng https://ten-mien (không kèm /api/v1)");
   try {
     authEnv();

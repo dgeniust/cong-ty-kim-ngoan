@@ -63,7 +63,7 @@ validates the configuration at start-up and logs every problem immediately.
 | Variable | Required in prod | Description |
 | --- | :---: | --- |
 | `NEXT_PUBLIC_SITE_URL` | ✓ | Public origin without trailing slash. Drives `metadataBase`, canonical URLs, sitemap, robots, JSON-LD. Fallback in production: `https://kimngoan.com`; in dev: `http://localhost:3000`. |
-| `API_ORIGIN` | ✓ | Backend Phan Bon API origin, server-only (no `/api/v1`, no trailing slash). Empty → integration off, local data only. |
+| `API_ORIGIN` |  | Backend Phan Bon API origin, server-only. Unset → `https://backend-phanbon-production.up.railway.app`; `off` → integration disabled (local data only). A trailing `/api/v1` is stripped. |
 | `AUTH_SECRET` | ✓ | Key that encrypts the admin session cookie, ≥ 32 characters (`openssl rand -base64 48`). Rotating it signs everyone out. |
 | `NEXT_PUBLIC_HIGHLIGHT_NON_BE` |  | `1` (default) paints data not provided by the backend red; `0` renders it normally. |
 | `BFF_MAX_BODY_BYTES` |  | Max upload body accepted by `/api/bff/*` (default 52 000 000). |

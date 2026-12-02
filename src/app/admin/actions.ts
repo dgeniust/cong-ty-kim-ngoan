@@ -38,7 +38,7 @@ type ActionResult = { ok: true } | { ok: false; error: string; code?: "FORBIDDEN
 export async function loginAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
   const parsed = loginSchema.safeParse({ username: formData.get("username"), password: formData.get("password") });
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Vui lòng nhập tên đăng nhập và mật khẩu" };
-  if (!isBackendEnabled()) return { ok: false, error: "Máy chủ chưa cấu hình kết nối backend (API_ORIGIN). Liên hệ bộ phận kỹ thuật." };
+  if (!isBackendEnabled()) return { ok: false, error: "Kết nối backend đang tắt (API_ORIGIN=off). Đặt API_ORIGIN về địa chỉ backend rồi khởi động lại máy chủ." };
 
   let tokens;
   try {
