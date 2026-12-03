@@ -18,7 +18,8 @@ export type CatalogProduct = {
   keySpec: string;
   specs: { name: string; value: string }[];
   highlights: string[];
-  description: string[];
+  /** Long description as rich-text HTML (backend `long_description`; legacy plain text is converted). */
+  description: string;
   art: ArtKind;
   /** Real photos (in /public). Photos win over `art` when present. */
   images?: string[];

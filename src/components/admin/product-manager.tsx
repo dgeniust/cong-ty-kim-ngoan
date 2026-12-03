@@ -12,7 +12,7 @@ import type { ArtKind } from "@/types/catalog";
 import { catalogProductSchema, fertilizerProductSchema } from "@/lib/products/schema";
 import { cn } from "@/lib/utils";
 import { useSlugCheck } from "@/hooks/use-slug-check";
-import { BTN_DANGER, BTN_PRIMARY, BTN_TEXT, ImagesField, LinesField, PageHeader, SlugHint, TextField } from "./notion-ui";
+import { BTN_DANGER, BTN_PRIMARY, BTN_TEXT, ImagesField, PageHeader, RichTextField, SlugHint, TextField } from "./notion-ui";
 
 export type AdminSite = "phanbon" | "lopxe" | "satthep";
 type Pair = { name: string; value: string };
@@ -23,7 +23,8 @@ export type AdminProduct = {
   categorySlug: string;
   sku: string;
   shortDescription: string;
-  description: string[];
+  /** Long description: rich-text HTML (see components/shared/rich-text). */
+  description: string;
   images?: string[];
   featured?: boolean;
   isNew?: boolean;
@@ -66,8 +67,8 @@ function slugify(s: string) {
 
 const blank = (site: AdminSite): AdminProduct =>
   site === "phanbon"
-    ? { slug: "", name: "", categorySlug: "", sku: "", shortDescription: "", description: [], images: [], packing: [], origin: "", ingredients: [], uses: [], usage: [], crops: [] }
-    : { slug: "", name: "", categorySlug: "", sku: "", shortDescription: "", description: [], images: [], brand: "", keySpec: "", specs: [], highlights: [], art: site === "lopxe" ? "tyre" : "rebar" };
+    ? { slug: "", name: "", categorySlug: "", sku: "", shortDescription: "", description: "", images: [], packing: [], origin: "", ingredients: [], uses: [], usage: [], crops: [] }
+    : { slug: "", name: "", categorySlug: "", sku: "", shortDescription: "", description: "", images: [], brand: "", keySpec: "", specs: [], highlights: [], art: site === "lopxe" ? "tyre" : "rebar" };
 
 /** Keeps only the fields of the right product kind before validating / submitting. */
 function payload(site: AdminSite, p: AdminProduct) {
@@ -516,11 +517,13 @@ function ProductPeek({ site, original, initial, categories, brands: _brands /* T
                 error={err("shortDescription")}
                 hint={`${p.shortDescription.length}/${SHORT_MAX} ký tự · 1–2 câu, hiện trên thẻ sản phẩm và đầu trang chi tiết${p.shortDescription.length > SHORT_MAX ? " – nên rút gọn" : ""}`}
               />
-              <LinesField
+              <RichTextField
                 label="Mô tả chi tiết (dài)"
                 value={p.description}
                 onChange={set("description")}
-                hint="Hiện ở khối “Chi tiết sản phẩm” cuối trang. Mỗi dòng là một đoạn văn – nên viết 2–4 đoạn: dùng cho việc gì, điểm mạnh, lưu ý khi chọn hoặc đặt hàng."
+                error={err("description")}
+                placeholder="Giới thiệu sản phẩm, công dụng, cách dùng, thông số… Dùng thanh công cụ để chèn tiêu đề, danh sách hoặc bảng."
+                hint="Hiện ở khối “Chi tiết sản phẩm” trên trang sản phẩm. Gợi ý: tiêu đề cho từng phần (Công dụng, Cách dùng, Lưu ý), danh sách cho các ý, bảng cho thông số."
               />
             </div>
 

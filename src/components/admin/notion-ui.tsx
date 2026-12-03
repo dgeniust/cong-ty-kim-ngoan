@@ -5,6 +5,7 @@ import { ChevronDown, ChevronUp, ImageUp, Loader2, Plus, Trash2, X } from "lucid
 import { useNotify } from "@/hooks/use-notify";
 import { SmartImage } from "@/components/shared/smart-image";
 import { cn } from "@/lib/utils";
+import { RichTextEditor } from "@/components/shared/rich-text/rich-text-editor";
 
 /* Form kit for the admin, Notion style: white cards with 12px hairline borders, 8px buttons, one green action colour. */
 
@@ -103,6 +104,36 @@ export function LinesField({ value, onChange, placeholder, ...f }: BaseField & {
         className={INPUT}
       />
     </FieldShell>
+  );
+}
+
+/**
+ * Rich-text field (bold, headings, lists, links, tables…) for long content such as a product's long
+ * description. Same label / hint / error layout as the other fields.
+ * Input: `value` – stored HTML or legacy plain text; `onChange(html)` – `""` when visually empty.
+ */
+export function RichTextField({ value, onChange, placeholder, ...f }: BaseField & { value: string; onChange: (v: string) => void; placeholder?: string }) {
+  const id = useId();
+  return (
+    <div>
+      <p id={`${id}-label`} className="mb-1.5 text-[13px] font-medium text-hub-ink/75">
+        {f.label} {f.required && <span className="text-[#d1242f]">*</span>}
+      </p>
+      <RichTextEditor
+        id={id}
+        labelledBy={`${id}-label`}
+        value={value}
+        onChange={onChange}
+        placeholder={placeholder}
+        invalid={!!f.error}
+        describedBy={f.error ? `${id}-err` : f.hint ? `${id}-hint` : undefined}
+      />
+      {f.error ? (
+        <p id={`${id}-err`} className="mt-1 text-[13px] text-[#d1242f]">{f.error}</p>
+      ) : (
+        f.hint && <p id={`${id}-hint`} className="mt-1 text-[12px] text-hub-ink/45">{f.hint}</p>
+      )}
+    </div>
   );
 }
 

@@ -1,8 +1,11 @@
 import { z } from "zod";
+import { RICH_TEXT_MAX_LENGTH } from "@/lib/rich-text/format";
 
 const text = z.string().trim();
 const slug = text.min(1, "Vui lòng nhập đường dẫn").max(220, "Tối đa 220 ký tự").regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Chỉ gồm chữ thường không dấu, số và dấu gạch ngang");
 const lines = z.array(text.min(1)).default([]);
+/** Rich-text HTML from the editor (sanitized again on the server before it is sent to the backend). */
+const richText = z.string().max(RICH_TEXT_MAX_LENGTH, "Mô tả chi tiết quá dài").default("");
 const pairs = z.array(z.object({ name: text.min(1, "Thiếu tên"), value: text.min(1, "Thiếu giá trị") })).default([]);
 const imagePath = text.refine((v) => v.startsWith("/") || /^https?:\/\//.test(v), "Ảnh phải là /đường-dẫn hoặc https://");
 
@@ -25,7 +28,7 @@ export const fertilizerProductSchema = z.object({
   uses: lines,
   usage: lines,
   crops: lines,
-  description: lines,
+  description: richText,
   featured: z.boolean().optional(),
   isNew: z.boolean().optional(),
 });
@@ -44,7 +47,7 @@ export const catalogProductSchema = z.object({
   keySpec: text.default(""),
   specs: pairs,
   highlights: lines,
-  description: lines,
+  description: richText,
   art: z.enum(ART_KINDS).default("tyre"),
   images: z.array(imagePath).max(10, "Tối đa 10 ảnh").optional(),
   featured: z.boolean().optional(),

@@ -19,6 +19,7 @@ import type { VerticalId } from "@/lib/verticals";
 import type { Category as BeCategory, Product as BeProduct, ProductListItem } from "@/types/api";
 import type { ArtKind, CatalogCategory, CatalogProduct } from "@/types/catalog";
 import type { Category, Product } from "@/types/phanbon";
+import { toRichHtml } from "@/lib/rich-text/format";
 
 /** Upper bound of pages read per site (100 items each). Raise if a catalog grows beyond it. */
 const MAX_PAGES = 10;
@@ -53,18 +54,6 @@ export const fetchProduct = cache(async (site: VerticalId, slug: string): Promis
 /** Flat backend categories of a site (id ascending). */
 export const fetchCategories = cache((site: VerticalId) => serverApi.categories.list({ site_type: SITE_TYPE_OF[site] }));
 
-/**
- * Paragraphs of `long_description`: every non-empty line is one paragraph. This is the same model as the admin
- * form ("mỗi dòng là một đoạn văn", saved joined by a blank line), and it also keeps line breaks written by other
- * clients (Swagger, scripts) that use a single "\n" – a single "\n" inside one <p> would be collapsed by HTML.
- */
-export const toParagraphs = (text: string | undefined) =>
-  (text ?? "")
-    .replace(/\r\n?/g, "\n")
-    .split("\n")
-    .map((s) => s.trim())
-    .filter(Boolean);
-
 /* ------------------------------- fertilizer ------------------------------- */
 
 /**
@@ -81,7 +70,8 @@ export function toFertilizerProduct(be: ProductListItem | BeProduct): Product {
     categoryName: be.category?.name,
     shortDescription: be.short_description,
     images: be.images ?? [],
-    description: "long_description" in be ? toParagraphs(be.long_description) : [],
+    // rich-text HTML (legacy plain text → paragraphs); sanitized where it is rendered (RichTextContent)
+    description: "long_description" in be ? toRichHtml(be.long_description) : "",
     // TODO(BE): not in the backend yet
     sku: "",
     packing: [],
@@ -126,7 +116,8 @@ export function toCatalogProduct(site: "lopxe" | "satthep", be: ProductListItem 
     categoryName: be.category?.name,
     shortDescription: be.short_description,
     images: be.images?.length ? be.images : undefined,
-    description: "long_description" in be ? toParagraphs(be.long_description) : [],
+    // rich-text HTML (legacy plain text → paragraphs); sanitized where it is rendered (RichTextContent)
+    description: "long_description" in be ? toRichHtml(be.long_description) : "",
     // TODO(BE): not in the backend yet
     brand: "",
     sku: "",

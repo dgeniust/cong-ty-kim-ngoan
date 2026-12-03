@@ -199,7 +199,7 @@ export async function upsertProductAction(site: ProductSite, input: unknown, ori
  * Load the full product for the edit form: the list API has no `long_description` (see loadProductForEdit),
  * so the form is only opened after this succeeds – never with an empty, unsaved-looking long description.
  */
-export async function loadProductForEditAction(site: ProductSite, slug: string): Promise<FormResult & { product?: { shortDescription: string; description: string[]; images: string[] } }> {
+export async function loadProductForEditAction(site: ProductSite, slug: string): Promise<FormResult & { product?: { shortDescription: string; description: string; images: string[] } }> {
   const denied = await guard();
   if (denied) return denied;
   try {

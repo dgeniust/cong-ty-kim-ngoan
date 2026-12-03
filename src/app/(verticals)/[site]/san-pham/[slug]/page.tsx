@@ -19,6 +19,8 @@ import { getSettings } from "@/lib/settings/server";
 import { Container } from "@/components/shared/container";
 import { siteNameFor } from "@/lib/site-name";
 import { prerenderParams } from "@/lib/api/prerender";
+import { isRichTextEmpty, richTextToPlain } from "@/lib/rich-text/format";
+import { RichTextContent } from "@/components/shared/rich-text/rich-text-content";
 
 type Params = Promise<{ site: string; slug: string }>;
 
@@ -63,7 +65,7 @@ export default async function ProductDetail({ params }: { params: Params }) {
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.name,
-    description: product.description.length ? product.description.join(" ") : product.shortDescription,
+    description: richTextToPlain(product.description) || product.shortDescription,
     sku: product.sku || undefined, // TODO(BE)
     brand: product.brand ? { "@type": "Brand", name: product.brand } : undefined, // TODO(BE)
     category: category?.name,
@@ -133,18 +135,15 @@ export default async function ProductDetail({ params }: { params: Params }) {
 
       {/* LONG part: backend `long_description` (+ technical specs once the backend has them). Hidden when the
           product has no long description – the short one is already shown at the top and on the cards. */}
-      {product.description.length > 0 && (
+      {!isRichTextEmpty(product.description) && (
       <section aria-labelledby="chi-tiet-title" className="border-t border-v-line py-14 md:py-20">
         <Container>
           <h2 id="chi-tiet-title" className="text-h2 v-display text-v-fg">Chi tiết sản phẩm</h2>
           <div className="mt-8 grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] lg:gap-16">
             <div>
               <h3 className="text-h4 font-semibold text-v-fg">Mô tả</h3>
-              <div className="mt-4 max-w-[68ch] space-y-4">
-                {product.description.map((t, i) => (
-                  <p key={i} className="text-lead leading-[1.75] text-v-mute">{t}</p>
-                ))}
-              </div>
+              {/* rich text written in the admin editor, sanitized on the server before rendering */}
+              <RichTextContent html={product.description} className="mt-4 max-w-[68ch] text-v-mute [&_h3]:text-v-fg [&_h4]:text-v-fg [&_strong]:text-v-fg [&_th]:text-v-fg" />
             </div>
             {/* TODO(BE): not in the backend yet (rendered when product.specs.length > 0)
                 <h3 className="text-h4 font-semibold text-v-fg">Thông số kỹ thuật</h3>

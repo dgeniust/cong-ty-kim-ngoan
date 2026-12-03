@@ -20,6 +20,8 @@ import { getFertilizerProduct as getProduct, getFertilizerProducts } from "@/lib
 import { absoluteUrl } from "@/lib/site";
 import { siteNameFor } from "@/lib/site-name";
 import { prerenderParams } from "@/lib/api/prerender";
+import { isRichTextEmpty, richTextToPlain } from "@/lib/rich-text/format";
+import { RichTextContent } from "@/components/shared/rich-text/rich-text-content";
 
 type Params = Promise<{ slug: string }>;
 
@@ -107,7 +109,7 @@ export default async function ProductDetailPage({ params }: { params: Params }) 
     "@type": "Product",
     name: product.name,
     sku: product.sku || undefined, // TODO(BE)
-    description: product.description.length ? product.description.join(" ") : product.shortDescription,
+    description: richTextToPlain(product.description) || product.shortDescription,
     image: product.images.map((src) => absoluteUrl(src)),
     category: category?.name,
     brand: { "@type": "Brand", name: `${site.companyPrefix} ${site.companyName}`.trim() },
@@ -178,7 +180,7 @@ export default async function ProductDetailPage({ params }: { params: Params }) 
       {/* All detail content is rendered in the HTML (not hidden in tabs) so it's crawlable and scannable.
           The card/top of the page use `short_description`; this block is the backend `long_description`
           and is only shown when the product has one. */}
-      {product.description.length > 0 && (
+      {!isRichTextEmpty(product.description) && (
       <div className="bg-surface py-16 md:py-24">
         <Container className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-16">
           <nav aria-label="Nội dung sản phẩm" className="hidden lg:block">
@@ -198,11 +200,8 @@ export default async function ProductDetailPage({ params }: { params: Params }) 
 
           <div className="max-w-3xl space-y-14 rounded-3xl bg-white p-6 shadow-soft md:p-10">
             <DetailBlock id="mo-ta" title="Mô tả sản phẩm">
-              <div className="prose-kn space-y-4">
-                {product.description.map((p, i) => (
-                  <p key={i}>{p}</p>
-                ))}
-              </div>
+              {/* rich text written in the admin editor, sanitized on the server before rendering */}
+              <RichTextContent html={product.description} className="max-w-[68ch] text-ink" />
             </DetailBlock>
 
             {/* ingredients, uses, usage: not in the backend yet */}

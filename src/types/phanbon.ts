@@ -20,7 +20,8 @@ export type Product = {
   uses: string[];
   usage: string[];
   crops: string[];
-  description: string[];
+  /** Long description as rich-text HTML (backend `long_description`; legacy plain text is converted). */
+  description: string;
   featured?: boolean;
   isNew?: boolean;
   /** Backend product id (set when the product comes from the API). */

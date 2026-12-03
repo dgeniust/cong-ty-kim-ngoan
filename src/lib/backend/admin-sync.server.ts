@@ -26,7 +26,8 @@ import { SAFE_NAME, UPLOAD_DIR } from "@/lib/uploads";
 import type { VerticalId } from "@/lib/verticals";
 import type { AdminProduct as BeAdminProduct, ImagePlanItem } from "@/types/api";
 import { encodeBlocks } from "./content-codec";
-import { toParagraphs } from "./catalog.server";
+import { toRichHtml } from "@/lib/rich-text/format";
+import { sanitizeRichText } from "@/lib/rich-text/sanitize.server";
 
 /** Thrown for problems that belong to one form field. */
 export class FieldError extends Error {
@@ -85,7 +86,8 @@ export function fieldOf(error: unknown): { field?: string; message: string } {
 
 /* ================================ products ================================ */
 
-type ProductCore = { slug: string; name: string; categorySlug: string; shortDescription: string; description: string[]; images?: string[] };
+/** `description` is rich-text HTML from the editor (sanitized below before it is sent). */
+type ProductCore = { slug: string; name: string; categorySlug: string; shortDescription: string; description: string; images?: string[] };
 
 async function findBackendProduct(site: VerticalId, slug: string): Promise<BeAdminProduct | null> {
   try {
@@ -108,7 +110,8 @@ async function findBackendProduct(site: VerticalId, slug: string): Promise<BeAdm
 export async function loadProductForEdit(site: VerticalId, slug: string) {
   const p = await serverApi.products.getBySlug(slug, undefined, { fresh: true });
   if (p.site_type !== SITE_TYPE_OF[site]) throw new FieldError("slug", "Sản phẩm không thuộc chuyên trang này");
-  return { shortDescription: p.short_description, description: toParagraphs(p.long_description), images: p.images ?? [] };
+  // legacy plain text is converted to paragraphs so the rich-text editor shows it correctly
+  return { shortDescription: p.short_description, description: toRichHtml(p.long_description), images: p.images ?? [] };
 }
 
 /**
@@ -126,7 +129,8 @@ export async function syncProductToBackend(site: VerticalId, input: ProductCore,
     slug: input.slug,
     category_id: category.id,
     short_description: input.shortDescription,
-    long_description: input.description.join("\n\n"),
+    // never trust the browser: only the allowlisted HTML reaches the backend ("" when visually empty)
+    long_description: sanitizeRichText(input.description),
   };
   const images = input.images ?? [];
   const existing = originalSlug ? await findBackendProduct(site, originalSlug) : null;
@@ -165,9 +169,6 @@ export async function deleteProductFromBackend(site: VerticalId, slug: string): 
   if (existing) await serverApi.products.remove(existing.id);
   invalidate("products");
 }
-
-/** Backend product → paragraphs, for re-reading after save. */
-export const backendDescription = (p: BeAdminProduct) => toParagraphs(p.long_description);
 
 /* ================================== news ================================== */
 
