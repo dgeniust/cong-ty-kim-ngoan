@@ -88,9 +88,9 @@ export function PbArticleView({ article, sectionTitle, aside, markBlocks }: { ar
               {sectionTitle}
             </Link>
             <h1 className="text-h1 mt-3 font-bold text-brand-900">{article.title}</h1>
-            <p className="mt-5 text-lead text-ink-muted">{article.excerpt}</p>
+            {/* TODO(BE): <p className="mt-5 text-lead text-ink-muted">{article.excerpt}</p> */}
             <p className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-1 text-small text-ink-subtle">
-              <span className="font-medium text-ink-muted"><BrandText text={article.author} /></span>
+              {/* TODO(BE): <span className="font-medium text-ink-muted"><BrandText text={article.author} /></span> */}
               <time dateTime={article.date}>{formatDate(article.date)}</time>
               <span>{article.readingMinutes} phút đọc</span>
             </p>
@@ -111,7 +111,7 @@ export function PbArticleView({ article, sectionTitle, aside, markBlocks }: { ar
           ))}
 
           <footer className="mt-14 flex flex-wrap items-center justify-between gap-5 rounded-2xl bg-surface px-5 py-4">
-            {article.tags.length > 0 && (
+                        {/* TODO(BE): not in the backend yet (rendered when article.tags.length > 0)
               <ul className="flex flex-wrap gap-2" aria-label="Chủ đề">
                 {article.tags.map((t) => (
                   <li key={t}>
@@ -121,7 +121,7 @@ export function PbArticleView({ article, sectionTitle, aside, markBlocks }: { ar
                   </li>
                 ))}
               </ul>
-            )}
+            */}
             <ShareButtons title={article.title} />
           </footer>
         </div>

@@ -23,7 +23,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   if (!isCatalogSite(site)) return {};
   const v = VERTICALS[site];
   const { nhom, hang } = await searchParams;
-  const cat = nhom ? getCategory(site, nhom) : undefined;
+  const cat = nhom ? await getCategory(site, nhom) : undefined;
   const title = [cat?.name ?? `Sản phẩm ${v.name.toLowerCase()}`, hang].filter(Boolean).join(" ");
   const description = metaDescription([cat?.description ?? v.description, `${cat?.name ?? v.name} chính hãng tại Kim Ngoan – ${COMPANY.area}`, "Báo giá nhanh, tư vấn miễn phí, giao tận nơi"]);
   return {
@@ -54,9 +54,9 @@ export default async function ProductListing({ params, searchParams }: Props) {
   const { site, vertical } = await resolveSite((await params).site);
   const { nhom, hang, q: rawQ } = await searchParams;
   const q = rawQ?.trim().slice(0, 60) || undefined;
-  const categories = getCategories(site);
+  const categories = await getCategories(site);
   const brands = await getBrands(site);
-  const category = nhom ? getCategory(site, nhom) : undefined;
+  const category = nhom ? await getCategory(site, nhom) : undefined;
   const brand = hang && brands.includes(hang) ? hang : undefined;
   const items = await getProducts(site, { category: category?.slug, brand, q });
   const base = `${vertical.base}/san-pham`;
@@ -75,7 +75,7 @@ export default async function ProductListing({ params, searchParams }: Props) {
         image={V_PAGE_IMAGES[site]["san-pham"]}
         crumbs={category ? [{ label: "Sản phẩm", href: base }, { label: category.name }] : [{ label: "Sản phẩm" }]}
         title={category?.name ?? "Tất cả sản phẩm"}
-        lead={category?.description ?? vertical.description}
+        lead={category ? undefined /* TODO(BE): category.description */ : vertical.description}
       >
         <form id="tim-kiem" action={base} role="search" className="mt-7 flex max-w-xl scroll-mt-28 gap-2">
           {category && <input type="hidden" name="nhom" value={category.slug} />}

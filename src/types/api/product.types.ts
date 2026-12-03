@@ -1,0 +1,101 @@
+/**
+ * Product contract types.
+ *
+ * API Doc Reference: FRONTEND_API_INTEGRATION.md §3 schemas `ProductListItem`, `Product`,
+ * `ProductImage`, `AdminProduct`, `ProductPage`; §4 `/api/v1/products*`, `/api/v1/admin/products*`;
+ * §5.2–5.3 (multi-image upload & `image_plan`).
+ */
+import type { Category } from "./category.types";
+import type { IsoDateTime, Paginated, PaginationQuery, SiteType } from "./common.types";
+
+/** Item of the public product list (no `long_description`, no `image_items`). */
+export interface ProductListItem {
+  id: number;
+  site_type: SiteType;
+  name: string;
+  slug: string;
+  category_id: number;
+  short_description: string;
+  /** Short-lived presigned GET URLs (~960 s). Never persist them. `[]` when the product has no image. */
+  images: string[];
+  created_at: IsoDateTime;
+  updated_at: IsoDateTime;
+  category: Category;
+}
+
+/** Public product detail `GET /api/v1/products/{slug}` (schema `Product`). */
+export interface Product extends Omit<ProductListItem, "images"> {
+  long_description: string;
+  /** Presigned URLs, max 10. Schema allows `null`; runtime returns `[]` when empty. */
+  images: string[] | null;
+}
+
+/** Image metadata used by the admin editor (schema `ProductImage`). */
+export interface ProductImage {
+  /** Stable image id — use it in `image_plan`, never infer ids from URL or array index. */
+  id: number;
+  /** Presigned GET URL (max 2048 chars). */
+  url: string;
+  /** 0-based display position. */
+  position: number;
+}
+
+/** Admin product detail / create / update response (schemas `AdminProduct`, `ProductCreateResponse`). */
+export interface AdminProduct extends Product {
+  image_items: ProductImage[];
+}
+
+export type ProductPage = Paginated<ProductListItem>;
+
+export type ProductSortBy = "id" | "name" | "created_at" | "updated_at";
+
+/** Query of `GET /api/v1/products`. `category_id` filters ONLY that category (children are not included). */
+export interface ProductListQuery extends PaginationQuery {
+  /** Default `updated_at`. */
+  sort_by?: ProductSortBy;
+  /** >= 1. Omit for every category. */
+  category_id?: number;
+  /** Omit for the aggregated feed. */
+  site_type?: SiteType;
+}
+
+/**
+ * One entry of the `image_plan` JSON sent with `PUT /api/v1/admin/products/{id}`.
+ * Either keep an existing image by id, or place the N-th newly appended file.
+ * The plan is the COMPLETE final ordered list — existing images not listed are deleted.
+ */
+export type ImagePlanItem = { image_id: number } | { file_index: number };
+
+/** Typed input for `POST /api/v1/admin/products` (serialized to multipart/form-data). */
+export interface ProductCreateInput {
+  site_type: SiteType;
+  /** 1–200 chars. */
+  name: string;
+  /** 1–220 chars, slug pattern. */
+  slug: string;
+  category_id: number;
+  /** Required, may be empty. */
+  short_description: string;
+  /** Required, may be empty. */
+  long_description: string;
+  /** Up to 10 files, each <= 5 000 000 bytes (JPEG/PNG/GIF/WebP/AVIF). */
+  images?: File[];
+}
+
+/**
+ * Typed input for `PUT /api/v1/admin/products/{id}` (multipart/form-data).
+ * Every field is optional: an omitted field keeps the current value.
+ * - no `images` and no `image_plan` → keep images
+ * - `images` without `image_plan` → append files at the end
+ * - `image_plan` present → it is the full final list (`[]` deletes every image)
+ */
+export interface ProductUpdateInput {
+  site_type?: SiteType;
+  name?: string;
+  slug?: string;
+  category_id?: number;
+  short_description?: string;
+  long_description?: string;
+  images?: File[];
+  image_plan?: ImagePlanItem[];
+}

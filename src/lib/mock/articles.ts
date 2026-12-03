@@ -6,62 +6,11 @@ export const articleSections: Record<ArticleSection, { title: string; descriptio
   "tin-tuc": { title: "Tin tức", description: "Kiến thức canh tác, kỹ thuật bón phân và tin tức nông nghiệp mới nhất." },
 };
 
-/** SAMPLE fertilizer articles – seed of the article store (lib/articles/server.ts). Read articles through that store. */
+/**
+ * Company copy for the fertilizer "Giới thiệu" / "Dịch vụ" sections (the backend has no such resource) – seed of the
+ * local article store. News ("Tin tức") is served by the backend only, so no sample news lives here.
+ */
 export const articles: Article[] = [
-  {
-    slug: "ky-thuat-bon-phan-cho-ca-phe-mua-mua",
-    section: "tin-tuc",
-    title: "Kỹ thuật bón phân cho cà phê vào đầu mùa mưa",
-    excerpt: "Đầu mùa mưa là thời điểm vàng để bổ sung dinh dưỡng giúp cà phê phục hồi sau thu hoạch và chuẩn bị cho vụ mới.",
-    cover: "/photos/phanbon-vuon-sau-rieng.jpg",
-    date: "2026-10-28",
-    author: "Phòng Kỹ thuật",
-    readingMinutes: 5,
-    tags: ["Cà phê", "Bón phân", "Mùa mưa"],
-    content: [
-      { type: "p", text: "Sau mùa khô và thu hoạch, cây cà phê cần được bổ sung dinh dưỡng kịp thời để phục hồi bộ lá, phát triển cành mới và nuôi trái non." },
-      { type: "h2", text: "1. Thời điểm bón" },
-      { type: "p", text: "Nên bón khi mưa đã đều, đất đủ ẩm. Tránh bón khi đất quá khô hoặc ngay trước cơn mưa lớn để hạn chế rửa trôi." },
-      { type: "h2", text: "2. Loại phân phù hợp" },
-      { type: "ul", items: ["Phân hữu cơ để cải tạo đất, tăng mùn.", "NPK cân đối cho giai đoạn phát triển cành lá.", "Bổ sung trung vi lượng nếu lá có dấu hiệu vàng."] },
-      { type: "img", src: "/tmp-img.jpg", caption: "Vườn cây khoẻ nhờ chế độ dinh dưỡng cân đối." },
-      { type: "h2", text: "3. Cách bón" },
-      { type: "p", text: "Rải phân theo hình vành khăn quanh mép tán, cách gốc 20–30cm, sau đó lấp đất nhẹ. Chia nhỏ lượng phân thành nhiều lần bón trong mùa mưa." },
-      { type: "quote", text: "Bón đúng thời điểm và đúng liều lượng giúp tiết kiệm chi phí mà vẫn tăng năng suất." },
-    ],
-  },
-  {
-    slug: "nhan-biet-thieu-vi-luong-tren-sau-rieng",
-    section: "tin-tuc",
-    title: "Cách nhận biết cây sầu riêng thiếu vi lượng",
-    excerpt: "Lá vàng gân xanh, lá non biến dạng hay trái méo… là những dấu hiệu cảnh báo cây đang thiếu vi lượng.",
-    cover: "/durian.jpg",
-    date: "2026-10-15",
-    author: "Phòng Kỹ thuật",
-    readingMinutes: 4,
-    tags: ["Sầu riêng", "Vi lượng"],
-    content: [
-      { type: "p", text: "Vi lượng tuy cây cần với lượng nhỏ nhưng đóng vai trò quan trọng trong quá trình ra hoa, đậu trái và chất lượng trái." },
-      { type: "h2", text: "Dấu hiệu thường gặp" },
-      { type: "ul", items: ["Thiếu kẽm: lá non nhỏ, mọc chụm.", "Thiếu bo: hoa rụng nhiều, trái méo.", "Thiếu magie: lá già vàng giữa các gân."] },
-      { type: "p", text: "Khi thấy dấu hiệu bất thường, bà con nên liên hệ kỹ thuật viên để được kiểm tra và tư vấn phương án bổ sung phù hợp." },
-    ],
-  },
-  {
-    slug: "kim-ngoan-khai-truong-kho-hang-moi",
-    section: "tin-tuc",
-    title: "Kim Ngoan đưa vào hoạt động kho hàng mới tại Chơn Thành",
-    excerpt: "Kho hàng mới giúp rút ngắn thời gian giao hàng và đảm bảo nguồn cung ổn định trong mùa cao điểm.",
-    cover: "/garden.jpg",
-    date: "2026-09-30",
-    author: "Kim Ngoan",
-    readingMinutes: 2,
-    tags: ["Tin công ty"],
-    content: [
-      { type: "p", text: "Nhằm phục vụ bà con tốt hơn, Kim Ngoan chính thức đưa vào hoạt động kho hàng mới với sức chứa lớn hơn gấp đôi." },
-      { type: "p", text: "Kho được bố trí khoa học, bảo quản phân bón và thuốc BVTV đúng tiêu chuẩn, đảm bảo chất lượng sản phẩm đến tay nhà nông." },
-    ],
-  },
   {
     slug: "tu-van-ky-thuat-tai-vuon",
     section: "dich-vu",

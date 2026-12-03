@@ -37,8 +37,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!p) return {};
   const v = VERTICALS[site];
   const url = `${v.base}/san-pham/${p.slug}`;
-  const title = `${p.name} – ${p.keySpec}`;
-  const description = metaDescription([p.shortDescription, `${p.brand} ${p.keySpec} chính hãng tại Kim Ngoan – ${COMPANY.area}`, site === "lopxe" ? "Tư vấn đúng cỡ, gọi hoặc nhắn Zalo để nhận báo giá" : "Gửi quy cách, khối lượng để nhận báo giá, giao tận công trình"]);
+  const title = p.name; // TODO(BE): `${p.name} – ${p.keySpec}` once the backend has the key spec
+  const description = metaDescription([p.shortDescription, `${p.name} chính hãng tại Kim Ngoan – ${COMPANY.area}` /* TODO(BE): brand + keySpec */, site === "lopxe" ? "Tư vấn đúng cỡ, gọi hoặc nhắn Zalo để nhận báo giá" : "Gửi quy cách, khối lượng để nhận báo giá, giao tận công trình"]);
   return {
     title: fitTitle(p.name, `${v.name} Kim Ngoan`),
     description,
@@ -52,7 +52,7 @@ export default async function ProductDetail({ params }: { params: Params }) {
   const { site, vertical } = await resolveSite(rawSite);
   const product = await getProduct(site, slug);
   if (!product) notFound();
-  const category = getCategory(site, product.categorySlug);
+  const category = await getCategory(site, product.categorySlug);
   const related = (await getProducts(site, { category: product.categorySlug })).filter((p) => p.slug !== slug).slice(0, 4);
   const url = `${vertical.base}/san-pham/${product.slug}`;
 
@@ -60,9 +60,9 @@ export default async function ProductDetail({ params }: { params: Params }) {
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.name,
-    description: [product.shortDescription, ...product.description].join(" "),
-    sku: product.sku,
-    brand: { "@type": "Brand", name: product.brand },
+    description: product.description.length ? product.description.join(" ") : product.shortDescription,
+    sku: product.sku || undefined, // TODO(BE)
+    brand: product.brand ? { "@type": "Brand", name: product.brand } : undefined, // TODO(BE)
     category: category?.name,
     url: absoluteUrl(url),
     ...(product.images?.length ? { image: product.images.map((i) => absoluteUrl(i)) } : {}),
@@ -89,12 +89,14 @@ export default async function ProductDetail({ params }: { params: Params }) {
 
         {/* SHORT part: identity, key spec, short description, highlights, quote box */}
         <div>
+          {/* brand, SKU, key spec, highlights, specs: not in the backend yet */}
           <p className="text-small text-v-mute">
-            {product.brand} <span className="text-v-mark">/</span> {product.sku}
+            {/* TODO(BE): {product.brand} <span className="text-v-mark">/</span> {product.sku} */}
           </p>
-          <p className="mt-3"><span className="inline-block rounded-full bg-v-pill px-4 py-1 text-h2 font-semibold tabular-nums text-v-on-pill">{product.keySpec}</span></p>
+          {/* TODO(BE): <p className="mt-3"><span className="inline-block rounded-full bg-v-pill px-4 py-1 text-h2 font-semibold tabular-nums text-v-on-pill">{product.keySpec}</span></p> */}
           <p className="mt-5 text-title leading-relaxed text-v-mute">{product.shortDescription}</p>
 
+          {/* TODO(BE): not in the backend yet
           <ul className="mt-8 space-y-3">
             {product.highlights.map((h) => (
               <li key={h} className="flex gap-3 text-lead text-v-fg">
@@ -103,6 +105,7 @@ export default async function ProductDetail({ params }: { params: Params }) {
               </li>
             ))}
           </ul>
+          */}
 
           <div className="mt-9 rounded-xl bg-v-raise p-6 md:p-8">
             <p className="text-caption font-medium text-v-mute">Giá</p>
@@ -125,25 +128,22 @@ export default async function ProductDetail({ params }: { params: Params }) {
         </div>
       </Container>
 
-      {/* LONG part: full product detail – long description + technical specs, side by side on desktop */}
+      {/* LONG part: backend `long_description` (+ technical specs once the backend has them). Hidden when the
+          product has no long description – the short one is already shown at the top and on the cards. */}
+      {product.description.length > 0 && (
       <section aria-labelledby="chi-tiet-title" className="border-t border-v-line py-14 md:py-20">
         <Container>
           <h2 id="chi-tiet-title" className="text-h2 v-display text-v-fg">Chi tiết sản phẩm</h2>
           <div className="mt-8 grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] lg:gap-16">
             <div>
               <h3 className="text-h4 font-semibold text-v-fg">Mô tả</h3>
-              {product.description.length > 0 ? (
-                <div className="mt-4 max-w-[68ch] space-y-4">
-                  {product.description.map((t, i) => (
-                    <p key={i} className="text-lead leading-[1.75] text-v-mute">{t}</p>
-                  ))}
-                </div>
-              ) : (
-                <p className="mt-4 text-lead leading-[1.75] text-v-mute">{product.shortDescription}</p>
-              )}
+              <div className="mt-4 max-w-[68ch] space-y-4">
+                {product.description.map((t, i) => (
+                  <p key={i} className="text-lead leading-[1.75] text-v-mute">{t}</p>
+                ))}
+              </div>
             </div>
-            {product.specs.length > 0 && (
-              <div>
+            {/* TODO(BE): not in the backend yet (rendered when product.specs.length > 0)
                 <h3 className="text-h4 font-semibold text-v-fg">Thông số kỹ thuật</h3>
                 <dl className="mt-4 overflow-hidden rounded-xl bg-v-raise">
                   {product.specs.map((s, i) => (
@@ -153,11 +153,11 @@ export default async function ProductDetail({ params }: { params: Params }) {
                     </div>
                   ))}
                 </dl>
-              </div>
-            )}
+            */}
           </div>
         </Container>
       </section>
+      )}
 
       {related.length > 0 && (
         <section aria-labelledby="lien-quan-title" className="border-t border-v-line bg-v-sunk py-16 md:py-24">

@@ -1,3 +1,4 @@
+import { isHiddenHref } from "@/constants/hidden-pages";
 import Link from "next/link";
 import { Container } from "@/components/shared/container";
 import { articleSections } from "@/lib/mock/articles";
@@ -22,7 +23,7 @@ export async function ArticleListPage({ section, page: pageParam }: { section: A
     <>
       <PageHero title={meta.title} description={meta.description} crumbs={[{ label: meta.title }]} image={PB_PAGE_IMAGES[section]}>
         <nav aria-label="Chuyên mục" className="mt-8 flex flex-wrap gap-2">
-          {(Object.keys(articleSections) as ArticleSection[]).map((s) => (
+          {(Object.keys(articleSections) as ArticleSection[]).filter((s) => !isHiddenHref(`/phanbon/${s}`)).map((s) => (
             <Link
               key={s}
               href={`/phanbon/${s}`}

@@ -2,7 +2,7 @@ import "server-only";
 import { HUB_HERO, HUB_PRODUCTS, HUB_STATS } from "@/constants/hub-home";
 import { getCategories, getProducts } from "@/lib/data/catalog";
 import type { ArtKind, NewsItem } from "@/types/catalog";
-import { getCategory as getFertilizerCategory } from "@/lib/mock/categories";
+import { getFertilizerCategories } from "@/lib/categories/server";
 import type { Product } from "@/types/phanbon";
 import type { Settings } from "@/lib/settings/server";
 import { telHref, type VerticalId } from "@/lib/verticals";
@@ -62,12 +62,12 @@ export type Spotlight = (typeof HUB_PRODUCTS.sectors)[number] & {
 const LINES_PER_SECTOR = 4;
 
 export async function buildSpotlights(verticals: Verticals, fertilizers: Product[]) {
-  const [tyres, steels] = await Promise.all([getProducts("lopxe"), getProducts("satthep")]);
+  const [tyres, steels, pbCats, lxCats, stCats] = await Promise.all([getProducts("lopxe"), getProducts("satthep"), getFertilizerCategories(), getCategories("lopxe"), getCategories("satthep")]);
 
   const linesBySector: Record<VerticalId, SpotlightLine[]> = {
     phanbon: [...fertilizers].sort(byHighlight).map((p) => ({
       name: p.name,
-      group: getFertilizerCategory(p.categorySlug)?.name ?? "Phân bón",
+      group: p.categoryName ?? pbCats.find((c) => c.slug === p.categorySlug)?.name ?? "Phân bón",
       spec: p.packing[0],
       use: p.crops.slice(0, 3).join(", "),
       href: `${verticals.phanbon.base}/san-pham/${p.slug}`,
@@ -75,7 +75,7 @@ export async function buildSpotlights(verticals: Verticals, fertilizers: Product
     })),
     lopxe: [...tyres].sort(byHighlight).map((p) => ({
       name: p.name,
-      group: getCategories("lopxe").find((c) => c.slug === p.categorySlug)?.name ?? "",
+      group: p.categoryName ?? lxCats.find((c) => c.slug === p.categorySlug)?.name ?? "",
       spec: p.keySpec,
       href: `${verticals.lopxe.base}/san-pham/${p.slug}`,
       image: p.images?.[0],
@@ -83,7 +83,7 @@ export async function buildSpotlights(verticals: Verticals, fertilizers: Product
     })),
     satthep: [...steels].sort(byHighlight).map((p) => ({
       name: p.name,
-      group: getCategories("satthep").find((c) => c.slug === p.categorySlug)?.name ?? "",
+      group: p.categoryName ?? stCats.find((c) => c.slug === p.categorySlug)?.name ?? "",
       spec: p.keySpec,
       href: `${verticals.satthep.base}/san-pham/${p.slug}`,
       image: p.images?.[0],

@@ -1,19 +1,24 @@
 import { z } from "zod";
 
 const text = z.string().trim();
-const slug = text.min(2, "Tối thiểu 2 ký tự").regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Chỉ gồm chữ thường không dấu, số và dấu gạch ngang");
+const slug = text.min(1, "Vui lòng nhập đường dẫn").max(220, "Tối đa 220 ký tự").regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Chỉ gồm chữ thường không dấu, số và dấu gạch ngang");
 const lines = z.array(text.min(1)).default([]);
 const pairs = z.array(z.object({ name: text.min(1, "Thiếu tên"), value: text.min(1, "Thiếu giá trị") })).default([]);
 const imagePath = text.refine((v) => v.startsWith("/") || /^https?:\/\//.test(v), "Ảnh phải là /đường-dẫn hoặc https://");
 
-/** Fertilizer product (matches types/phanbon.ts → Product). */
+/**
+ * Fertilizer product (matches types/phanbon.ts → Product).
+ * v1.1: only the backend fields are validated/required (name, slug, category, descriptions, images ≤ 10).
+ * TODO(BE): the other fields are not stored by the backend yet; their inputs are commented out and they are
+ * optional here so the admin form still submits.
+ */
 export const fertilizerProductSchema = z.object({
   slug,
-  name: text.min(2, "Bắt buộc"),
+  name: text.min(2, "Bắt buộc").max(200, "Tối đa 200 ký tự"),
   categorySlug: text.min(1, "Chọn danh mục"),
-  shortDescription: text.min(1, "Bắt buộc"),
-  images: z.array(imagePath).min(1, "Cần ít nhất 1 ảnh"),
-  sku: text.min(1, "Bắt buộc"),
+  shortDescription: text,
+  images: z.array(imagePath).max(10, "Tối đa 10 ảnh"),
+  sku: text.default(""),
   packing: lines,
   origin: text,
   ingredients: pairs,
@@ -27,21 +32,21 @@ export const fertilizerProductSchema = z.object({
 
 export const ART_KINDS = ["tyre", "tyre-at", "tyre-truck", "rebar", "ibeam", "pipe", "box", "roofing", "coil", "plate"] as const;
 
-/** Tyre / steel product (matches types/catalog.ts → CatalogProduct). */
+/** Tyre / steel product (matches types/catalog.ts → CatalogProduct). Same v1.1 rule as above. */
 export const catalogProductSchema = z.object({
   site: z.enum(["lopxe", "satthep"]),
   slug,
-  name: text.min(2, "Bắt buộc"),
-  brand: text.min(1, "Bắt buộc"),
+  name: text.min(2, "Bắt buộc").max(200, "Tối đa 200 ký tự"),
+  brand: text.default(""),
   categorySlug: text.min(1, "Chọn nhóm"),
-  sku: text.min(1, "Bắt buộc"),
-  shortDescription: text.min(1, "Bắt buộc"),
-  keySpec: text.min(1, "Bắt buộc"),
+  sku: text.default(""),
+  shortDescription: text,
+  keySpec: text.default(""),
   specs: pairs,
   highlights: lines,
   description: lines,
-  art: z.enum(ART_KINDS),
-  images: z.array(imagePath).optional(),
+  art: z.enum(ART_KINDS).default("tyre"),
+  images: z.array(imagePath).max(10, "Tối đa 10 ảnh").optional(),
   featured: z.boolean().optional(),
   isNew: z.boolean().optional(),
 });

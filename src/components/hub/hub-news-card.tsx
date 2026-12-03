@@ -30,7 +30,7 @@ export async function HubNewsCard({ item, large, headingLevel: Heading = "h3" }:
             {item.title}
           </Link>
         </Heading>
-        <p className="mt-2 line-clamp-2 text-body leading-relaxed text-hub-ink-soft">{item.excerpt}</p>
+        {/* TODO(BE): <p className="mt-2 line-clamp-2 text-body leading-relaxed text-hub-ink-soft">{item.excerpt}</p> */}
       </div>
     </article>
   );

@@ -17,7 +17,7 @@ import { Breadcrumbs, type Crumb } from "@/components/phanbon/catalog/breadcrumb
 import { ProductCard } from "@/components/phanbon/catalog/product-card";
 import { ProductGallery } from "@/components/phanbon/catalog/product-gallery";
 import { getContent } from "@/lib/content/store";
-import { getCategory } from "@/lib/mock/categories";
+import { getFertilizerCategories } from "@/lib/categories/server";
 import { getFertilizerProduct as getProduct, getFertilizerProducts } from "@/lib/products/server";
 import { absoluteUrl } from "@/lib/site";
 import { siteNameFor } from "@/lib/site-name";
@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!p) return {};
   const { COMPANY } = await getSettings();
   const url = `/phanbon/san-pham/${p.slug}`;
-  const description = metaDescription([p.shortDescription, `${getCategory(p.categorySlug)?.name ?? "Sản phẩm"} chính hãng tại Kim Ngoan – ${COMPANY.area}`, "Tư vấn kỹ thuật miễn phí, giao tận vườn"]);
+  const description = metaDescription([p.shortDescription, `${p.categoryName ?? "Sản phẩm"} chính hãng tại Kim Ngoan – ${COMPANY.area}`, "Tư vấn kỹ thuật miễn phí, giao tận vườn"]);
   return {
     title: fitTitle(p.name, "Kim Ngoan"),
     description,
@@ -52,9 +52,10 @@ const TRUST = [
 
 const SECTIONS = [
   { id: "mo-ta", label: "Mô tả" },
-  { id: "thanh-phan", label: "Thành phần" },
-  { id: "cong-dung", label: "Công dụng" },
-  { id: "huong-dan", label: "Hướng dẫn sử dụng" },
+  // TODO(BE): sections below are commented out until the backend stores ingredients / uses / usage
+  // { id: "thanh-phan", label: "Thành phần" },
+  // { id: "cong-dung", label: "Công dụng" },
+  // { id: "huong-dan", label: "Hướng dẫn sử dụng" },
 ];
 
 function Spec({ label, children }: { label: string; children: React.ReactNode }) {
@@ -83,6 +84,8 @@ export default async function ProductDetailPage({ params }: { params: Params }) 
   if (!product) notFound();
   const [{ site }, { COMPANY }] = await Promise.all([getContent(), getSettings()]);
 
+  const categories = await getFertilizerCategories();
+  const getCategory = (slug: string) => categories.find((c) => c.slug === slug);
   const category = getCategory(product.categorySlug);
   const parent = category?.parent ? getCategory(category.parent) : undefined;
   const crumbs: Crumb[] = [{ label: "Sản phẩm", href: "/phanbon/san-pham" }];
@@ -100,12 +103,12 @@ export default async function ProductDetailPage({ params }: { params: Params }) 
     "@context": "https://schema.org",
     "@type": "Product",
     name: product.name,
-    sku: product.sku,
-    description: [product.shortDescription, ...product.description].join(" "),
+    sku: product.sku || undefined, // TODO(BE)
+    description: product.description.length ? product.description.join(" ") : product.shortDescription,
     image: product.images.map((src) => absoluteUrl(src)),
     category: category?.name,
     brand: { "@type": "Brand", name: `${site.companyPrefix} ${site.companyName}`.trim() },
-    countryOfOrigin: product.origin,
+    countryOfOrigin: product.origin || undefined, // TODO(BE)
     url: absoluteUrl(`/phanbon/san-pham/${product.slug}`),
   };
 
@@ -127,20 +130,22 @@ export default async function ProductDetailPage({ params }: { params: Params }) 
                   {category.name}
                 </Link>
               )}
-              {product.isNew && <Badge variant="sun">Mới</Badge>}
-              {product.featured && <Badge>Bán chạy</Badge>}
+              {/* TODO(BE): {product.isNew && <Badge variant="sun">Mới</Badge>} */}
+              {/* TODO(BE): {product.featured && <Badge>Bán chạy</Badge>} */}
             </div>
             <h1 className="text-h1 display mt-3">{product.name}</h1>
             <p className="mt-4 text-title leading-relaxed text-ink-muted">{product.shortDescription}</p>
 
+            {/* TODO(BE): SKU, packing, origin, crops are not in the backend yet
             <dl className="mt-8 rounded-2xl bg-white px-5 py-2 sm:px-6">
-              <Spec label="Mã sản phẩm">
-                <span className="tabular-nums">{product.sku}</span>
-              </Spec>
-              <Spec label="Quy cách">{product.packing.join(", ")}</Spec>
-              <Spec label="Xuất xứ">{product.origin}</Spec>
-              <Spec label="Phù hợp cho">{product.crops.join(", ")}</Spec>
+                <Spec label="Mã sản phẩm">
+                  <span className="tabular-nums">{product.sku}</span>
+                </Spec>
+                <Spec label="Quy cách">{product.packing.join(", ")}</Spec>
+                <Spec label="Xuất xứ">{product.origin}</Spec>
+                <Spec label="Phù hợp cho">{product.crops.join(", ")}</Spec>
             </dl>
+            */}
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <Button asChild variant="sun" size="lg" className="max-[374px]:px-4 max-[374px]:text-body sm:flex-auto">
@@ -167,7 +172,10 @@ export default async function ProductDetailPage({ params }: { params: Params }) 
         </Container>
       </div>
 
-      {/* All detail content is rendered in the HTML (not hidden in tabs) so it's crawlable and scannable. */}
+      {/* All detail content is rendered in the HTML (not hidden in tabs) so it's crawlable and scannable.
+          The card/top of the page use `short_description`; this block is the backend `long_description`
+          and is only shown when the product has one. */}
+      {product.description.length > 0 && (
       <div className="bg-surface py-16 md:py-24">
         <Container className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-16">
           <nav aria-label="Nội dung sản phẩm" className="hidden lg:block">
@@ -194,6 +202,8 @@ export default async function ProductDetailPage({ params }: { params: Params }) 
               </div>
             </DetailBlock>
 
+            {/* ingredients, uses, usage: not in the backend yet */}
+            {/* TODO(BE): not in the backend yet
             <DetailBlock id="thanh-phan" title="Thành phần">
               <div className="overflow-hidden rounded-2xl">
                 <Table>
@@ -238,9 +248,11 @@ export default async function ProductDetailPage({ params }: { params: Params }) 
                 ))}
               </ul>
             </DetailBlock>
+            */}
           </div>
         </Container>
       </div>
+      )}
 
       {related.length > 0 && (
         <section aria-labelledby="lien-quan-title" className="py-20 md:py-28">

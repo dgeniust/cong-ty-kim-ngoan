@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 import { ArticleDetailPage } from "@/components/phanbon/catalog/article-detail-page";
 import { getFertilizerArticle, getFertilizerArticles } from "@/lib/articles/server";
 import { siteNameFor } from "@/lib/site-name";
+import { notFound } from "next/navigation";
+import { SHOW_PB_SERVICES } from "@/constants/hidden-pages";
 
 type Params = Promise<{ slug: string }>;
 
@@ -11,10 +13,12 @@ type Params = Promise<{ slug: string }>;
 export const dynamicParams = true;
 
 export async function generateStaticParams() {
+  if (!SHOW_PB_SERVICES) return [];
   return (await getFertilizerArticles("dich-vu")).map((a) => ({ slug: a.slug }));
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  if (!SHOW_PB_SERVICES) return { robots: { index: false, follow: false } };
   const a = await getFertilizerArticle("dich-vu", (await params).slug);
   if (!a) return {};
   const url = `/phanbon/dich-vu/${a.slug}`;
@@ -35,5 +39,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 export default async function Page({ params }: { params: Params }) {
+  // Temporarily hidden (constants/hidden-pages.ts)
+  if (!SHOW_PB_SERVICES) notFound();
   return <ArticleDetailPage section="dich-vu" slug={(await params).slug} />;
 }

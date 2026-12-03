@@ -1,5 +1,6 @@
 "use client";
 
+
 import { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -161,8 +162,9 @@ export function SpotlightTabs({ items }: { items: Spotlight[] }) {
                       <span className="line-clamp-2">{line.name}</span>
                       <ArrowUpRight className="mt-0.5 size-4 shrink-0 text-mv-ink/30 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden />
                     </span>
-                    {line.spec && <span className="mt-2 text-small tabular-nums text-mv-ink-soft">{line.spec}</span>}
-                    {line.use && <span className="mt-1 text-small text-mv-ink-soft">Dùng cho: {line.use}</span>}
+                    {/* spec / crops: not in the backend yet */}
+                    {/* TODO(BE): {line.spec && <span className="mt-2 text-small tabular-nums text-mv-ink-soft">{line.spec}</span>} */}
+                    {/* TODO(BE): {line.use && <span className="mt-1 text-small text-mv-ink-soft">Dùng cho: {line.use}</span>} */}
                     <span className="mt-auto pt-4">
                       <span aria-hidden className={cn("block h-1 w-10 rounded-full transition-[width] duration-300 group-hover:w-16", st.accent)} />
                     </span>

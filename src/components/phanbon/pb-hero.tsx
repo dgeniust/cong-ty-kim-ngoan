@@ -4,7 +4,7 @@ import { Container } from "@/components/shared/container";
 import { MediaVideo } from "@/components/shared/media-video";
 import { BrandText } from "@/components/shared/brand-text";
 import { PHANBON_MEDIA } from "@/constants/phanbon-media";
-import { categories } from "@/lib/mock/categories";
+import type { Category } from "@/types/phanbon";
 import { normalize } from "@/lib/mock/search";
 import { resolveHref } from "@/lib/site";
 import { telHref } from "@/lib/verticals";
@@ -14,7 +14,7 @@ import { HeroSearch } from "./hero-search";
 const TRUST = [BadgeCheck, Truck, HeartHandshake, Leaf];
 
 /** The CMS stores product groups as text ("Phân bón NPK") → link to the category with that name, else to search. */
-export const categoryHref = (label: string) => {
+export const categoryHref = (label: string, categories: Category[]) => {
   const c = categories.find((x) => normalize(x.name) === normalize(label));
   return c ? `/phanbon/danh-muc/${c.slug}` : `/phanbon/tim-kiem?q=${encodeURIComponent(label)}`;
 };
@@ -34,6 +34,7 @@ export function PbHero({
   hours,
   groups,
   features,
+  categories,
 }: {
   company: string;
   phone: string;
@@ -41,6 +42,8 @@ export function PbHero({
   hours: string;
   groups: Group[];
   features: { title: string; description: string }[];
+  /** Backend categories, to resolve group labels to links. */
+  categories: Category[];
 }) {
   return (
     <section aria-labelledby="hero-title" className="brand-dark overflow-hidden bg-brand-950 text-white">
@@ -104,7 +107,7 @@ export function PbHero({
                       <ul className="mt-2 flex flex-wrap gap-1.5">
                         {g.bullets.map((b) => (
                           <li key={b}>
-                            <Link href={categoryHref(b)} className="inline-flex h-8 items-center rounded-full bg-white/12 px-3 text-caption font-medium text-white transition-colors hover:bg-white hover:text-brand-900">
+                            <Link href={categoryHref(b, categories)} className="inline-flex h-8 items-center rounded-full bg-white/12 px-3 text-caption font-medium text-white transition-colors hover:bg-white hover:text-brand-900">
                               {b}
                             </Link>
                           </li>

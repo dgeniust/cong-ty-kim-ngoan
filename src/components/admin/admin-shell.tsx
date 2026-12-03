@@ -6,7 +6,9 @@ import { usePathname } from "next/navigation";
 import {
   ExternalLink,
   FileText,
+  FolderTree,
   Home,
+  KeyRound,
   LogOut,
   Menu,
   Newspaper,
@@ -46,13 +48,17 @@ export function AdminShell({
   // eslint-disable-next-line react-hooks/set-state-in-effect -- close the mobile menu on navigation
   useEffect(() => setOpen(false), [pathname]);
 
+  // TODO(BE): `localOnly` screens keep their data in the local JSON store (no backend resource yet).
   const pages = [
     { href: "/admin", label: "Tổng quan", icon: Home },
     {
       href: "/admin/thong-tin-chung",
       label: "Thông tin chung",
       icon: Settings2,
+      localOnly: true,
     },
+    { href: "/admin/danh-muc", label: "Danh mục sản phẩm", icon: FolderTree },
+    { href: "/admin/tai-khoan", label: "Tài khoản", icon: KeyRound },
   ];
   const contents = [
     { href: "/admin/noi-dung-phanbon", label: "Phân bón", id: "phanbon" as const },

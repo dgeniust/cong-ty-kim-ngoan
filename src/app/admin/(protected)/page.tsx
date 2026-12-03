@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { BackendStatus } from "@/components/admin/backend-status";
 import Link from "next/link";
 import { ArrowUpRight, BookOpenText, FileText, Newspaper, PackagePlus, Package, PencilLine, Play, Settings2, Sprout } from "lucide-react";
 import { GuideLauncher } from "@/components/admin/guide/guide-provider";
@@ -12,7 +14,9 @@ export const dynamic = "force-dynamic";
 
 /** Admin landing page: welcome, entry points to each area, short guides. */
 export default async function AdminOverview() {
-  const [session, settings, pb, lx, st, apb, alx, ast] = await Promise.all([getSession(), getRawSettings(), getFertilizerProducts(), getCatalogProducts("lopxe"), getCatalogProducts("satthep"), getAllArticles("phanbon"), getAllArticles("lopxe"), getAllArticles("satthep")]);
+  // Backend lists fall back to [] here so the overview (and its backend-status panel) still renders when the backend fails.
+  const none = () => [];
+  const [session, settings, pb, lx, st, apb, alx, ast] = await Promise.all([getSession(), getRawSettings(), getFertilizerProducts().catch(none), getCatalogProducts("lopxe").catch(none), getCatalogProducts("satthep").catch(none), getAllArticles("phanbon").catch(none), getAllArticles("lopxe").catch(none), getAllArticles("satthep").catch(none)]);
   const hour = new Date().getHours();
   const greet = hour < 11 ? "Chào buổi sáng" : hour < 18 ? "Chào buổi chiều" : "Chào buổi tối";
 
@@ -120,6 +124,11 @@ export default async function AdminOverview() {
           </li>
         ))}
       </ul>
+
+      {/* live backend status (health + counts) */}
+      <Suspense fallback={<div className="mt-12 h-48 animate-pulse rounded-xl bg-hub-canvas" />}>
+        <BackendStatus />
+      </Suspense>
 
       {/* guides – open the guide centre / run an interactive tour */}
       <section id="huong-dan" className="mt-12 scroll-mt-16 overflow-hidden rounded-xl border border-hub-line">

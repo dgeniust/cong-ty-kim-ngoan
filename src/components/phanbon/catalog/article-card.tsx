@@ -36,7 +36,7 @@ export function ArticleCard({
         <p className="flex flex-wrap items-center gap-x-3 text-caption text-ink-subtle">
           <span className="font-medium text-brand-600">{articleSections[article.section].title}</span>
           <time dateTime={article.date}>{formatDate(article.date)}</time>
-          <span>{article.readingMinutes} phút đọc</span>
+          {/* TODO(BE): {article.readingMinutes} phút đọc */}
         </p>
         <Heading
           className={cn(
@@ -52,7 +52,7 @@ export function ArticleCard({
           </Link>
         </Heading>
         <p className={cn("mt-3 text-body leading-relaxed text-ink-muted", featured ? "md:text-body" : "line-clamp-2")}>
-          {article.excerpt}
+          {/* TODO(BE): {article.excerpt} */}
         </p>
         {featured && <p className="mt-6 text-body font-semibold text-brand-800 underline decoration-sun-400 underline-offset-[6px]">Đọc bài viết</p>}
       </div>

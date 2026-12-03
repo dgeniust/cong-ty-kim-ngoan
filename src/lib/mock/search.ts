@@ -1,5 +1,4 @@
 import type { Article, Product } from "@/types/phanbon";
-import { getCategory } from "./categories";
 
 /** Lowercase + strip Vietnamese diacritics so "phan bon" matches "Phân bón". */
 export function normalize(s: string) {
@@ -16,7 +15,7 @@ export function search(query: string, { products, articles }: { products: Produc
   };
   return {
     products: products.filter((p) =>
-      match([p.name, p.shortDescription, getCategory(p.categorySlug)?.name, ...p.crops].join(" "))
+      match([p.name, p.shortDescription, p.categoryName, ...p.crops].join(" "))
     ),
     articles: articles.filter((a) => match([a.title, a.excerpt, ...a.tags].join(" "))),
   };

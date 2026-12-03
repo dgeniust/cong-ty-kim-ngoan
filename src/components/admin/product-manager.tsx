@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight, Loader2, Package, Plus, Search, Trash2, X } from "lucide-react";
-import { deleteProductAction, upsertProductAction, type FieldErrors } from "@/app/admin/actions";
+import { deleteProductAction, loadProductForEditAction, upsertProductAction, type FieldErrors } from "@/app/admin/actions";
 import { useNotify } from "@/hooks/use-notify";
 import { failure } from "./notify-helpers";
 import { ProductArt } from "@/components/shared/product-art";
@@ -11,7 +11,8 @@ import { SmartImage } from "@/components/shared/smart-image";
 import type { ArtKind } from "@/types/catalog";
 import { ART_KINDS, catalogProductSchema, fertilizerProductSchema } from "@/lib/products/schema";
 import { cn } from "@/lib/utils";
-import { BTN_DANGER, BTN_PRIMARY, BTN_TEXT, ImagesField, LinesField, PageHeader, PairsField, TextField, Toggle } from "./notion-ui";
+import { useSlugCheck } from "@/hooks/use-slug-check";
+import { BTN_DANGER, BTN_PRIMARY, BTN_TEXT, ImagesField, LinesField, PageHeader, SlugHint, TextField } from "./notion-ui";
 
 export type AdminSite = "phanbon" | "lopxe" | "satthep";
 type Pair = { name: string; value: string };
@@ -100,6 +101,7 @@ export function ProductManager({ site, products, categories, brands }: { site: A
   const [editing, setEditing] = useState<{ original: string | null; data: AdminProduct } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<AdminProduct | null>(null);
   const [deleting, startDelete] = useTransition();
+  const [opening, setOpening] = useState<string | null>(null);
   const n = useNotify({ record: true });
 
   const catName = useMemo(() => new Map(categories.map((c) => [c.slug, c.name])), [categories]);
@@ -121,23 +123,34 @@ export function ProductManager({ site, products, categories, brands }: { site: A
     { id: "new" as const, label: "Mới", n: products.filter((p) => p.isNew).length },
   ];
 
-  async function undo(p: AdminProduct, at: number) {
-    const res = await n.promise(upsertProductAction(site, payload(site, p), null, at), {
-      loading: { title: "Đang khôi phục sản phẩm…", description: p.name },
-      success: { title: "Đã khôi phục sản phẩm", description: `“${p.name}” đã hiện lại trên chuyên trang ${meta.title}`, link: { label: "Xem trên web", href: `${meta.path}/${p.slug}`, external: true } },
-      error: failure("Không khôi phục được sản phẩm"),
-    });
-    if (res?.ok) router.refresh();
+  /**
+   * Open the editor with the FULL backend product. The list (`GET /products`) only has `short_description`;
+   * the long description is read from the detail API first, otherwise the form would open with an empty
+   * long description and saving would erase it on the backend.
+   */
+  async function openEdit(p: AdminProduct) {
+    if (opening) return;
+    setOpening(p.slug);
+    try {
+      const res = await loadProductForEditAction(site, p.slug);
+      if (res.ok && res.product) setEditing({ original: p.slug, data: { ...structuredClone(p), ...res.product } });
+      else n.error("Chưa mở được sản phẩm", { description: res.ok ? "Backend không trả dữ liệu sản phẩm." : res.error, record: false });
+    } catch {
+      n.error("Chưa mở được sản phẩm", { description: "Mất kết nối tới máy chủ. Kiểm tra mạng rồi thử lại.", record: false });
+    } finally {
+      setOpening(null);
+    }
   }
 
   function remove() {
     if (!confirmDelete) return;
     const target = confirmDelete;
-    const at = products.findIndex((p) => p.slug === target.slug);
     startDelete(async () => {
+      // No "undo": the backend deletes the product together with its images in the bucket (doc §4 DELETE),
+      // so a re-created product could neither get its images nor (from the list) its long description back.
       const res = await n.promise(deleteProductAction(site, target.slug), {
         loading: { title: "Đang xoá sản phẩm…", description: target.name },
-        success: { title: "Đã xoá sản phẩm", description: `“${target.name}” đã gỡ khỏi chuyên trang ${meta.title}`, action: { label: "Hoàn tác", onClick: () => undo(target, at) }, duration: 10000 },
+        success: { title: "Đã xoá sản phẩm", description: `“${target.name}” đã gỡ khỏi chuyên trang ${meta.title}` },
         error: failure("Chưa xoá được sản phẩm"),
       });
       setConfirmDelete(null);
@@ -210,12 +223,13 @@ export function ProductManager({ site, products, categories, brands }: { site: A
               {rows.map((p, i) => (
                 <tr key={p.slug} data-tour={i === 0 ? "db-row" : undefined} className="group border-b border-hub-line transition-colors hover:bg-hub-ink/[0.025]">
                   <td className="py-2 pl-1 pr-3">
-                    <button type="button" onClick={() => setEditing({ original: p.slug, data: structuredClone(p) })} className="flex w-full items-center gap-3 text-left">
+                    <button type="button" onClick={() => openEdit(p)} disabled={opening !== null} aria-busy={opening === p.slug} className="flex w-full items-center gap-3 text-left disabled:cursor-wait">
                       <Thumb p={p} className="size-10" />
-                      <span className="min-w-0">
+                      <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium text-hub-ink underline-offset-2 group-hover:underline">{p.name}</span>
                         <span className="block truncate text-[12px] text-hub-ink/45">/{p.slug}</span>
                       </span>
+                      {opening === p.slug && <Loader2 className="size-4 shrink-0 animate-spin text-hub-ink/50" aria-label="Đang tải chi tiết" />}
                     </button>
                   </td>
                   <td className="px-3 py-2">
@@ -322,6 +336,8 @@ function ProductPeek({ site, original, initial, categories, brands, onClose, onD
   const n = useNotify({ record: true });
   const meta = META[site];
   const dirty = JSON.stringify(p) !== JSON.stringify(initial);
+  // advisory slug check (GET /admin/products/check-slug); skipped while the slug equals the original one
+  const slugStatus = useSlugCheck("products", p.slug, original ?? undefined);
   const errors = showErrors ? { ...validate(site, p), ...serverErrors } : {};
 
   useEffect(() => {
@@ -346,6 +362,7 @@ function ProductPeek({ site, original, initial, categories, brands, onClose, onD
 
   function save() {
     const local = validate(site, p);
+    if (slugStatus === "taken") local.slug = "Đường dẫn đã tồn tại – hãy chọn đường dẫn khác";
     const count = Object.keys(local).length;
     if (count) {
       setShowErrors(true);
@@ -443,6 +460,7 @@ function ProductPeek({ site, original, initial, categories, brands, onClose, onD
                   className={cn(PROP_INPUT, "pl-0.5")}
                 />
               </div>
+              <SlugHint status={slugStatus} />
             </PropRow>
             <div data-tour="peek-props" className="space-y-1">
             <PropRow label="Danh mục" error={err("categorySlug")}>
@@ -453,6 +471,7 @@ function ProductPeek({ site, original, initial, categories, brands, onClose, onD
                 ))}
               </select>
             </PropRow>
+            {/* TODO(BE): SKU, brand, key spec (tyres/steel) and origin (fertilizer) are not stored by the backend yet
             <PropRow label="Mã sản phẩm" error={err("sku")}>
               <input value={p.sku} aria-label="Mã sản phẩm" aria-invalid={err("sku") ? true : undefined} onChange={(e) => set("sku")(e.target.value)} placeholder="VD: KN-001" className={PROP_INPUT} />
             </PropRow>
@@ -471,14 +490,17 @@ function ProductPeek({ site, original, initial, categories, brands, onClose, onD
                 <input value={p.origin ?? ""} aria-label="Xuất xứ" onChange={(e) => set("origin")(e.target.value)} placeholder="VD: Việt Nam" className={PROP_INPUT} />
               </PropRow>
             )}
+            */}
             </div>
           </div>
 
           <div className="mt-6 space-y-6">
+            {/* TODO(BE): "featured" / "new" flags are not stored by the backend yet
             <div data-tour="peek-flags" className="grid gap-2 sm:grid-cols-2">
               <Toggle label="Bán chạy" hint="Lên khối nổi bật" checked={!!p.featured} onChange={set("featured")} />
               <Toggle label="Hàng mới" hint="Gắn nhãn “Mới”" checked={!!p.isNew} onChange={set("isNew")} />
             </div>
+            */}
 
             {/* two descriptions: SHORT (card + top of the detail page) and LONG (the "Chi tiết sản phẩm" block) */}
             <div data-tour="peek-short" className="space-y-6">
@@ -499,6 +521,7 @@ function ProductPeek({ site, original, initial, categories, brands, onClose, onD
               />
             </div>
 
+            {/* TODO(BE): illustration kind is not stored by the backend yet (a default per site is used)
             {isCatalog && (
               <fieldset data-tour="peek-art">
                 <legend className="mb-1.5 text-[13px] font-medium text-hub-ink/75">Hình minh hoạ (dùng khi chưa có ảnh chụp)</legend>
@@ -512,11 +535,14 @@ function ProductPeek({ site, original, initial, categories, brands, onClose, onD
                 </div>
               </fieldset>
             )}
+            */}
 
             <div data-tour="peek-images">
-            <ImagesField label={site === "phanbon" ? "Ảnh sản phẩm *" : "Ảnh chụp thật (tuỳ chọn)"} value={p.images ?? []} onChange={set("images")} error={err("images")} />
+            <ImagesField max={10} label={site === "phanbon" ? "Ảnh sản phẩm" : "Ảnh chụp thật (tuỳ chọn)"} value={p.images ?? []} onChange={set("images")} error={err("images")} />
             </div>
 
+            {/* TODO(BE): specs, highlights (tyres/steel) and ingredients, packing, uses, usage, crops (fertilizer)
+                are not stored by the backend yet
             {isCatalog ? (
               <>
                 <div data-tour="peek-details">
@@ -535,6 +561,7 @@ function ProductPeek({ site, original, initial, categories, brands, onClose, onD
                 <LinesField label="Cây trồng phù hợp" value={p.crops ?? []} onChange={set("crops")} />
               </>
             )}
+            */}
           </div>
         </div>
 

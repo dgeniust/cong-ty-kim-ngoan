@@ -6,6 +6,7 @@ import path from "path";
 import { DATA_DIR } from "@/lib/store/json-file";
 import { defaultContent } from "./default-content";
 import { siteContentSchema, type SiteContent } from "./schema";
+import { isHiddenHref } from "@/constants/hidden-pages";
 
 /**
  * File-based content store (data/content.json).
@@ -48,6 +49,9 @@ export const getContent = cache(async (): Promise<SiteContent> => {
   const v = VERTICALS.phanbon;
   return {
     ...raw,
+    // temporarily hidden pages (constants/hidden-pages.ts) are dropped from the menu and footer
+    nav: raw.nav.filter((l) => !isHiddenHref(l.href)),
+    footer: { ...raw.footer, links: raw.footer.links.filter((l) => !isHiddenHref(l.href)) },
     site: {
       ...raw.site,
       companyPrefix: COMPANY.prefix,

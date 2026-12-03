@@ -23,6 +23,10 @@ export type Product = {
   description: string[];
   featured?: boolean;
   isNew?: boolean;
+  /** Backend product id (set when the product comes from the API). */
+  beId?: number;
+  /** Category name embedded in the backend payload (saves a category lookup). */
+  categoryName?: string;
 };
 
 export type ArticleSection = "gioi-thieu" | "dich-vu" | "tin-tuc";

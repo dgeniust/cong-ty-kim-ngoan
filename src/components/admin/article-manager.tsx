@@ -15,7 +15,8 @@ import type { ArticleBlock } from "@/types/phanbon";
 import type { Vertical } from "@/lib/verticals";
 import type { PreviewMessage } from "./article-preview-frame";
 import { cn } from "@/lib/utils";
-import { BTN_DANGER, BTN_PRIMARY, BTN_TEXT, ImagesField, PageHeader, TextField, Toggle } from "./notion-ui";
+import { useSlugCheck } from "@/hooks/use-slug-check";
+import { BTN_DANGER, BTN_PRIMARY, BTN_TEXT, ImagesField, PageHeader, SlugHint, TextField, Toggle } from "./notion-ui";
 
 type Section = StoredArticle["section"];
 /** Article as edited in the admin – blocks carry a client-only key so React keeps their inputs stable. */
@@ -141,7 +142,9 @@ export function ArticleManager({ site, articles, preview }: { site: ArticleSite;
     startDelete(async () => {
       const res = await n.promise(deleteArticleAction(site, target.section, target.slug), {
         loading: { title: "Đang xoá bài viết…", description: target.title },
-        success: { title: "Đã xoá bài viết", description: `“${target.title}” đã gỡ khỏi website`, action: { label: "Hoàn tác", onClick: () => undo(target, at) }, duration: 10000 },
+        // No "undo" for backend news with a cover: the backend deletes the thumbnail with the news (doc §4 DELETE),
+        // so the re-created article could not get its image back. Local sections / news without a cover can.
+        success: { title: "Đã xoá bài viết", description: `“${target.title}” đã gỡ khỏi website`, ...(target.section !== "tin-tuc" || !target.cover ? { action: { label: "Hoàn tác", onClick: () => undo(target, at) }, duration: 10000 } : {}) },
         error: failure("Chưa xoá được bài viết"),
       });
       setConfirmDelete(null);
@@ -333,6 +336,8 @@ function ArticlePeek({ site, original, initial, preview, onClose, onDelete, onSa
   const sections = SECTIONS_BY_SITE[site];
   const arts = ARTS_BY_SITE[site];
   const dirty = JSON.stringify(payload(site, d)) !== JSON.stringify(payload(site, initial));
+  // advisory slug check, only for backend news ("tin-tuc"); the local sections keep their own per-section slugs
+  const slugStatus = useSlugCheck("news", d.section === "tin-tuc" ? d.slug : "", original?.section === "tin-tuc" ? original.slug : undefined);
   const errors = showErrors ? { ...validate(site, d), ...serverErrors } : {};
   const err = (k: string) => errors[k];
 
@@ -371,6 +376,7 @@ function ArticlePeek({ site, original, initial, preview, onClose, onDelete, onSa
 
   function save() {
     const local = validate(site, d);
+    if (slugStatus === "taken") local.slug = "Đường dẫn đã tồn tại – hãy chọn đường dẫn khác";
     const count = Object.keys(local).length;
     if (count) {
       setShowErrors(true);
@@ -501,7 +507,12 @@ function ArticlePeek({ site, original, initial, preview, onClose, onDelete, onSa
                   className={cn(PROP_INPUT, "pl-0.5")}
                 />
               </div>
+              <SlugHint status={slugStatus} />
             </PropRow>
+            {/* TODO(BE): date / author / tags are not stored for news ("Tin tức" – the backend sets published_at itself);
+                they are only shown for the local sections (Giới thiệu, Dịch vụ). */}
+            {d.section !== "tin-tuc" && (
+              <>
             <PropRow label="Ngày đăng" error={err("date")}>
               <input type="date" value={d.date} aria-label="Ngày đăng" onChange={(e) => set("date")(e.target.value)} className={PROP_INPUT} />
             </PropRow>
@@ -520,11 +531,15 @@ function ArticlePeek({ site, original, initial, preview, onClose, onDelete, onSa
                 className={PROP_INPUT}
               />
             </PropRow>
+              </>
+            )}
           </div>
 
           <div className="mt-6 space-y-6">
             <Toggle label="Bản nháp" hint="Lưu lại nhưng chưa hiện trên website" checked={!!d.draft} onChange={set("draft")} />
 
+            {/* TODO(BE): excerpt is not stored for news – local sections only */}
+            {d.section !== "tin-tuc" && (
             <TextField
               label="Tóm tắt"
               required
@@ -534,9 +549,11 @@ function ArticlePeek({ site, original, initial, preview, onClose, onDelete, onSa
               error={err("excerpt")}
               hint={`${d.excerpt.length}/${EXCERPT_MAX} ký tự · 1–2 câu, hiện trên thẻ bài viết, đầu bài và khi chia sẻ lên Zalo, Facebook${d.excerpt.length > EXCERPT_MAX ? " – nên rút gọn" : ""}`}
             />
+            )}
 
-            <ImagesField label={site === "phanbon" ? "Ảnh bìa *" : "Ảnh bìa (tuỳ chọn)"} value={d.cover ? [d.cover] : []} onChange={(v) => set("cover")(v[0])} error={err("cover")} max={1} />
+            <ImagesField label={site === "phanbon" && d.section !== "tin-tuc" ? "Ảnh bìa *" : "Ảnh bìa (tuỳ chọn)"} value={d.cover ? [d.cover] : []} onChange={(v) => set("cover")(v[0])} error={err("cover")} max={1} />
 
+            {/* TODO(BE): illustration kind is not stored by the backend (news of tyres/steel)
             {arts.length > 0 && !d.cover && (
               <fieldset>
                 <legend className="mb-1.5 text-[13px] font-medium text-hub-ink/75">Hình minh hoạ (dùng khi chưa có ảnh bìa)</legend>
@@ -550,6 +567,7 @@ function ArticlePeek({ site, original, initial, preview, onClose, onDelete, onSa
                 </div>
               </fieldset>
             )}
+            */}
 
             {/* body: the same blocks the article page renders */}
             <section aria-labelledby="body-label">

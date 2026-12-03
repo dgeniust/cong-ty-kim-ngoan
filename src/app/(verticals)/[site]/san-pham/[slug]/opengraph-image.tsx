@@ -15,9 +15,9 @@ export default async function Image({ params }: { params: Promise<{ site: string
   const v = VERTICALS[id];
   const p = isCatalogSite(site) ? await getProduct(site, slug) : undefined;
   return ogImage({
-    eyebrow: p ? `${p.brand} · ${getCategory(id, p.categorySlug)?.name ?? v.short}` : v.name,
+    eyebrow: p ? `${p.categoryName ?? (await getCategory(id, p.categorySlug))?.name ?? v.short}` : v.name,
     title: p?.name ?? v.tagline,
-    subtitle: p ? `${p.keySpec} – ${p.shortDescription}` : v.description,
+    subtitle: p ? p.shortDescription || v.description : v.description, // TODO(BE): prefix keySpec / brand
     footer: `${SITE_HOST}${v.base}  ·  Báo giá: ${v.phone}`,
     theme: OG_THEMES[id],
   });
