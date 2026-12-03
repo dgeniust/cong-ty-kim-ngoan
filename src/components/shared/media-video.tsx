@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Pause, Play } from "lucide-react";
 import type { MediaVideo as Video } from "@/constants/media";
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 
 /* screen-size and motion preferences, read after hydration (null on the server) */
@@ -18,6 +19,17 @@ const SMALL = media("(max-width: 767px)");
 const REDUCE = media("(prefers-reduced-motion: reduce)");
 
 /**
+ * `true` when the visitor asked to save data or is on a very slow connection (Network Information
+ * API: Chromium-based browsers; Safari/Firefox simply report `false`). Such visitors get the still
+ * picture instead of a multi-megabyte background video; the play button still lets them start it.
+ */
+function prefersLightMedia(): boolean {
+  const c = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  return !!c && (c.saveData === true || c.effectiveType === "slow-2g" || c.effectiveType === "2g" || c.effectiveType === "3g");
+}
+const noopSubscribe = () => () => {};
+
+/**
  * Muted, looping background-style video with a visible pause/play button (WCAG 2.2.2).
  *
  * How it loads (each point fixes a visible glitch):
@@ -27,14 +39,17 @@ const REDUCE = media("(prefers-reduced-motion: reduce)");
  * - Once frames have played, the file is never swapped: an error mid-playback (network drop, CDN reset)
  *   reloads the SAME file and resumes where it stopped. Swapping used to restart the opening scene in 360p –
  *   the "same scene twice, the second time blurry" bug – or jump to the look-alike fallback clip.
- * - No still image before playback: stock posters are not the clip's first frame, so showing one made the
- *   opening look duplicated (sharp still, then the same scene softer) or "stuck on a picture". The video is
- *   invisible (the container's background shows) until frames are actually playing, then fades in.
+ * - No UNRELATED still before playback: a stock poster that is not the clip's first frame made the opening
+ *   look duplicated (sharp still, then the same scene softer) or "stuck on a picture". The video stays
+ *   invisible until frames are actually playing, then fades in – over its own first frame when one is set.
  * - Below the fold, the file starts loading ~1 screen before the video scrolls into view (`rootMargin`), so it
- *   is ready when the visitor gets there instead of freezing; above the fold (`priority`) it loads at once.
+ *   is ready when the visitor gets there instead of freezing; above the fold (`priority`) it loads at once,
+ *   or – when a first frame covers the wait – right after the page's `load` event.
  * - Plays only while ≥ 25 % visible; pauses when scrolled away (saves data and CPU).
- * - The poster is used only when the video cannot play: prefers-reduced-motion (until the button is pressed)
- *   or every file failed.
+ * - The poster is used only when the video cannot play: prefers-reduced-motion or Save-Data / 2G-3G
+ *   connections (until the button is pressed), or every file failed.
+ * - `video.firstFrame` (optional, the clip's real first frame) is painted under the video until it plays,
+ *   giving the page a fast LCP image without the "duplicated opening" a different poster would cause.
  */
 export function MediaVideo({
   video,
@@ -62,7 +77,9 @@ export function MediaVideo({
   /** null = follow visibility/motion preference; true/false = the visitor pressed the button. */
   const [choice, setChoice] = useState<boolean | null>(null);
   const small = useSyncExternalStore(SMALL.subscribe, SMALL.get, () => null);
-  const reduce = useSyncExternalStore(REDUCE.subscribe, REDUCE.get, () => false);
+  const reduceMotion = useSyncExternalStore(REDUCE.subscribe, REDUCE.get, () => false);
+  const lightMedia = useSyncExternalStore(noopSubscribe, prefersLightMedia, () => false);
+  const reduce = reduceMotion || lightMedia;
 
   // file order: clips keep their given order; within a clip phones try 540p first (lighter), larger screens
   // the sharpest file. 360p is always last – it is only for when nothing else loads.
@@ -79,15 +96,25 @@ export function MediaVideo({
   }, [small, video.sources]);
 
   // below the fold: wait until the video is about one screen away
-  const [near, setNear] = useState(!!priority);
+  // Above the fold WITHOUT a first frame: load at once (the empty area is all the visitor sees).
+  // Above the fold WITH a first frame: the identical still is already on screen, so wait for the page's
+  // `load` event – the video (megabytes) then no longer competes with the LCP image and fonts.
+  const [near, setNear] = useState(!!priority && !video.firstFrame);
   useEffect(() => {
-    if (near) return;
+    if (near || !priority) return;
+    const start = () => setNear(true);
+    if (document.readyState === "complete") start();
+    else window.addEventListener("load", start, { once: true });
+    return () => window.removeEventListener("load", start);
+  }, [near, priority]);
+  useEffect(() => {
+    if (near || priority) return;
     const el = ref.current;
     if (!el) return;
     const io = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: "100% 0px" });
     io.observe(el);
     return () => io.disconnect();
-  }, [near]);
+  }, [near, priority]);
 
   const [failed, setFailed] = useState<{ list: readonly string[]; n: number }>({ list: [], n: 0 });
   const tries = failed.list === sources ? failed.n : 0;
@@ -174,9 +201,26 @@ export function MediaVideo({
           "size-full object-cover transition-opacity duration-700 ease-out motion-reduce:transition-none",
           shown ? "opacity-100" : "opacity-0",
           bg && "absolute inset-0 -z-10",
+          // inline mode: positioned so it paints above the absolutely-positioned first frame
+          !bg && video.firstFrame && "relative",
           videoClassName,
         )}
       />
+      {/* the clip's own first frame: fast LCP while the video loads; the video fades in over the same picture */}
+      {video.firstFrame && !still && (
+        <Image
+          src={video.firstFrame}
+          alt=""
+          aria-hidden
+          fill
+          // object-cover in a tall (portrait) box is as wide as height × 16/9, not 100vw – request that
+          // width so the picture is not upscaled (an upscaled image also counts as a smaller LCP)
+          sizes="(orientation: portrait) 178vh, 100vw"
+          // Next 16: `priority` is deprecated; the docs recommend eager loading + high fetch priority for LCP images
+          {...(priority ? { loading: "eager" as const, fetchPriority: "high" as const } : {})}
+          className={cn("pointer-events-none object-cover", bg && "-z-20", videoClassName)}
+        />
+      )}
       {/* still picture only when the video cannot play (reduced motion, or every file failed) */}
       {still && (
         <div

@@ -10,6 +10,7 @@ export const SATTHEP_MEDIA = {
   /** Full-width hero video (muted loop). */
   heroVideo: {
     sources: mixkit(47293),
+    firstFrame: "/videos/first-frames/47293.jpg",
     poster: "/photos/satthep-bai-thep.jpg",
     label: "Thợ hàn nối khung thép ở công trình",
     credit: "Mixkit #47293 – Welder welding construction steel frames",

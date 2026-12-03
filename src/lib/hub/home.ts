@@ -23,6 +23,7 @@ const byHighlight = <T extends { featured?: boolean; isNew?: boolean }>(a: T, b:
 
 export type HeroSlide = (typeof HUB_HERO.slides)[number] & { label: string };
 
+/** Home hero slides: the static copy with the company name filled in and each sector's short label. */
 export const buildHeroSlides = (verticals: Verticals, company: Company): HeroSlide[] =>
   HUB_HERO.slides.map((s) => ({ ...s, lead: fill(s.lead, company), label: verticals[s.id].short }));
 
@@ -30,6 +31,7 @@ export const buildHeroSlides = (verticals: Verticals, company: Company): HeroSli
 
 export type Stat = { value: string; label: string };
 
+/** Stats bar under the hero; `{years}` becomes the number of years since the company was founded. */
 export function buildStats(company: Company): Stat[] {
   const years = String(new Date().getFullYear() - Number(company.founded));
   return HUB_STATS.map((s) => ({ ...s, value: s.value.replace("{years}", years) }));
@@ -61,6 +63,12 @@ export type Spotlight = (typeof HUB_PRODUCTS.sectors)[number] & {
 
 const LINES_PER_SECTOR = 4;
 
+/**
+ * "One showroom per sector" data for the home page.
+ * Input: sector settings and the fertilizer products. Output: per sector, its highlighted product lines.
+ * Flow: load tyre/steel products and all three category lists in parallel → map each product to a
+ * display line (name, group, spec, use, link, photo or drawing).
+ */
 export async function buildSpotlights(verticals: Verticals, fertilizers: Product[]) {
   const [tyres, steels, pbCats, lxCats, stCats] = await Promise.all([getProducts("lopxe"), getProducts("satthep"), getFertilizerCategories(), getCategories("lopxe"), getCategories("satthep")]);
 

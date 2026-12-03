@@ -1,6 +1,5 @@
 import { ProductArt } from "@/components/shared/product-art";
 import { SmartImage } from "@/components/shared/smart-image";
-import { BrandText } from "@/components/shared/brand-text";
 import { Container } from "@/components/shared/container";
 import { VPageHead } from "@/components/verticals/v-page-head";
 import { formatDate } from "@/lib/format";

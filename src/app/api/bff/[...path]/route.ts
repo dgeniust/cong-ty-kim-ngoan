@@ -45,6 +45,38 @@ function sessionExpired(requestId: string | null = null) {
   return res;
 }
 
+/**
+ * Read the request body into memory, stopping as soon as it exceeds `limit` bytes.
+ *
+ * Input: the incoming request and the byte limit. Output: the body (empty when there is none), or
+ * `null` when it is larger than `limit`. Reading chunk by chunk matters for chunked uploads, which
+ * carry no `Content-Length`: `request.arrayBuffer()` would buffer an unbounded body before any check.
+ * The body is buffered (not streamed) so it can be replayed after a token refresh.
+ */
+async function readBodyCapped(request: Request, limit: number): Promise<ArrayBuffer | null> {
+  if (!request.body) return new ArrayBuffer(0);
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > limit) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return out.buffer;
+}
+
 async function handle(request: NextRequest, ctx: Ctx): Promise<Response> {
   const method = request.method.toUpperCase();
 
@@ -83,8 +115,8 @@ async function handle(request: NextRequest, ctx: Ctx): Promise<Response> {
   }
 
   // 5. Forward
-  const body = method === "POST" || method === "PUT" ? await request.arrayBuffer() : undefined;
-  if (body && body.byteLength > BFF_MAX_BODY_BYTES) return errorJson(413, "REQUEST_ENTITY_TOO_LARGE", "Dung lượng yêu cầu quá lớn.");
+  const body = method === "POST" || method === "PUT" ? await readBodyCapped(request, BFF_MAX_BODY_BYTES) : undefined;
+  if (body === null) return errorJson(413, "REQUEST_ENTITY_TOO_LARGE", "Dung lượng yêu cầu quá lớn.");
   const contentType = request.headers.get("content-type");
   const target = `${getApiOrigin()}${API_PREFIX}/${path}${request.nextUrl.search}`;
 
@@ -142,6 +174,7 @@ async function handle(request: NextRequest, ctx: Ctx): Promise<Response> {
   return response;
 }
 
+/** Every allowed method goes through the same handler (allowlist in lib/api/bff-policy.ts). */
 export const GET = handle;
 export const POST = handle;
 export const PUT = handle;

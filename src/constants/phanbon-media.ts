@@ -14,6 +14,8 @@ export const PHANBON_MEDIA = {
     // Built with ffmpeg from Mixkit #13001, #35854, #16132 (720p). The Mixkit clips are the fallback.
     sources: ["/videos/pb-hero-720.mp4", "/videos/pb-hero-540.mp4", ...mixkit(13001)],
     poster: "/videos/pb-hero-poster.jpg",
+    // frame 0 of pb-hero-720.mp4 itself, so it can also be painted while the video loads
+    firstFrame: "/videos/pb-hero-poster.jpg",
     label: "Ruộng lúa bậc thang dưới nắng, cánh đồng đang được tưới và ruộng bậc thang nhìn từ trên cao",
     credit: "Mixkit #13001, #35854, #16132 – edited (cross-fades, seamless loop)",
   } satisfies MediaVideo,

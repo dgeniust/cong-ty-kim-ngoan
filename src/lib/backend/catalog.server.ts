@@ -23,15 +23,20 @@ import type { Category, Product } from "@/types/phanbon";
 /** Upper bound of pages read per site (100 items each). Raise if a catalog grows beyond it. */
 const MAX_PAGES = 10;
 
-/** Every backend product of a site, newest update first. */
+/**
+ * Every backend product of a site, newest update first.
+ *
+ * Input: the site. Output: all its products (list shape: no `long_description`).
+ * Flow: read page 1 to learn the page count, then read the remaining pages IN PARALLEL (at most
+ * `MAX_PAGES` in total) and concatenate them in page order. Each page call goes through the Next.js
+ * data cache (tag `products`), so this costs backend requests only once per revalidation window.
+ */
 export const fetchAllProducts = cache(async (site: VerticalId): Promise<ProductListItem[]> => {
-  const out: ProductListItem[] = [];
-  for (let page = 1; page <= MAX_PAGES; page++) {
-    const res = await serverApi.products.list({ site_type: SITE_TYPE_OF[site], page, per_page: MAX_PER_PAGE, sort_by: "updated_at", order: "desc" });
-    out.push(...res.items);
-    if (page >= res.pages) break;
-  }
-  return out;
+  const query = { site_type: SITE_TYPE_OF[site], per_page: MAX_PER_PAGE, sort_by: "updated_at", order: "desc" } as const;
+  const first = await serverApi.products.list({ ...query, page: 1 });
+  const lastPage = Math.min(first.pages, MAX_PAGES);
+  const rest = await Promise.all(Array.from({ length: Math.max(0, lastPage - 1) }, (_, i) => serverApi.products.list({ ...query, page: i + 2 })));
+  return [first, ...rest].flatMap((res) => res.items);
 });
 
 /** Backend product detail by slug (has `long_description`), `null` on 404 or other site. */
@@ -88,6 +93,11 @@ export function toFertilizerProduct(be: ProductListItem | BeProduct): Product {
   };
 }
 
+/**
+ * Backend categories → fertilizer view model.
+ * Input: the flat list of one site. Output: the same list with `parent` as a SLUG (the UI links by slug)
+ * instead of the backend's numeric `parent_id`.
+ */
 export function toFertilizerCategories(be: BeCategory[]): Category[] {
   const slugOf = new Map(be.map((c) => [c.id, c.slug]));
   return be.map((c) => ({
@@ -102,6 +112,10 @@ export function toFertilizerCategories(be: BeCategory[]): Category[] {
 
 const DEFAULT_ART: Record<"lopxe" | "satthep", ArtKind> = { lopxe: "tyre", satthep: "rebar" };
 
+/**
+ * Backend product → tyre/steel view model. `description` is filled only when the detail payload
+ * (with `long_description`) is passed; fields the backend does not model yet stay empty (TODO(BE)).
+ */
 export function toCatalogProduct(site: "lopxe" | "satthep", be: ProductListItem | BeProduct): CatalogProduct {
   return {
     site,
@@ -123,6 +137,7 @@ export function toCatalogProduct(site: "lopxe" | "satthep", be: ProductListItem 
   };
 }
 
+/** Backend categories → tyre/steel view model (`parent` as slug, default illustration per site). */
 export function toCatalogCategories(site: "lopxe" | "satthep", be: BeCategory[]): CatalogCategory[] {
   const slugOf = new Map(be.map((c) => [c.id, c.slug]));
   return be.map((c) => ({

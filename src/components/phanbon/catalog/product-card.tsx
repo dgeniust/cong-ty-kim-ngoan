@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
 import { SmartImage } from "@/components/shared/smart-image";
 import type { Product } from "@/types/phanbon";
 

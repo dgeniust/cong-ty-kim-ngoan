@@ -7,8 +7,10 @@ import { cache } from "react";
 import { fetchCategories, toFertilizerCategories } from "@/lib/backend/catalog.server";
 import type { Category } from "@/types/phanbon";
 
+/** All fertilizer categories from the backend (cached per request and in the data cache, tag `categories`). */
 export const getFertilizerCategories = cache(async (): Promise<Category[]> => toFertilizerCategories(await fetchCategories("phanbon")));
 
+/** One fertilizer category by slug, or `undefined`. */
 export const getFertilizerCategory = async (slug: string) => (await getFertilizerCategories()).find((c) => c.slug === slug);
 
 /** Root groups with their direct children (sidebar / chips). */

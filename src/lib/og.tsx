@@ -38,6 +38,10 @@ export const OG_THEMES = {
   satthep: { bg: "#ffffff", fg: "#18181b", muted: "#52525b", accent: "#a84b24", onAccent: "#ffffff" },
 } satisfies Record<string, OgTheme>;
 
+/**
+ * Render a 1200×630 Open Graph image (social preview) with the company logo, an eyebrow, the title,
+ * an optional subtitle and a footer, in the colours of the given site theme.
+ */
 export async function ogImage({ eyebrow, title, subtitle, footer, theme }: { eyebrow: string; title: string; subtitle?: string; footer: string; theme: OgTheme }) {
   return new ImageResponse(
     (

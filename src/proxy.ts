@@ -36,6 +36,7 @@ function deny(req: NextRequest, reason: "required" | "expired") {
   return res;
 }
 
+/** Runs for `/admin/*` and `/api/admin/*` (see `config.matcher`); steps described at the top of the file. */
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const raw = req.cookies.get(SESSION_COOKIE)?.value;

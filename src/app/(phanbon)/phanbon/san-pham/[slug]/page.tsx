@@ -5,10 +5,8 @@ import { getSettings } from "@/lib/settings/server";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Check, MessageCircle, Phone, ShieldCheck, Sprout, Truck } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { MessageCircle, Phone, ShieldCheck, Sprout, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Container } from "@/components/shared/container";
 import { JsonLd } from "@/components/shared/json-ld";
 import { MoreLink } from "@/components/shared/more-link";
@@ -21,14 +19,17 @@ import { getFertilizerCategories } from "@/lib/categories/server";
 import { getFertilizerProduct as getProduct, getFertilizerProducts } from "@/lib/products/server";
 import { absoluteUrl } from "@/lib/site";
 import { siteNameFor } from "@/lib/site-name";
+import { prerenderParams } from "@/lib/api/prerender";
 
 type Params = Promise<{ slug: string }>;
 
 /** Products / articles added from the admin after the build still resolve. */
 export const dynamicParams = true;
 
-export async function generateStaticParams() {
-  return (await getFertilizerProducts()).map((p) => ({ slug: p.slug }));
+export function generateStaticParams() {
+  return prerenderParams("fertilizer product pages", async () => {
+    return (await getFertilizerProducts()).map((p) => ({ slug: p.slug }));
+  });
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
@@ -58,6 +59,7 @@ const SECTIONS = [
   // { id: "huong-dan", label: "Hướng dẫn sử dụng" },
 ];
 
+/* TODO(BE): restore together with the commented-out spec list that uses it
 function Spec({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="grid grid-cols-[120px_minmax(0,1fr)] items-start gap-4 py-3.5 sm:grid-cols-[140px_minmax(0,1fr)]">
@@ -66,6 +68,7 @@ function Spec({ label, children }: { label: string; children: React.ReactNode })
     </div>
   );
 }
+*/
 
 function DetailBlock({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
@@ -133,7 +136,7 @@ export default async function ProductDetailPage({ params }: { params: Params }) 
               {/* TODO(BE): {product.isNew && <Badge variant="sun">Mới</Badge>} */}
               {/* TODO(BE): {product.featured && <Badge>Bán chạy</Badge>} */}
             </div>
-            <h1 className="text-h1 display mt-3">{product.name}</h1>
+            <h1 className="text-h1 display mt-3 text-balance max-sm:text-h2">{product.name}</h1>
             <p className="mt-4 text-title leading-relaxed text-ink-muted">{product.shortDescription}</p>
 
             {/* TODO(BE): SKU, packing, origin, crops are not in the backend yet

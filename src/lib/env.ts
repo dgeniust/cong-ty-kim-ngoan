@@ -44,6 +44,7 @@ export const DEFAULT_API_ORIGIN = "https://backend-phanbon-production.up.railway
 const RAW_API_ORIGIN = (process.env.API_ORIGIN ?? "").trim();
 export const API_ORIGIN =
   RAW_API_ORIGIN.toLowerCase() === "off" ? "" : (RAW_API_ORIGIN || DEFAULT_API_ORIGIN).replace(/\/+$/, "").replace(/\/api\/v1$/i, "");
+/** `false` only when `API_ORIGIN=off` (backend integration switched off on purpose). */
 export const isBackendEnabled = () => API_ORIGIN.length > 0;
 
 /** Max body accepted by the /api/bff proxy (bytes). Backend default limit: 52 000 000. */

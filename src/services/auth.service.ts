@@ -9,6 +9,7 @@ import { API_PREFIX } from "@/lib/api/constants";
 import type { ApiTransport } from "@/lib/api/http";
 import type { ChangePasswordRequest, LoginHistoryEntry, LoginRequest, MessageResponse, TokenPair } from "@/types/api";
 
+/** Admin auth endpoints bound to a transport (server or browser). */
 export function createAuthService(t: ApiTransport) {
   return {
     /**

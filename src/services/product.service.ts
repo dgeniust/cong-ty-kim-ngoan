@@ -10,6 +10,7 @@ import { buildProductCreateForm, buildProductUpdateForm } from "./upload.service
 
 const cacheHints = { revalidate: REVALIDATE.products, tags: [CACHE_TAGS.products] };
 
+/** Product endpoints bound to a transport (server or browser). */
 export function createProductService(t: ApiTransport) {
   return {
     /**

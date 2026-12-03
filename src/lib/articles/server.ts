@@ -53,6 +53,11 @@ export async function getPublishedArticles(site: ArticleSite, section?: ArticleS
   return [...news, ...local].sort(newestFirst);
 }
 
+/**
+ * One published article as the website shows it.
+ * Input: site, section and slug. Output: the article, or `undefined` when missing or a draft.
+ * News (`tin-tuc`) comes from the backend (`GET /api/v1/news/{slug}`); other sections from the local store.
+ */
 export async function getPublishedArticle(site: ArticleSite, section: ArticleSection, slug: string): Promise<BeArticle | undefined> {
   if (section === "tin-tuc") {
     const be = await fetchPublishedNewsItem(site, slug);
@@ -64,6 +69,11 @@ export async function getPublishedArticle(site: ArticleSite, section: ArticleSec
 /* ---- fertilizer helpers: same shape as the old lib/mock/articles getters ---- */
 
 export const getFertilizerArticles = async (section: ArticleSection) => (await getPublishedArticles("phanbon", section)) as Article[];
+/** One published fertilizer-site article of `section` (same shape as the old mock getter). */
 export const getFertilizerArticle = async (section: ArticleSection, slug: string) => (await getPublishedArticle("phanbon", section, slug)) as Article | undefined;
 
+/**
+ * Persist the LOCAL sections of a site's articles (about, services…). News is skipped because it
+ * lives in the backend.
+ */
 export const saveArticles = (site: ArticleSite, list: StoredArticle[]) => writeJson(file(site), list.filter((a) => a.section !== "tin-tuc"));

@@ -21,6 +21,7 @@ export const getFertilizerProduct = cache(async (slug: string): Promise<Product 
   return be ? toFertilizerProduct(be) : undefined;
 });
 
+/** All products of a tyre/steel site from the backend, mapped to the view model. */
 export const getCatalogProducts = cache(async (site: CatalogSite): Promise<CatalogProduct[]> => (await fetchAllProducts(site)).map((p) => toCatalogProduct(site, p)));
 
 /** One tyre/steel product with its full description, `undefined` on 404. */

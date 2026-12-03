@@ -6,15 +6,18 @@ import { getFertilizerArticle, getFertilizerArticles } from "@/lib/articles/serv
 import { siteNameFor } from "@/lib/site-name";
 import { notFound } from "next/navigation";
 import { SHOW_PB_SERVICES } from "@/constants/hidden-pages";
+import { prerenderParams } from "@/lib/api/prerender";
 
 type Params = Promise<{ slug: string }>;
 
 /** Articles published from the admin after the build still resolve (rendered on first visit, then cached). */
 export const dynamicParams = true;
 
-export async function generateStaticParams() {
-  if (!SHOW_PB_SERVICES) return [];
-  return (await getFertilizerArticles("dich-vu")).map((a) => ({ slug: a.slug }));
+export function generateStaticParams() {
+  return prerenderParams("fertilizer service pages", async () => {
+    if (!SHOW_PB_SERVICES) return [];
+    return (await getFertilizerArticles("dich-vu")).map((a) => ({ slug: a.slug }));
+  });
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {

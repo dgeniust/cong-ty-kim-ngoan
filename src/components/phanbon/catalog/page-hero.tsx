@@ -24,7 +24,7 @@ export function PageHero({ title, description, crumbs, image, children }: { titl
       <Container>
         <div className={cn(image && "lg:max-w-[54%]")}>
           <Breadcrumbs items={crumbs} />
-          <h1 className="text-h1 display mt-8 max-w-3xl">{title}</h1>
+          <h1 className="text-h1 display mt-8 max-w-3xl text-balance max-sm:text-h2">{title}</h1>
           {description && <p className="mt-5 max-w-2xl text-lead text-ink-muted">{description}</p>}
           {children}
           {image && <HeadPhoto image={image} variant="strip" />}

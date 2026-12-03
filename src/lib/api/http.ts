@@ -65,6 +65,7 @@ export function buildUrl(base: string, path: string, query?: QueryParams): strin
 /** Encode a path segment (slugs, ids) — §1.1 "slug trong path dùng encodeURIComponent". */
 export const seg = (value: string | number) => encodeURIComponent(String(value));
 
+/** `true` for a `FormData` body (multipart – its Content-Type must be left to fetch). */
 export function isFormData(body: unknown): body is FormData {
   return typeof FormData !== "undefined" && body instanceof FormData;
 }

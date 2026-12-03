@@ -12,15 +12,18 @@ import { CATALOG_SITES, isCatalogSite } from "@/lib/verticals";
 import { getSettings } from "@/lib/settings/server";
 import { Container } from "@/components/shared/container";
 import { siteNameFor } from "@/lib/site-name";
+import { prerenderParams } from "@/lib/api/prerender";
 
 type Params = Promise<{ site: string; slug: string }>;
 
 /** Products / articles added from the admin after the build still resolve. */
 export const dynamicParams = true;
 
-export async function generateStaticParams() {
-  const all = await Promise.all(CATALOG_SITES.map((site) => getNews({ site })));
-  return all.flat().map((n) => ({ site: n.site, slug: n.slug }));
+export function generateStaticParams() {
+  return prerenderParams("catalog news pages", async () => {
+    const all = await Promise.all(CATALOG_SITES.map((site) => getNews({ site })));
+    return all.flat().map((n) => ({ site: n.site, slug: n.slug }));
+  });
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {

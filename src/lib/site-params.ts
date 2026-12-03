@@ -10,4 +10,5 @@ export async function resolveSite(site: string) {
   return { site, vertical: VERTICALS[site] };
 }
 
+/** `generateStaticParams` for `app/(verticals)/[site]`: one entry per catalog site. */
 export const siteStaticParams = () => CATALOG_SITES.map((site) => ({ site }));

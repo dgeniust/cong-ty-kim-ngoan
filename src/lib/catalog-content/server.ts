@@ -24,9 +24,11 @@ export const getCatalogContent = cache(async (site: CatalogSite): Promise<Catalo
   return { ...c, sections: { ...def.sections, ...c.sections }, quote: c.quote ?? def.quote };
 });
 
+/** Write a catalog site's page copy to the local store (`data/`). */
 export async function saveCatalogContent(site: CatalogSite, c: CatalogContent) {
   await writeJson(file(site), c);
 }
+/** Delete a catalog site's saved page copy, so the defaults are used again. */
 export async function resetCatalogContent(site: CatalogSite) {
   await removeJson(file(site));
 }

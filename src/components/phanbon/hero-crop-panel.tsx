@@ -15,7 +15,8 @@ export type HeroCrop = { key: string; name: string; description: string; image: 
 function MiniLabel({ p }: { p: LabelProduct }) {
   const npk = npkOf(p);
   const cat = p.categoryName;
-  const main = !npk ? p.ingredients.find((i) => /%/.test(i.value)) : undefined;
+  // TODO(BE): restore together with the commented-out UI that uses it
+  // const main = !npk ? p.ingredients.find((i) => /%/.test(i.value)) : undefined;
   return (
     <Link href={`/phanbon/san-pham/${p.slug}`} className="group flex h-full w-[11.5rem] shrink-0 snap-start flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-brand-900/10 transition-shadow hover:shadow-lift sm:w-auto">
       <span className="block bg-brand-900 px-3.5 pb-3 pt-2.5 text-white">

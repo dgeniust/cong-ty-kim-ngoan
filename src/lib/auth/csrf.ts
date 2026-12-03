@@ -9,6 +9,11 @@
  */
 import { CSRF_HEADER, CSRF_HEADER_VALUE } from "@/lib/api/constants";
 
+/**
+ * Input: the incoming BFF request. Output: `true` when it may proceed.
+ * Rejects when the `x-kn-csrf` header is missing, when `Sec-Fetch-Site` is not `same-origin`,
+ * or when `Origin` names another host than this site.
+ */
 export function verifyCsrf(request: Request): boolean {
   if (request.headers.get(CSRF_HEADER) !== CSRF_HEADER_VALUE) return false;
 

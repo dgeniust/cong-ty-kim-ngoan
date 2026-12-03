@@ -155,6 +155,11 @@ export async function syncProductToBackend(site: VerticalId, input: ProductCore,
   return saved;
 }
 
+/**
+ * Delete a product in the backend by slug (`DELETE /api/v1/admin/products/{id}`).
+ * Input: site and slug. A slug that does not exist in that site is ignored (already deleted).
+ * Afterwards the public `products` cache tag is expired so listings update at once.
+ */
 export async function deleteProductFromBackend(site: VerticalId, slug: string): Promise<void> {
   const existing = await findBackendProduct(site, slug);
   if (existing) await serverApi.products.remove(existing.id);
@@ -197,6 +202,10 @@ export async function syncNewsToBackend(site: ArticleSite, article: StoredArticl
   return saved;
 }
 
+/**
+ * Delete a news article in the backend by slug (`DELETE /api/v1/admin/news/{id}`).
+ * A slug that does not exist is ignored; the public `news` cache tag is expired afterwards.
+ */
 export async function deleteNewsFromBackend(site: ArticleSite, slug: string): Promise<void> {
   const existing = await findBackendNews(site, slug);
   if (existing) await serverApi.news.remove(existing.id);

@@ -7,6 +7,7 @@ import { isBackendEnabled } from "@/lib/env";
 import { getErrorMessage, isApiError } from "@/lib/api/errors";
 import { serverApi } from "@/lib/api/server";
 import { clearSession, persistSession, requireAdmin } from "@/lib/auth/server";
+import { clearLoginFailures, clientKey, loginRetryAfter, recordLoginFailure } from "@/lib/auth/login-throttle";
 import { createSession } from "@/lib/auth/session";
 import { loginSchema, safeAdminRedirect } from "@/validations/auth.schema";
 import { siteContentSchema, type SiteContent } from "@/lib/content/schema";
@@ -34,25 +35,38 @@ type ActionResult = { ok: true } | { ok: false; error: string; code?: "FORBIDDEN
  * SameSite=Strict cookie → redirect to a sanitized `/admin…` path.
  * 401 `INVALID_CREDENTIALS` → generic message; 429 → wait message; never refreshes on a failed login,
  * never logs secrets.
+ * Failed attempts are throttled per client first (lib/auth/login-throttle.ts), because the backend sees
+ * only this server's IP and its own login limit is therefore shared by every visitor.
  */
 export async function loginAction(_prev: ActionResult | null, formData: FormData): Promise<ActionResult> {
   const parsed = loginSchema.safeParse({ username: formData.get("username"), password: formData.get("password") });
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Vui lòng nhập tên đăng nhập và mật khẩu" };
   if (!isBackendEnabled()) return { ok: false, error: "Kết nối backend đang tắt (API_ORIGIN=off). Đặt API_ORIGIN về địa chỉ backend rồi khởi động lại máy chủ." };
 
+  const requestHeaders = await headers();
+  const client = clientKey(requestHeaders);
+  const wait = loginRetryAfter(client);
+  if (wait > 0) return { ok: false, error: `Bạn đã nhập sai quá nhiều lần. Vui lòng thử lại sau ${Math.ceil(wait / 60)} phút` };
+
   let tokens;
   try {
-    const userAgent = (await headers()).get("user-agent") ?? undefined;
-    tokens = await serverApi.auth.login(parsed.data, { userAgent });
+    tokens = await serverApi.auth.login(parsed.data, { userAgent: requestHeaders.get("user-agent") ?? undefined });
   } catch (e) {
-    if (isApiError(e) && e.code === "INVALID_CREDENTIALS") return { ok: false, error: "Tên đăng nhập hoặc mật khẩu không đúng, hoặc tài khoản đã bị khoá" };
+    if (isApiError(e) && e.code === "INVALID_CREDENTIALS") {
+      recordLoginFailure(client);
+      return { ok: false, error: "Tên đăng nhập hoặc mật khẩu không đúng, hoặc tài khoản đã bị khoá" };
+    }
     if (isApiError(e) && e.status === 429) return { ok: false, error: "Bạn đã thử đăng nhập quá nhiều lần. Vui lòng chờ 1 phút rồi thử lại" };
     return { ok: false, error: getErrorMessage(e) };
   }
+  clearLoginFailures(client);
   try {
-    await persistSession(createSession(parsed.data.username, tokens.access_token, tokens.refresh_token));
+    if (!(await persistSession(createSession(parsed.data.username, tokens.access_token, tokens.refresh_token)))) {
+      return { ok: false, error: "Không lưu được phiên đăng nhập. Vui lòng thử lại." };
+    }
   } catch (e) {
-    console.error(e);
+    // Only the configuration problem is logged – never the tokens or the password.
+    console.error("[auth] Could not encrypt the admin session:", e instanceof Error ? e.message : e);
     return { ok: false, error: "Máy chủ chưa cấu hình AUTH_SECRET. Liên hệ bộ phận kỹ thuật." };
   }
   redirect(safeAdminRedirect(formData.get("next")));
@@ -64,6 +78,12 @@ export async function logoutAction() {
   redirect("/admin/login");
 }
 
+/**
+ * Save the fertilizer-site content blocks (logo, menu, page sections) edited in /admin.
+ * Input: the full `SiteContent` object from the editor. Output: `{ ok: true }`, or `{ ok: false, error }`
+ * (FORBIDDEN when the admin session is missing/expired, or the first validation message).
+ * Flow: require ADMIN → Zod-validate → write `data/content.json` → revalidate every page (layout scope).
+ */
 export async function saveContentAction(content: SiteContent): Promise<ActionResult> {
   try {
     await requireAdmin();
@@ -80,6 +100,10 @@ export async function saveContentAction(content: SiteContent): Promise<ActionRes
   return { ok: true };
 }
 
+/**
+ * Restore the fertilizer-site content to the built-in defaults.
+ * Output: `{ ok: true }` or FORBIDDEN. Flow: require ADMIN → delete `data/content.json` → revalidate all pages.
+ */
 export async function resetContentAction(): Promise<ActionResult> {
   try {
     await requireAdmin();
@@ -116,6 +140,11 @@ async function guard(): Promise<FormResult | null> {
   }
 }
 
+/**
+ * Save the shared company settings (name, phones, addresses, SEO…) used by all three sites.
+ * Input: `SiteSettings` from the settings form. Output: `{ ok: true }`, or `{ ok: false, error, fieldErrors }`
+ * with one message per invalid field. Flow: require ADMIN → Zod-validate → write → revalidate all pages.
+ */
 export async function saveSettingsAction(input: SiteSettings): Promise<FormResult> {
   const denied = await guard();
   if (denied) return denied;
@@ -126,6 +155,10 @@ export async function saveSettingsAction(input: SiteSettings): Promise<FormResul
   return { ok: true };
 }
 
+/**
+ * Restore the company settings to the defaults.
+ * Output: `{ ok: true, settings }` with the defaults so the form can refresh without a reload.
+ */
 export async function resetSettingsAction(): Promise<FormResult & { settings?: SiteSettings }> {
   const denied = await guard();
   if (denied) return denied;
@@ -197,6 +230,11 @@ export async function deleteProductAction(site: ProductSite, slug: string): Prom
 const CONTENT_SITES = ["lopxe", "satthep"] as const;
 type ContentSite = (typeof CONTENT_SITES)[number];
 
+/**
+ * Save the page copy of a catalog site (/lopxe or /satthep).
+ * Input: the site and its `CatalogContent`. Output: `{ ok: true }` or an error with `fieldErrors`.
+ * Flow: require ADMIN → check the site is a catalog site → Zod-validate → write → revalidate all pages.
+ */
 export async function saveCatalogContentAction(site: ContentSite, input: CatalogContent): Promise<FormResult> {
   const denied = await guard();
   if (denied) return denied;
@@ -208,6 +246,10 @@ export async function saveCatalogContentAction(site: ContentSite, input: Catalog
   return { ok: true };
 }
 
+/**
+ * Restore a catalog site's page copy to the defaults.
+ * Output: `{ ok: true, content }` with the defaults so the editor can refresh in place.
+ */
 export async function resetCatalogContentAction(site: ContentSite): Promise<FormResult & { content?: CatalogContent }> {
   const denied = await guard();
   if (denied) return denied;
@@ -263,6 +305,13 @@ export async function upsertArticleAction(site: ArticleSite, input: unknown, ori
   return { ok: true, slug: next.slug };
 }
 
+/**
+ * Delete one article.
+ * Input: site, section and slug. Output: `{ ok: true }` or `{ ok: false, error }`.
+ * Flow: require ADMIN → validate the site → news (`tin-tuc`) is deleted in the backend
+ * (`DELETE /api/v1/admin/news/{id}`, looked up by slug); the other sections are removed from the local
+ * store → revalidate all pages.
+ */
 export async function deleteArticleAction(site: ArticleSite, section: string, slug: string): Promise<FormResult> {
   const denied = await guard();
   if (denied) return denied;

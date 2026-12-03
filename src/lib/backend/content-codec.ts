@@ -14,6 +14,12 @@
  */
 import type { ArticleBlock } from "@/types/phanbon";
 
+/**
+ * Editor blocks → the plain-text `content` stored by the backend.
+ * Format (Markdown-like): blocks separated by a blank line; `## ` = heading, lines starting with `- ` = list,
+ * `> ` = quote; other block types are written as described in the switch below.
+ * Input: the editor's blocks. Output: the content string. {@link decodeContent} is the inverse.
+ */
 export function encodeBlocks(blocks: ArticleBlock[]): string {
   return blocks
     .map((b) => {
@@ -36,6 +42,10 @@ export function encodeBlocks(blocks: ArticleBlock[]): string {
 
 const IMG = /^!\[([^\]]*)\]\((\S+)\)$/;
 
+/**
+ * Backend `content` string → editor/render blocks (inverse of {@link encodeBlocks}).
+ * Also accepts text written by other clients: Windows line breaks are normalised and empty blocks dropped.
+ */
 export function decodeContent(content: string): ArticleBlock[] {
   return content
     .replace(/\r\n?/g, "\n")

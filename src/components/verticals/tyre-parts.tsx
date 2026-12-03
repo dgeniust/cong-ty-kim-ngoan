@@ -20,7 +20,8 @@ export function TyreLabel({ product: p, href }: { product: CatalogProduct; href:
   const load = split(spec(p, "Chỉ số tải"));
   const speed = split(spec(p, "Chỉ số tốc độ"));
   const structure = spec(p, "Kết cấu");
-  const size = p.keySpec.replace(/\s*A\/T$/, "");
+  // TODO(BE): restore together with the commented-out UI that uses it
+  // const size = p.keySpec.replace(/\s*A\/T$/, "");
   return (
     <article className="group relative flex h-full flex-col rounded-2xl border-t-4 border-v-spark bg-v-raise p-5 ring-1 ring-v-line transition-shadow duration-300 hover:shadow-[0_12px_32px_-14px_rgb(0_0_0/0.28)]">
       <p className="flex items-center justify-between gap-3 text-caption">

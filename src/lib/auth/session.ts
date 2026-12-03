@@ -90,6 +90,7 @@ export function isAccessTokenFresh(session: AdminSession, skew = ACCESS_TOKEN_RE
   return session.accessExp - skew > nowSeconds();
 }
 
+/** `true` while the refresh token – and therefore the whole session – has not expired. */
 export function isSessionAlive(session: AdminSession): boolean {
   return session.refreshExp > nowSeconds();
 }

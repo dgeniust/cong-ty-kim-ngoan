@@ -9,7 +9,7 @@ import { failure } from "./notify-helpers";
 import { ProductArt } from "@/components/shared/product-art";
 import { SmartImage } from "@/components/shared/smart-image";
 import type { ArtKind } from "@/types/catalog";
-import { ART_KINDS, catalogProductSchema, fertilizerProductSchema } from "@/lib/products/schema";
+import { catalogProductSchema, fertilizerProductSchema } from "@/lib/products/schema";
 import { cn } from "@/lib/utils";
 import { useSlugCheck } from "@/hooks/use-slug-check";
 import { BTN_DANGER, BTN_PRIMARY, BTN_TEXT, ImagesField, LinesField, PageHeader, SlugHint, TextField } from "./notion-ui";
@@ -51,9 +51,11 @@ const META: Record<AdminSite, { title: string; noun: string; path: string; descr
   satthep: { title: "Sắt thép", noun: "sản phẩm thép", path: "/satthep/san-pham", description: "Thép xây dựng, thép hình, ống, tôn hiển thị ở chuyên trang /satthep.", dot: "bg-sector-satthep" },
 };
 
+/* TODO(BE): restore together with the commented-out art picker that uses it
 const ART_LABEL: Record<ArtKind, string> = {
   tyre: "Lốp du lịch", "tyre-at": "Lốp địa hình", "tyre-truck": "Lốp tải", rebar: "Thép cây", ibeam: "Thép hình", pipe: "Ống thép", box: "Thép hộp", roofing: "Tôn lợp", coil: "Cuộn", plate: "Tấm",
 };
+*/
 
 // Flat Notion-style label colours, assigned stably per category.
 const TAG_TONES = ["bg-hub-sky-soft text-[#0b5394]", "bg-hub-mint-soft text-[#1a6b46]", "bg-hub-marigold-soft text-[#7a5200]", "bg-hub-coral-soft text-[#9b2c1f]", "bg-[#efe6fb] text-[#5b2a86]", "bg-hub-canvas text-hub-ink/70"];
@@ -326,7 +328,7 @@ function PropRow({ label, children, error, tour }: { label: string; children: Re
 }
 const PROP_INPUT = "w-full rounded-md px-2 py-1.5 text-sm text-hub-ink outline-none transition-colors placeholder:text-hub-ink/30 hover:bg-hub-ink/[0.04] focus:bg-hub-paper focus:shadow-[0_0_0_1px_var(--color-hub-blue),0_0_0_4px_var(--color-hub-blue-tint)] aria-[invalid=true]:shadow-[0_0_0_1px_#d1242f]";
 
-function ProductPeek({ site, original, initial, categories, brands, onClose, onDelete, onSaved }: { site: AdminSite; original: string | null; initial: AdminProduct; categories: { slug: string; name: string }[]; brands: string[]; onClose: () => void; onDelete: (p: AdminProduct) => void; onSaved: () => void }) {
+function ProductPeek({ site, original, initial, categories, brands: _brands /* TODO(BE): brand datalist */, onClose, onDelete, onSaved }: { site: AdminSite; original: string | null; initial: AdminProduct; categories: { slug: string; name: string }[]; brands: string[]; onClose: () => void; onDelete: (p: AdminProduct) => void; onSaved: () => void }) {
   const [p, setP] = useState(initial);
   const [slugTouched, setSlugTouched] = useState(original !== null);
   const [showErrors, setShowErrors] = useState(false);
@@ -400,7 +402,8 @@ function ProductPeek({ site, original, initial, categories, brands, onClose, onD
   });
 
   const err = (k: string) => errors[k];
-  const isCatalog = site !== "phanbon";
+  // TODO(BE): restore together with the commented-out UI that uses it
+  // const isCatalog = site !== "phanbon";
 
   return (
     <div className="fixed inset-0 z-50">

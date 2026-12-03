@@ -17,7 +17,7 @@ export function InlineMark({ className }: { className?: string }) {
  * Text without the name is returned unchanged, so it is safe to wrap any label or heading.
  * Not for running paragraphs (a logo mid-sentence hurts readability) or for metadata/alt text.
  */
-export function BrandText({ text, markClassName }: { text: string; markClassName?: string }) {
+export function BrandText({ text }: { text: string }) {
   if (!NAME.test(text)) return <>{text}</>;
   const parts = text.split(NAME);
   return (
@@ -25,7 +25,6 @@ export function BrandText({ text, markClassName }: { text: string; markClassName
       {parts.map((part, i) =>
         i % 2 === 1 ? (
           <span key={i} className="whitespace-nowrap">
-            {/* <InlineMark className={markClassName} /> */}
             {part}
           </span>
         ) : (

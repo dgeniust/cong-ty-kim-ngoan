@@ -100,6 +100,7 @@ export const SECTOR_DOT: Record<VerticalId, string> = {
   satthep: "bg-sector-satthep",
 };
 
+/** `tel:` link for a phone number as typed (spaces, dots and dashes removed). */
 export const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;
 
 /** Shop address of a sector, or the company address. */

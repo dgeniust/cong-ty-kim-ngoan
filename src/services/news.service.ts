@@ -10,6 +10,7 @@ import { buildNewsBody } from "./upload.service";
 
 const cacheHints = { revalidate: REVALIDATE.news, tags: [CACHE_TAGS.news] };
 
+/** News endpoints bound to a transport (server or browser). */
 export function createNewsService(t: ApiTransport) {
   return {
     /**

@@ -34,13 +34,20 @@ export async function getSessionInfo(): Promise<AdminSessionInfo | null> {
 }
 
 /**
- * Persist the session cookie. Only allowed in Server Actions / Route Handlers; during a Server
- * Component render Next.js forbids cookie writes, so we swallow that error (the proxy keeps the
- * cookie fresh for page renders).
+ * Persist the session cookie.
+ *
+ * Input: the session to store. Output: `true` when the cookie was written, `false` when the current
+ * context cannot write cookies (a Server Component render – Next.js forbids it there; `proxy.ts`
+ * keeps the cookie fresh for page renders instead).
+ *
+ * Throws when the session cannot be ENCRYPTED (e.g. `AUTH_SECRET` missing/too short in production).
+ * That error is deliberately not swallowed: silently skipping the cookie would make a correct login
+ * bounce straight back to the login page with no explanation.
  */
 export async function persistSession(session: AdminSession): Promise<boolean> {
+  const sealed = await sealSession(session);
   try {
-    (await cookies()).set(SESSION_COOKIE, await sealSession(session), sessionCookieOptions(session));
+    (await cookies()).set(SESSION_COOKIE, sealed, sessionCookieOptions(session));
     return true;
   } catch {
     return false;

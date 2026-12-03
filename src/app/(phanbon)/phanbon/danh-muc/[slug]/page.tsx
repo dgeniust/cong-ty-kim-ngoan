@@ -6,6 +6,7 @@ import { ProductListing } from "@/components/phanbon/catalog/product-listing";
 import type { Crumb } from "@/components/phanbon/catalog/breadcrumbs";
 import { getFertilizerCategories, getFertilizerCategory as getCategory } from "@/lib/categories/server";
 import { siteNameFor } from "@/lib/site-name";
+import { prerenderParams } from "@/lib/api/prerender";
 
 type Params = Promise<{ slug: string }>;
 
@@ -15,8 +16,10 @@ type Params = Promise<{ slug: string }>;
  * branch: the page renders dynamically (reads ?page, ?sap-xep), so a skeleton would stream before an invalid
  * slug is known → status 200 instead of 404.
  */
-export async function generateStaticParams() {
-  return (await getFertilizerCategories()).map((c) => ({ slug: c.slug }));
+export function generateStaticParams() {
+  return prerenderParams("fertilizer category pages", async () => {
+    return (await getFertilizerCategories()).map((c) => ({ slug: c.slug }));
+  });
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {

@@ -8,9 +8,9 @@ import { useNotify } from "@/hooks/use-notify";
 import { failure } from "./notify-helpers";
 import { ProductArt } from "@/components/shared/product-art";
 import { SmartImage } from "@/components/shared/smart-image";
-import { ART_KINDS } from "@/lib/products/schema";
+// TODO(BE): import { ART_KINDS } from "@/lib/products/schema";
 import { articleSchema, SECTIONS_BY_SITE, type ArticleSite, type StoredArticle } from "@/lib/articles/schema";
-import type { ArtKind } from "@/types/catalog";
+// TODO(BE): import type { ArtKind } from "@/types/catalog";
 import type { ArticleBlock } from "@/types/phanbon";
 import type { Vertical } from "@/lib/verticals";
 import type { PreviewMessage } from "./article-preview-frame";
@@ -34,8 +34,10 @@ const META: Record<ArticleSite, { title: string; base: string; description: stri
   satthep: { title: "Bài viết sắt thép", base: "/satthep", description: "Kiến thức và tin tức về thép, tôn ở chuyên trang /satthep, cũng hiện ở mục tin của trang chủ.", dot: "bg-sector-satthep" },
 };
 
-const ART_LABEL: Partial<Record<ArtKind, string>> = { tyre: "Lốp du lịch", "tyre-at": "Lốp địa hình", "tyre-truck": "Lốp tải", rebar: "Thép cây", ibeam: "Thép hình", pipe: "Ống thép", box: "Thép hộp", roofing: "Tôn lợp", coil: "Cuộn", plate: "Tấm" };
-const ARTS_BY_SITE: Record<ArticleSite, ArtKind[]> = { phanbon: [], lopxe: ["tyre", "tyre-at", "tyre-truck"], satthep: ART_KINDS.filter((k) => !k.startsWith("tyre")) };
+// TODO(BE): restore together with the commented-out UI that uses it
+// const ART_LABEL: Partial<Record<ArtKind, string>> = { tyre: "Lốp du lịch", "tyre-at": "Lốp địa hình", "tyre-truck": "Lốp tải", rebar: "Thép cây", ibeam: "Thép hình", pipe: "Ống thép", box: "Thép hộp", roofing: "Tôn lợp", coil: "Cuộn", plate: "Tấm" };
+// TODO(BE): restore together with the commented-out UI that uses it
+// const ARTS_BY_SITE: Record<ArticleSite, ArtKind[]> = { phanbon: [], lopxe: ["tyre", "tyre-at", "tyre-truck"], satthep: ART_KINDS.filter((k) => !k.startsWith("tyre")) };
 
 const EXCERPT_MAX = 200;
 const key = () => Math.random().toString(36).slice(2, 10);
@@ -334,7 +336,8 @@ function ArticlePeek({ site, original, initial, preview, onClose, onDelete, onSa
   const n = useNotify({ record: true });
   const meta = META[site];
   const sections = SECTIONS_BY_SITE[site];
-  const arts = ARTS_BY_SITE[site];
+  // TODO(BE): restore together with the commented-out UI that uses it
+  // const arts = ARTS_BY_SITE[site];
   const dirty = JSON.stringify(payload(site, d)) !== JSON.stringify(payload(site, initial));
   // advisory slug check, only for backend news ("tin-tuc"); the local sections keep their own per-section slugs
   const slugStatus = useSlugCheck("news", d.section === "tin-tuc" ? d.slug : "", original?.section === "tin-tuc" ? original.slug : undefined);

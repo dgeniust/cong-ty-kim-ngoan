@@ -40,7 +40,7 @@ export function VPageHead({ vertical, crumbs, title, lead, image, children }: { 
               ))}
             </ol>
           </nav>
-          <h1 className="text-display v-display animate-rise mt-5 max-w-5xl text-v-fg">{title}</h1>
+          <h1 className="text-display v-display animate-rise mt-5 max-w-5xl text-balance text-v-fg max-sm:text-h1">{title}</h1>
           {lead && <p className="animate-rise mt-5 max-w-2xl text-title leading-relaxed text-v-mute" style={{ animationDelay: "120ms" }}>{lead}</p>}
           {children}
           {image && <HeadPhoto image={image} variant="strip" />}

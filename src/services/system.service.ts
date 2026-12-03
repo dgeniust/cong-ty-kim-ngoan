@@ -6,6 +6,7 @@
 import type { ApiTransport } from "@/lib/api/http";
 import type { HealthResponse } from "@/types/api";
 
+/** System endpoints (`/health`) bound to a transport. */
 export function createSystemService(t: ApiTransport) {
   return {
     /**

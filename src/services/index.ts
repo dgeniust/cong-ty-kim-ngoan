@@ -10,6 +10,11 @@ import { createNewsService } from "./news.service";
 import { createProductService } from "./product.service";
 import { createSystemService } from "./system.service";
 
+/**
+ * The typed API client: every service bound to ONE transport.
+ * Server code uses `serverApi` (lib/api/server.ts), client components `browserApi` (lib/api/browser.ts);
+ * the services themselves never know which side they run on.
+ */
 export function createApi(transport: ApiTransport) {
   return {
     auth: createAuthService(transport),

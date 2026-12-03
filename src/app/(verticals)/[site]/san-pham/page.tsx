@@ -107,13 +107,18 @@ export default async function ProductListing({ params, searchParams }: Props) {
               <li key={c.slug}><FilterLink href={url({ nhom: c.slug, hang: brand })} active={category?.slug === c.slug}>{c.name}</FilterLink></li>
             ))}
           </ul>
-          <p className="mb-2 mt-6 px-3.5 text-caption font-medium text-v-mute lg:mt-9">Thương hiệu</p>
-          <ul className="flex gap-1 overflow-x-auto pb-2 [scrollbar-width:none] lg:block lg:space-y-0.5 lg:pb-0 [&::-webkit-scrollbar]:hidden [&_a]:whitespace-nowrap lg:[&_a]:whitespace-normal">
-            <li><FilterLink href={url({ nhom: category?.slug })} active={!brand}>Tất cả</FilterLink></li>
-            {brands.map((b) => (
-              <li key={b}><FilterLink href={url({ nhom: category?.slug, hang: b })} active={brand === b}>{b}</FilterLink></li>
-            ))}
-          </ul>
+          {/* Brand filter only when there is something to choose (the backend has no brand field yet – TODO(BE)) */}
+          {brands.length > 0 && (
+            <>
+              <p className="mb-2 mt-6 px-3.5 text-caption font-medium text-v-mute lg:mt-9">Thương hiệu</p>
+              <ul className="flex gap-1 overflow-x-auto pb-2 [scrollbar-width:none] lg:block lg:space-y-0.5 lg:pb-0 [&::-webkit-scrollbar]:hidden [&_a]:whitespace-nowrap lg:[&_a]:whitespace-normal">
+                <li><FilterLink href={url({ nhom: category?.slug })} active={!brand}>Tất cả</FilterLink></li>
+                {brands.map((b) => (
+                  <li key={b}><FilterLink href={url({ nhom: category?.slug, hang: b })} active={brand === b}>{b}</FilterLink></li>
+                ))}
+              </ul>
+            </>
+          )}
         </aside>
 
         <div className="min-w-0">

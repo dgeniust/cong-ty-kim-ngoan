@@ -10,6 +10,7 @@ import type { Category, CategoryListQuery, CategoryTree, CategoryWriteRequest, S
 
 const cacheHints = { revalidate: REVALIDATE.categories, tags: [CACHE_TAGS.categories] };
 
+/** Category endpoints bound to a transport (server or browser). */
 export function createCategoryService(t: ApiTransport) {
   const request = (query: CategoryListQuery, signal?: AbortSignal) =>
     t.request<unknown>({

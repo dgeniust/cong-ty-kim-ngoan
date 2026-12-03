@@ -21,6 +21,15 @@ const MAX: Record<SlugKind, number> = { categories: SLUG_MAX_LENGTH.category, pr
 
 export type SlugStatus = "idle" | "checking" | "available" | "taken" | "error";
 
+/**
+ * Live "is this slug free?" hint for the admin forms (advisory only – the save can still return 409).
+ * Input: the resource kind, the slug being typed, and the record's original slug when editing.
+ * Output: a status for the field: idle (nothing to check, incl. malformed or unchanged slugs) / checking /
+ * available / taken / error.
+ * Flow: debounce 400 ms → skip when the slug is malformed, too long, or unchanged from the original
+ * (the backend reports the record's own slug as taken, §1.5) → `GET /api/v1/admin/<kind>/check-slug`
+ * through the BFF, cancelled when the user keeps typing.
+ */
 export function useSlugCheck(kind: SlugKind, slug: string, originalSlug?: string): SlugStatus {
   const debounced = useDebouncedValue(slug, 400);
   const valid = debounced.length > 0 && debounced.length <= MAX[kind] && SLUG_PATTERN.test(debounced);

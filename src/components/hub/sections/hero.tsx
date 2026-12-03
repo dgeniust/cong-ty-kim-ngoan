@@ -25,6 +25,22 @@ export function BizHero({ slides, stats, primaryCta }: { slides: HeroSlide[]; st
   const [reduced, setReduced] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [lap, setLap] = useState(0); // bumped on every slide change → restarts the progress bar
+  /**
+   * Slides 2…n are mounted only once the page has finished loading and the browser is idle.
+   * They sit on top of slide 1 (hidden by opacity), so even `loading="lazy"` would fetch them at once
+   * and they would compete with slide 1 — the LCP image — for bandwidth.
+   * The first automatic change happens several seconds later, so they are ready in time; a click on
+   * "next" before that mounts that slide as soon as it becomes the active one.
+   */
+  const [restReady, setRestReady] = useState(false);
+  useEffect(() => {
+    const ready = () => setRestReady(true);
+    // requestIdleCallback is missing in older Safari → fall back to a short timeout.
+    const whenIdle = () => (typeof window.requestIdleCallback === "function" ? window.requestIdleCallback(ready, { timeout: 3000 }) : setTimeout(ready, 1500));
+    if (document.readyState === "complete") whenIdle();
+    else window.addEventListener("load", whenIdle, { once: true });
+    return () => window.removeEventListener("load", whenIdle);
+  }, []);
   const lapRef = useRef(0);
   const remaining = useRef(AUTOPLAY);
 
@@ -91,6 +107,7 @@ export function BizHero({ slides, stats, primaryCta }: { slides: HeroSlide[]; st
           const on = i === index;
           return (
             <div key={s.id} aria-hidden={!on} className={cn("absolute inset-0 transition-opacity duration-[1200ms] ease-soft", on ? "opacity-100" : "opacity-0")}>
+              {(i === 0 || on || restReady) && (
               <Image
                 src={s.image}
                 alt={s.alt}
@@ -101,6 +118,7 @@ export function BizHero({ slides, stats, primaryCta }: { slides: HeroSlide[]; st
                 className={cn("object-cover transition-transform ease-out motion-reduce:transition-none", on && autoplay ? "scale-100 duration-[7000ms]" : "scale-[1.04] duration-[1200ms]")}
                 style={{ objectPosition: s.focus }}
               />
+              )}
             </div>
           );
         })}

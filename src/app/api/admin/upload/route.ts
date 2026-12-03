@@ -5,6 +5,15 @@ import { randomUUID } from "crypto";
 import { requireAdmin } from "@/lib/auth/server";
 import { ALLOWED_TYPES, MAX_UPLOAD_BYTES, UPLOAD_DIR } from "@/lib/uploads";
 
+/**
+ * `POST /api/admin/upload` – image upload for the admin editors (stored on this server's disk).
+ * Input: multipart form with one `file` (JPEG, PNG, WebP, GIF or SVG, max 5 MB).
+ * Output: `200 { url: "/uploads/<name>" }`; `403` without an ADMIN session; `400` for a missing file,
+ * a type outside the allowlist or an oversized file.
+ * Flow: require ADMIN → check MIME type and size → write under DATA_DIR/uploads with a random name
+ * (never the client's file name) → the file is then served by `app/uploads/[file]` with
+ * `Content-Security-Policy: default-src 'none'`, so an SVG cannot run scripts.
+ */
 export async function POST(req: Request) {
   try {
     await requireAdmin();

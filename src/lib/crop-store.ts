@@ -26,6 +26,11 @@ function read() {
   }
 }
 
+/**
+ * Remember the visitor's selected crop (localStorage) and notify every component using `useCrop` in
+ * this tab (a custom event – the `storage` event only fires in OTHER tabs). When storage is blocked
+ * (some private modes) the choice simply is not remembered.
+ */
 export function setCrop(key: string) {
   try {
     window.localStorage.setItem(KEY, key);

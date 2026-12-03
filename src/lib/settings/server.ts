@@ -43,5 +43,7 @@ export const getSettings = cache(async () => {
 
 export type Settings = Awaited<ReturnType<typeof getSettings>>;
 
+/** Write the company settings to the local store. */
 export const saveSettings = (s: SiteSettings) => writeJson(FILE, s);
+/** Delete the saved settings so the defaults are used again. */
 export const resetSettings = () => removeJson(FILE);

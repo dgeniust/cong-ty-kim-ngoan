@@ -1,5 +1,4 @@
 import type { SiteContent } from "./schema";
-import { CROP_PHOTOS } from "@/constants/phanbon-media";
 
 export const defaultContent: SiteContent = {
   site: {

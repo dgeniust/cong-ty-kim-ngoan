@@ -36,6 +36,7 @@ export class ApiError extends Error {
   }
 }
 
+/** Type guard: `true` when `value` is an {@link ApiError}. */
 export function isApiError(value: unknown): value is ApiError {
   return value instanceof ApiError;
 }
@@ -68,6 +69,7 @@ const STATUS_TO_CODE: Record<number, KnownErrorCode> = {
   500: "INTERNAL_ERROR",
 };
 
+/** Vietnamese message for an error code, used when the backend sent no usable `message`. */
 export function fallbackMessage(code: ApiErrorCode): string {
   return FALLBACK_MESSAGES[code as KnownErrorCode] ?? FALLBACK_MESSAGES.UNKNOWN_ERROR!;
 }

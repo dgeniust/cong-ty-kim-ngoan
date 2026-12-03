@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { telHref } from "@/lib/verticals";
 import { Container } from "@/components/shared/container";
 import { SmartImage } from "@/components/shared/smart-image";
-import { BrandText } from "@/components/shared/brand-text";
 import { formatDate } from "@/lib/format";
 import type { ArticleBlock, ArticleSection } from "@/types/phanbon";
 import { Breadcrumbs } from "./breadcrumbs";
@@ -87,7 +86,7 @@ export function PbArticleView({ article, sectionTitle, aside, markBlocks }: { ar
             <Link href={`/phanbon/${section}`} className="text-small font-medium text-brand-600 hover:text-brand-800">
               {sectionTitle}
             </Link>
-            <h1 className="text-h1 mt-3 font-bold text-brand-900">{article.title}</h1>
+            <h1 className="text-h1 mt-3 text-balance font-bold text-brand-900 max-sm:text-h2">{article.title}</h1>
             {/* TODO(BE): <p className="mt-5 text-lead text-ink-muted">{article.excerpt}</p> */}
             <p className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-1 text-small text-ink-subtle">
               {/* TODO(BE): <span className="font-medium text-ink-muted"><BrandText text={article.author} /></span> */}

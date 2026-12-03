@@ -32,13 +32,15 @@ export function npkOf(p: Pick<Product, "ingredients" | "name">) {
  * non-NPK products (organic, microbial, pesticides) show their 3 main ingredients instead.
  */
 export function NpkLabel({ product: p, className }: { product: LabelProduct; className?: string }) {
-  const npk = npkOf(p);
   const category = p.categoryName;
   const isDrug = p.categorySlug.startsWith("thuoc") || p.categorySlug === "kich-thich-sinh-truong";
+  /* TODO(BE): restore together with the commented-out formula band / N-P-K bars below
+  const npk = npkOf(p);
   const max = npk ? Math.max(30, ...npk.values) : 1;
   // not NPK: use the main ingredient with a % as the "formula" (e.g. "60% K₂O", "≥ 55% hữu cơ")
   const main = !npk ? p.ingredients.find((i) => /%/.test(i.value)) : undefined;
   const mainTag = main ? (main.name.match(/\(([^)]+)\)/)?.[1]?.replace(/hh$/, "") ?? main.name.split(" ").slice(-2).join(" ").toLowerCase()) : "";
+  */
   return (
     <article className={cn("group relative flex h-full flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-brand-900/10 transition-shadow duration-300 hover:shadow-lift", className)}>
       <div className={cn("relative px-5 pb-4 pt-4", isDrug ? "bg-brand-100 text-brand-900" : "bg-brand-900 text-white")}>

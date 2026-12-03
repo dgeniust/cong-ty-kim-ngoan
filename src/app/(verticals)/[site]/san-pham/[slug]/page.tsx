@@ -3,7 +3,7 @@ import { fitTitle, metaDescription, socialMeta } from "@/lib/seo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Check, MessageCircle, Phone } from "lucide-react";
+import { MessageCircle, Phone } from "lucide-react";
 import { ProductVisual } from "@/components/verticals/product-visual";
 import { VButton } from "@/components/verticals/v-button";
 import { VPageHead } from "@/components/verticals/v-page-head";
@@ -18,15 +18,18 @@ import { CATALOG_SITES, isCatalogSite, sectorPhones, telHref } from "@/lib/verti
 import { getSettings } from "@/lib/settings/server";
 import { Container } from "@/components/shared/container";
 import { siteNameFor } from "@/lib/site-name";
+import { prerenderParams } from "@/lib/api/prerender";
 
 type Params = Promise<{ site: string; slug: string }>;
 
 /** Products / articles added from the admin after the build still resolve. */
 export const dynamicParams = true;
 
-export async function generateStaticParams() {
-  const all = await Promise.all(CATALOG_SITES.map(async (site) => (await getProducts(site)).map((p) => ({ site, slug: p.slug }))));
-  return all.flat();
+export function generateStaticParams() {
+  return prerenderParams("catalog product pages", async () => {
+    const all = await Promise.all(CATALOG_SITES.map(async (site) => (await getProducts(site)).map((p) => ({ site, slug: p.slug }))));
+    return all.flat();
+  });
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {

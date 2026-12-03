@@ -15,6 +15,7 @@ export const LOPXE_MEDIA = {
   heroVideo: {
     // landscape close-ups of big wheels turning (the old #40065 was a portrait clip, so a wide hero zoomed past the wheel)
     sources: [...mixkit(47840), ...mixkit(47836)],
+    firstFrame: "/videos/first-frames/47840.jpg",
     poster: "/photos/lopxe-hero.jpg",
     label: "Cận cảnh bánh xe gai lớn lăn qua đường bùn",
     credit: "Mixkit #47840 – Large wheels of an off road vehicle driving through thick mud (fallback #47836)",

@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { OPTIMIZED_IMAGE_HOSTS } from "./src/lib/image-hosts";
 
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -6,6 +7,15 @@ const securityHeaders = [
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), browsing-topics=()" },
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+  {
+    // Baseline CSP that cannot break rendering: no plugins, no <base> hijacking, forms only post to
+    // this site, and only this site may frame the pages (clickjacking). A strict script-src needs
+    // per-request nonces for Next.js inline scripts and is left as a follow-up.
+    key: "Content-Security-Policy",
+    // upgrade-insecure-requests only in production: on http://localhost it would break every asset.
+    value: `object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'${process.env.NODE_ENV === "production" ? "; upgrade-insecure-requests" : ""}`,
+  },
 ];
 
 const nextConfig: NextConfig = {
@@ -17,13 +27,8 @@ const nextConfig: NextConfig = {
     formats: ["image/avif", "image/webp"],
     qualities: [75, 90],
     minimumCacheTTL: 60 * 60 * 24 * 30,
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'image-bucket-7w3c3fgfsstk.t3.storageapi.dev',
-        pathname: '/**',
-      },
-    ],
+    // Backend bucket (presigned product/news images). Same list as SmartImage – lib/image-hosts.ts.
+    remotePatterns: OPTIMIZED_IMAGE_HOSTS.map((hostname) => ({ protocol: "https" as const, hostname, pathname: "/**" })),
   },
 
   //block trang lốp xe và sắt thép khi deploy lên Vercel (chỉ cho phép truy cập trang phân bón)

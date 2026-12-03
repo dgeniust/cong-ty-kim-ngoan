@@ -6,6 +6,7 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || (process.env.NODE_E
 /** Display host, e.g. kimngoan.com */
 export const SITE_HOST = new URL(SITE_URL).host.replace(/^www\./, "");
 
+/** Absolute URL on this site (`/x` → `https://domain/x`); absolute input is returned unchanged. */
 export const absoluteUrl = (path = "/") =>
   /^https?:\/\//.test(path) ? path : `${SITE_URL}${path.startsWith("/") ? "" : "/"}${path}`;
 

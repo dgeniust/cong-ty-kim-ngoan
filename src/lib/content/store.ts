@@ -29,6 +29,10 @@ export async function getRawContent(): Promise<SiteContent> {
   return defaultContent;
 }
 
+/**
+ * Write the fertilizer-site content atomically: write a temporary file, then rename it over the real
+ * one, so a crash mid-write can never leave a half-written JSON file.
+ */
 export async function saveContent(content: SiteContent): Promise<void> {
   await fs.mkdir(DATA_DIR, { recursive: true });
   const tmp = `${CONTENT_FILE}.tmp`;
@@ -36,6 +40,7 @@ export async function saveContent(content: SiteContent): Promise<void> {
   await fs.rename(tmp, CONTENT_FILE);
 }
 
+/** Delete the saved content so the defaults are used again. */
 export async function resetContent(): Promise<void> {
   await fs.rm(CONTENT_FILE, { force: true });
 }

@@ -1,7 +1,10 @@
 /**
- * Shared helpers for stock media on the sector home pages (see lopxe-media.ts, satthep-media.ts).
- * Unsplash (Unsplash License) and Mixkit (Mixkit Stock Video Free License) both allow commercial use
- * without attribution. Before go-live, prefer downloading the files into /public and pointing `src` at them.
+ * Shared helpers for stock media on the sector home pages (see phanbon-, lopxe-, satthep-media.ts).
+ *
+ * LICENSING – check before go-live: Unsplash photos allow commercial use without attribution, but the
+ * Mixkit clips used here are offered free only as 720p "for personal use" (Mixkit Restricted License,
+ * checked 2026-12-03); commercial use and 1080p/4K require an Envato licence. Replace them with licensed
+ * or commercially free footage (e.g. Pexels) and serve the files from /public.
  */
 export type MediaImage = { src: string; alt: string; credit?: string };
 export type MediaVideo = {
@@ -9,6 +12,14 @@ export type MediaVideo = {
   sources: readonly string[];
   /** Still shown only when the video cannot play (reduced motion, every file failed) – not before playback. */
   poster: string;
+  /**
+   * The clip's OWN first frame (`public/videos/first-frames/<id>.jpg`). Optional.
+   * When set, it is painted under the video until the first frames play, then the video fades in over
+   * the identical picture – no visible change, but the page gets a fast, optimized LCP image instead of
+   * an empty area while the video downloads. It must be the real first frame of the first source:
+   * any other picture would look like a duplicated opening.
+   */
+  firstFrame?: string;
   /** Short description for screen readers. */
   label: string;
   credit?: string;

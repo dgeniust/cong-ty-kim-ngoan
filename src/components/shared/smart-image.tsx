@@ -1,12 +1,31 @@
 import Image, { type ImageProps } from "next/image";
+import { isOptimizedRemote } from "@/lib/image-hosts";
+import { BrandMark } from "./brand-mark";
 
 /**
- * next/image wrapper: uploaded files (/uploads/*) and external URLs are served
- * unoptimized so they work without remotePatterns config (design.md §9).
+ * `next/image` wrapper used for every content image (products, news, uploads).
+ *
+ * Input: the usual `next/image` props, but `src` may be empty (`null`/`undefined`/`""`) because the
+ * backend returns `images: []` / `thumbnail: null` for items without a picture.
+ *
+ * Output, by kind of `src`:
+ *  - empty → a neutral placeholder with the company mark, so a missing photo looks intentional
+ *    instead of like a broken box;
+ *  - backend bucket URL (see `lib/image-hosts.ts`) → OPTIMIZED: the server resizes and re-encodes it
+ *    to AVIF/WebP at the displayed size. Originals can be up to 5 MB, so this matters a lot. The
+ *    presigned URL stays valid long enough because pages that embed it revalidate every 60 s;
+ *  - files in `public/` (`/…`) → optimized as usual;
+ *  - `/uploads/*` (written at runtime, unknown to the optimizer) and any other external URL →
+ *    served as-is (`unoptimized`), since the optimizer only fetches from configured hosts.
  */
 export function SmartImage({ src, alt, ...props }: Omit<ImageProps, "src"> & { src: string | null | undefined }) {
-  // Backend items may have no image (thumbnail: null / images: []) → placeholder instead of a crash.
-  if (!src) return <div className="size-full bg-brand-100" aria-hidden />;
-  const unoptimized = src.startsWith("/uploads/") || /^https?:\/\//.test(src);
+  if (!src) {
+    return (
+      <div className="grid size-full place-items-center bg-brand-100" aria-hidden>
+        <BrandMark variant="plain" className="h-auto w-1/4 max-w-24 opacity-25 grayscale" />
+      </div>
+    );
+  }
+  const unoptimized = src.startsWith("/uploads/") || (/^https?:\/\//.test(src) && !isOptimizedRemote(src));
   return <Image src={src} alt={alt} unoptimized={unoptimized} {...props} />;
 }
