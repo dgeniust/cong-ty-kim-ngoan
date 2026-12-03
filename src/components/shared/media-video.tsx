@@ -22,7 +22,11 @@ const REDUCE = media("(prefers-reduced-motion: reduce)");
  *
  * How it loads (each point fixes a visible glitch):
  * - ONE file is set as `src` and loaded once – no <source> list + manual load(), which restarted clips that
- *   had already begun. A file that fails moves on to the next (1080p → 720p → 360p, then a fallback clip).
+ *   had already begun. A file that fails BEFORE anything was shown moves on to the next (720p → 360p, then a
+ *   fallback clip).
+ * - Once frames have played, the file is never swapped: an error mid-playback (network drop, CDN reset)
+ *   reloads the SAME file and resumes where it stopped. Swapping used to restart the opening scene in 360p –
+ *   the "same scene twice, the second time blurry" bug – or jump to the look-alike fallback clip.
  * - No still image before playback: stock posters are not the clip's first frame, so showing one made the
  *   opening look duplicated (sharp still, then the same scene softer) or "stuck on a picture". The video is
  *   invisible (the container's background shows) until frames are actually playing, then fades in.
@@ -31,7 +35,6 @@ const REDUCE = media("(prefers-reduced-motion: reduce)");
  * - Plays only while ≥ 25 % visible; pauses when scrolled away (saves data and CPU).
  * - The poster is used only when the video cannot play: prefers-reduced-motion (until the button is pressed)
  *   or every file failed.
- * - Larger screens get 1080p first, phones 720p (never 1080p); 360p is the last fallback of each clip.
  */
 export function MediaVideo({
   video,
@@ -61,18 +64,13 @@ export function MediaVideo({
   const small = useSyncExternalStore(SMALL.subscribe, SMALL.get, () => null);
   const reduce = useSyncExternalStore(REDUCE.subscribe, REDUCE.get, () => false);
 
-  // file order for this screen: clips keep their given order, sizes are sorted within each clip
+  // file order: clips keep their given order, sharper files first within each clip
   const sources = useMemo(() => {
     if (small === null) return [];
     const res = (s: string) => Number(/-(\d{3,4})\.mp4$/.exec(s)?.[1] ?? 0);
-    const rank = (r: number) => {
-      const i = (small ? [720, 360] : [1080, 720, 360]).indexOf(r);
-      return i < 0 ? 99 : i;
-    };
     const clipOf = (s: string) => s.replace(/-\d{3,4}\.mp4$/, "");
     const clips = [...new Set(video.sources.map(clipOf))];
-    const sorted = clips.flatMap((c) => video.sources.filter((s) => clipOf(s) === c).sort((a, b) => rank(res(a)) - rank(res(b))));
-    return small ? sorted.filter((s) => res(s) !== 1080) : sorted;
+    return clips.flatMap((c) => video.sources.filter((s) => clipOf(s) === c).sort((a, b) => res(b) - res(a)));
   }, [small, video.sources]);
 
   // below the fold: wait until the video is about one screen away
@@ -110,6 +108,33 @@ export function MediaVideo({
     return () => io.disconnect();
   }, [wantsMotion, src]);
 
+  // error handling: before the first frame → try the next file; after it → reload this file and resume
+  const resumeAt = useRef(0);
+  const retries = useRef(0);
+  const reloading = useRef(false);
+  const onError = () => {
+    const el = ref.current;
+    if (!el) return;
+    if (!shown) {
+      setFailed({ list: sources, n: tries + 1 });
+      return;
+    }
+    if (retries.current >= 3) return; // keep the last frame rather than loop on a dead connection
+    retries.current += 1;
+    const at = resumeAt.current;
+    reloading.current = true;
+    el.addEventListener(
+      "loadedmetadata",
+      () => {
+        el.currentTime = at;
+        el.addEventListener("seeked", () => (reloading.current = false), { once: true });
+        if (wantsMotion) el.play().catch(() => {});
+      },
+      { once: true },
+    );
+    el.load();
+  };
+
   const toggle = () => {
     const el = ref.current;
     if (!el) return;
@@ -135,7 +160,11 @@ export function MediaVideo({
         onPlay={() => setPlaying(true)}
         onPlaying={() => setShown(true)}
         onPause={() => setPlaying(false)}
-        onError={() => setFailed({ list: sources, n: tries + 1 })}
+        onTimeUpdate={(e) => {
+          // a reload briefly reports 0 – keep the position we are resuming to
+          if (!reloading.current) resumeAt.current = e.currentTarget.currentTime;
+        }}
+        onError={onError}
         className={cn(
           "size-full object-cover transition-opacity duration-700 ease-out motion-reduce:transition-none",
           shown ? "opacity-100" : "opacity-0",
