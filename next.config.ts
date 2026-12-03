@@ -27,6 +27,9 @@ const nextConfig: NextConfig = {
     formats: ["image/avif", "image/webp"],
     qualities: [75, 90],
     minimumCacheTTL: 60 * 60 * 24 * 30,
+    // Presigned bucket URLs change their signature every ~15 min, and each new URL is a new cache entry.
+    // Least-recently-used entries are evicted above this size (default would be 50 % of the free disk).
+    maximumDiskCacheSize: 1_000_000_000,
     // Backend bucket (presigned product/news images). Same list as SmartImage – lib/image-hosts.ts.
     remotePatterns: OPTIMIZED_IMAGE_HOSTS.map((hostname) => ({ protocol: "https" as const, hostname, pathname: "/**" })),
   },

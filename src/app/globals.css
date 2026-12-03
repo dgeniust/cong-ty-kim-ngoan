@@ -300,6 +300,11 @@
   * {
     @apply border-border outline-ring/50;
   }
+  /* Text typed in the admin (long URLs, SKUs, "longgggg…") must wrap instead of widening the page.
+     `break-word` only breaks a word when it cannot fit on its own line, so normal text is unaffected. */
+  p, li, dd, td, h1, h2, h3, h4, blockquote, figcaption {
+    overflow-wrap: break-word;
+  }
   html {
     scroll-behavior: smooth;
     /* Do NOT use scroll-padding-top on <html>: the Next router then treats a new page as "off screen"
