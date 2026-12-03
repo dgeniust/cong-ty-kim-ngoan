@@ -38,7 +38,7 @@ import { BrandText } from "@/components/shared/brand-text";
  * stock media live in constants/phanbon-media.ts.
  */
 
-const toLabel = (p: Product): LabelProduct => ({ slug: p.slug, name: p.name, categorySlug: p.categorySlug, categoryName: p.categoryName, ingredients: p.ingredients, crops: p.crops, packing: p.packing, featured: p.featured, isNew: p.isNew });
+const toLabel = (p: Product): LabelProduct => ({ slug: p.slug, name: p.name, categorySlug: p.categorySlug, categoryName: p.categoryName, shortDescription: p.shortDescription, images: p.images, ingredients: p.ingredients, crops: p.crops, packing: p.packing, featured: p.featured, isNew: p.isNew });
 
 function SectionHead({ id, no, kicker, title, lead, action }: { id: string; no: string; kicker: string; title: React.ReactNode; lead?: string; action?: React.ReactNode }) {
   return (

@@ -2,8 +2,9 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { Product } from "@/types/phanbon";
 import { cn } from "@/lib/utils";
+import { SmartImage } from "@/components/shared/smart-image";
 
-export type LabelProduct = Pick<Product, "slug" | "name" | "categorySlug" | "categoryName" | "ingredients" | "crops" | "packing" | "featured" | "isNew">;
+export type LabelProduct = Pick<Product, "slug" | "name" | "categorySlug" | "categoryName" | "shortDescription" | "images" | "ingredients" | "crops" | "packing" | "featured" | "isNew">;
 
 const NUTRIENT = [
   { key: "Đạm", short: "N", bar: "bg-brand-500" },
@@ -27,9 +28,11 @@ export function npkOf(p: Pick<Product, "ingredients" | "name">) {
 }
 
 /**
- * "Bag label" card used instead of a product photo (most products have no good packaging shot yet).
- * The green top band shows the formula as printed on the bag; 3 N–P–K bars show the ratio at a glance;
- * non-NPK products (organic, microbial, pesticides) show their 3 main ingredients instead.
+ * "Bag label" product card: green band with the category (and, once the backend stores ingredients,
+ * the formula as printed on the bag), then the product photo, name and short description.
+ * Input: the product. Output: a card whose whole surface links to the product page.
+ * Without a photo (`images: []`) the shared branded placeholder is shown, so the card never looks empty.
+ * The N–P–K bars / main ingredients are kept below as TODO(BE) until the backend has those fields.
  */
 export function NpkLabel({ product: p, className }: { product: LabelProduct; className?: string }) {
   const category = p.categoryName;
@@ -68,6 +71,17 @@ export function NpkLabel({ product: p, className }: { product: LabelProduct; cla
         */}
       </div>
 
+      {/* product photo from the backend (first image), or the branded placeholder */}
+      <div className="relative aspect-[4/3] overflow-hidden bg-brand-100">
+        <SmartImage
+          src={p.images[0]}
+          alt={p.name}
+          fill
+          sizes="(min-width: 1280px) 22vw, (min-width: 768px) 30vw, 90vw"
+          className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+        />
+      </div>
+
       <div className="flex flex-1 flex-col p-5">
         {/* TODO(BE): not in the backend yet
         {npk ? (
@@ -96,11 +110,14 @@ export function NpkLabel({ product: p, className }: { product: LabelProduct; cla
         )}
         */}
 
-        <h3 className="mt-4 text-body font-semibold leading-snug text-brand-900">
-          <Link href={`/phanbon/san-pham/${p.slug}`} className="after:absolute after:inset-0 after:rounded-2xl after:content-[''] group-hover:text-brand-700">
-            {p.name}
-          </Link>
-        </h3>
+        <div className="mb-4">
+          <h3 className="text-body font-semibold leading-snug text-brand-900">
+            <Link href={`/phanbon/san-pham/${p.slug}`} className="after:absolute after:inset-0 after:rounded-2xl after:content-[''] group-hover:text-brand-700">
+              {p.name}
+            </Link>
+          </h3>
+          {p.shortDescription && <p className="mt-1.5 line-clamp-2 text-small leading-relaxed text-ink-muted">{p.shortDescription}</p>}
+        </div>
         {/* TODO(BE): <p className="mt-1.5 line-clamp-1 text-caption text-ink-muted">Hợp: {p.crops.join(" · ")}</p> */}
         <p className="mt-auto flex items-center justify-between gap-3 border-t border-brand-900/10 pt-3 text-caption">
           {/* TODO(BE): <span className="truncate text-ink-subtle">{p.packing.join(" / ")}</span> */}

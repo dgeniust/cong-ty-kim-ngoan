@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import Image, { type ImageProps } from "next/image";
 import { isOptimizedRemote } from "@/lib/image-hosts";
 import { BrandMark } from "./brand-mark";
@@ -17,9 +20,13 @@ import { BrandMark } from "./brand-mark";
  *  - files in `public/` (`/…`) → optimized as usual;
  *  - `/uploads/*` (written at runtime, unknown to the optimizer) and any other external URL →
  *    served as-is (`unoptimized`), since the optimizer only fetches from configured hosts.
+ *  - any image that FAILS to load (expired presigned URL, bucket outage, deleted file) → the same
+ *    placeholder instead of the browser's broken-image icon. Client component for that reason.
  */
-export function SmartImage({ src, alt, ...props }: Omit<ImageProps, "src"> & { src: string | null | undefined }) {
-  if (!src) {
+export function SmartImage({ src, alt, onError, ...props }: Omit<ImageProps, "src"> & { src: string | null | undefined }) {
+  // remembers WHICH src failed, so a new src (e.g. another gallery photo) is tried again
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  if (!src || failedSrc === src) {
     return (
       <div className="grid size-full place-items-center bg-brand-100" aria-hidden>
         <BrandMark variant="plain" className="h-auto w-1/4 max-w-24 opacity-25 grayscale" />
@@ -27,5 +34,16 @@ export function SmartImage({ src, alt, ...props }: Omit<ImageProps, "src"> & { s
     );
   }
   const unoptimized = src.startsWith("/uploads/") || (/^https?:\/\//.test(src) && !isOptimizedRemote(src));
-  return <Image src={src} alt={alt} unoptimized={unoptimized} {...props} />;
+  return (
+    <Image
+      src={src}
+      alt={alt}
+      unoptimized={unoptimized}
+      onError={(e) => {
+        setFailedSrc(src);
+        onError?.(e);
+      }}
+      {...props}
+    />
+  );
 }

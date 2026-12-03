@@ -11,7 +11,7 @@ import { npkOf, type LabelProduct } from "./npk-label";
 
 export type HeroCrop = { key: string; name: string; description: string; image: string };
 
-/** Compact product card: green band with the formula as printed on the bag + 3 N-P-K bars + name. */
+/** Compact product card: green band with the category, the product photo (or placeholder), N-P-K bars when known, name. */
 function MiniLabel({ p }: { p: LabelProduct }) {
   const npk = npkOf(p);
   const cat = p.categoryName;
@@ -27,6 +27,9 @@ function MiniLabel({ p }: { p: LabelProduct }) {
           {npk?.extra && <span className="ml-1 text-caption text-sun-300">{npk.extra}</span>}
         </span>
         */}
+      </span>
+      <span className="relative block aspect-[4/3] overflow-hidden bg-brand-100">
+        <SmartImage src={p.images[0]} alt="" fill sizes="12rem" className="object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
       </span>
       {npk && (
         <span className="flex gap-1 px-3.5 pt-3" aria-label={`N ${npk.values[0]}%, P ${npk.values[1]}%, K ${npk.values[2]}%`}>
