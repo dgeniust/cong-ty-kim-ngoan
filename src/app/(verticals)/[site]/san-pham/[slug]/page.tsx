@@ -1,26 +1,30 @@
 import { realImage } from "@/lib/og";
 import { fitTitle, metaDescription, socialMeta } from "@/lib/seo";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { MessageCircle, Phone } from "lucide-react";
 import { ProductVisual } from "@/components/verticals/product-visual";
-import { VButton } from "@/components/verticals/v-button";
 import { VPageHead } from "@/components/verticals/v-page-head";
 import { VProductCard } from "@/components/verticals/v-product-card";
 import { VHeading } from "@/components/verticals/v-section";
 import { JsonLd } from "@/components/shared/json-ld";
 import { Reveal } from "@/components/shared/reveal";
-import { getCategory, getProduct, getProducts } from "@/lib/data/catalog";
+import { getCategories, getCategory, getProduct, getProducts } from "@/lib/data/catalog";
 import { absoluteUrl } from "@/lib/site";
 import { resolveSite } from "@/lib/site-params";
-import { CATALOG_SITES, isCatalogSite, sectorPhones, telHref } from "@/lib/verticals";
+import { CATALOG_SITES, isCatalogSite } from "@/lib/verticals";
 import { getSettings } from "@/lib/settings/server";
 import { Container } from "@/components/shared/container";
 import { siteNameFor } from "@/lib/site-name";
 import { prerenderParams } from "@/lib/api/prerender";
 import { isRichTextEmpty, richTextToPlain } from "@/lib/rich-text/format";
 import { RichTextContent } from "@/components/shared/rich-text/rich-text-content";
+import { buildProductDetailContext } from "@/components/shared/product-detail/context";
+import { ProductCtaPanel } from "@/components/shared/product-detail/product-cta-panel";
+import { TrustBadges } from "@/components/shared/product-detail/trust-badges";
+import { ProductFaq } from "@/components/shared/product-detail/product-faq";
+import { SectorContactCard } from "@/components/shared/product-detail/sector-contact-card";
+import { ProductCtaBand } from "@/components/shared/product-detail/product-cta-band";
+import { pickSuggestions } from "@/lib/product-suggestions";
 
 type Params = Promise<{ site: string; slug: string }>;
 
@@ -52,13 +56,15 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 export default async function ProductDetail({ params }: { params: Params }) {
-  const { COMPANY } = await getSettings();
+  const settings = await getSettings();
   const { site: rawSite, slug } = await params;
   const { site, vertical } = await resolveSite(rawSite);
   const product = await getProduct(site, slug);
   if (!product) notFound();
   const category = await getCategory(site, product.categorySlug);
-  const related = (await getProducts(site, { category: product.categorySlug })).filter((p) => p.slug !== slug).slice(0, 4);
+  const [allProducts, categories] = await Promise.all([getProducts(site), getCategories(site)]);
+  const related = pickSuggestions(allProducts, product, (slug) => categories.find((c) => c.slug === slug)?.parent);
+  const ctx = buildProductDetailContext(settings, site, product);
   const url = `${vertical.base}/san-pham/${product.slug}`;
 
   const structured = {
@@ -112,39 +118,21 @@ export default async function ProductDetail({ params }: { params: Params }) {
           </ul>
           */}
 
-          <div className="mt-9 rounded-xl bg-v-raise p-6 md:p-8">
-            <p className="text-caption font-medium text-v-mute">Giá</p>
-            <p className="v-display mt-1 text-h3 text-v-fg">Liên hệ báo giá</p>
-            <p className="mt-2 text-small text-v-mute">Giá thay đổi theo thời điểm và số lượng nên không ghi sẵn. Gọi hoặc nhắn Zalo để nhận báo giá.</p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              {sectorPhones(vertical).map((p) => (
-                <VButton key={p} asChild size="lg">
-                  <a href={telHref(p)}><Phone /> <span className="tabular-nums">{p}</span></a>
-                </VButton>
-              ))}
-              <VButton asChild size="lg" variant="solid">
-                <a href={COMPANY.zalo} target="_blank" rel="noopener noreferrer"><MessageCircle /> Zalo</a>
-              </VButton>
-              <VButton asChild size="lg" variant="quiet">
-                <Link href={`${vertical.base}/lien-he?san-pham=${product.slug}`}>Gửi yêu cầu</Link>
-              </VButton>
-            </div>
-          </div>
+          <ProductCtaPanel ctx={ctx} className="mt-9" />
+          <TrustBadges ctx={ctx} className="mt-8" />
         </div>
       </Container>
 
-      {/* LONG part: backend `long_description` (+ technical specs once the backend has them). Hidden when the
-          product has no long description – the short one is already shown at the top and on the cards. */}
-      {!isRichTextEmpty(product.description) && (
-      <section aria-labelledby="chi-tiet-title" className="border-t border-v-line py-14 md:py-20">
-        <Container>
-          <h2 id="chi-tiet-title" className="text-h2 v-display text-v-fg">Chi tiết sản phẩm</h2>
-          <div className="mt-8 grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] lg:gap-16">
-            <div>
-              <h3 className="text-h4 font-semibold text-v-fg">Mô tả</h3>
-              {/* rich text written in the admin editor, sanitized on the server before rendering */}
-              <RichTextContent html={product.description} className="mt-4 max-w-[68ch] text-v-mute [&_h3]:text-v-fg [&_h4]:text-v-fg [&_strong]:text-v-fg [&_th]:text-v-fg" />
-            </div>
+      {/* Details: long description (backend `long_description`, only when present) and the FAQ on the left,
+          this sector's contact card on the right (sticky on desktop). */}
+      <section aria-label="Chi tiết và hỏi đáp" className="border-t border-v-line py-14 md:py-20">
+        <Container className="grid grid-cols-[minmax(0,1fr)] gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:gap-16">
+          <div className="min-w-0 space-y-14">
+            {!isRichTextEmpty(product.description) && (
+              <div>
+                <h2 id="chi-tiet-title" className="text-h2 v-display text-v-fg">Chi tiết sản phẩm</h2>
+                {/* rich text written in the admin editor, sanitized on the server before rendering */}
+                <RichTextContent html={product.description} className="mt-6 max-w-[68ch] text-v-mute [&_h3]:text-v-fg [&_h4]:text-v-fg [&_strong]:text-v-fg [&_th]:text-v-fg" />
             {/* TODO(BE): not in the backend yet (rendered when product.specs.length > 0)
                 <h3 className="text-h4 font-semibold text-v-fg">Thông số kỹ thuật</h3>
                 <dl className="mt-4 overflow-hidden rounded-xl bg-v-raise">
@@ -156,15 +144,20 @@ export default async function ProductDetail({ params }: { params: Params }) {
                   ))}
                 </dl>
             */}
+              </div>
+            )}
+            <ProductFaq ctx={ctx} />
           </div>
+          <SectorContactCard ctx={ctx} className="lg:sticky lg:top-28 lg:self-start" />
         </Container>
       </section>
-      )}
+
+      <ProductCtaBand ctx={ctx} />
 
       {related.length > 0 && (
         <section aria-labelledby="lien-quan-title" className="border-t border-v-line bg-v-sunk py-16 md:py-24">
           <Container>
-            <VHeading id="lien-quan-title" title="Sản phẩm cùng nhóm" href={`${vertical.base}/san-pham?nhom=${product.categorySlug}`} />
+            <VHeading id="lien-quan-title" title={ctx.copy.moreTitle} href={`${vertical.base}/san-pham`} />
             <div className="grid grid-cols-2 gap-x-3 gap-y-10 md:gap-x-5 lg:grid-cols-4">
               {related.map((p, i) => (
                 <Reveal key={p.slug} delay={i * 70}><VProductCard product={p} /></Reveal>

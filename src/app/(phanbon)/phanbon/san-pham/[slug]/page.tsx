@@ -1,12 +1,9 @@
 import { realImage } from "@/lib/og";
-import { telHref } from "@/lib/verticals";
 import { fitTitle, metaDescription, socialMeta } from "@/lib/seo";
 import { getSettings } from "@/lib/settings/server";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { MessageCircle, Phone, ShieldCheck, Sprout, Truck } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Container } from "@/components/shared/container";
 import { JsonLd } from "@/components/shared/json-ld";
 import { MoreLink } from "@/components/shared/more-link";
@@ -22,6 +19,13 @@ import { siteNameFor } from "@/lib/site-name";
 import { prerenderParams } from "@/lib/api/prerender";
 import { isRichTextEmpty, richTextToPlain } from "@/lib/rich-text/format";
 import { RichTextContent } from "@/components/shared/rich-text/rich-text-content";
+import { buildProductDetailContext } from "@/components/shared/product-detail/context";
+import { ProductCtaPanel } from "@/components/shared/product-detail/product-cta-panel";
+import { TrustBadges } from "@/components/shared/product-detail/trust-badges";
+import { ProductFaq } from "@/components/shared/product-detail/product-faq";
+import { SectorContactCard } from "@/components/shared/product-detail/sector-contact-card";
+import { ProductCtaBand } from "@/components/shared/product-detail/product-cta-band";
+import { pickSuggestions } from "@/lib/product-suggestions";
 
 type Params = Promise<{ slug: string }>;
 
@@ -47,19 +51,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   };
 }
 
-const TRUST = [
-  { icon: ShieldCheck, label: "Hàng chính hãng, có nguồn gốc rõ ràng" },
-  { icon: Truck, label: "Giao tận vườn khu vực {area}" },
-  { icon: Sprout, label: "Kỹ thuật viên tư vấn miễn phí" },
-];
 
-const SECTIONS = [
-  { id: "mo-ta", label: "Mô tả" },
-  // TODO(BE): sections below are commented out until the backend stores ingredients / uses / usage
-  // { id: "thanh-phan", label: "Thành phần" },
-  // { id: "cong-dung", label: "Công dụng" },
-  // { id: "huong-dan", label: "Hướng dẫn sử dụng" },
-];
 
 /* TODO(BE): restore together with the commented-out spec list that uses it
 function Spec({ label, children }: { label: string; children: React.ReactNode }) {
@@ -87,7 +79,7 @@ export default async function ProductDetailPage({ params }: { params: Params }) 
   const { slug } = await params;
   const product = await getProduct(slug);
   if (!product) notFound();
-  const [{ site }, { COMPANY }] = await Promise.all([getContent(), getSettings()]);
+  const [{ site }, settings] = await Promise.all([getContent(), getSettings()]);
 
   const categories = await getFertilizerCategories();
   const getCategory = (slug: string) => categories.find((c) => c.slug === slug);
@@ -98,11 +90,8 @@ export default async function ProductDetailPage({ params }: { params: Params }) 
   if (category) crumbs.push({ label: category.name, href: `/phanbon/danh-muc/${category.slug}` });
   crumbs.push({ label: product.name });
 
-  const related = (await getFertilizerProducts())
-    .filter((p) => p.slug !== product.slug)
-    .sort((a, b) => Number(b.categorySlug === product.categorySlug) - Number(a.categorySlug === product.categorySlug))
-    .filter((p) => getCategory(p.categorySlug)?.parent === category?.parent)
-    .slice(0, 4);
+  const related = pickSuggestions(await getFertilizerProducts(), product, (slug) => getCategory(slug)?.parent);
+  const ctx = buildProductDetailContext(settings, "phanbon", product);
 
   const structured = {
     "@context": "https://schema.org",
@@ -152,116 +141,90 @@ export default async function ProductDetailPage({ params }: { params: Params }) 
             </dl>
             */}
 
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-              <Button asChild variant="sun" size="lg" className="max-[374px]:px-4 max-[374px]:text-body sm:flex-auto">
-                <a href={telHref(site.phone)}>
-                  <Phone /> Gọi đặt hàng <span className="tabular-nums">{site.phone}</span>
-                </a>
-              </Button>
-              <Button asChild size="lg" className="sm:flex-auto">
-                <Link href={`/phanbon/lien-he?san-pham=${product.slug}`}>
-                  <MessageCircle /> Nhận tư vấn
-                </Link>
-              </Button>
-            </div>
-
-            <ul className="mt-8 space-y-3">
-              {TRUST.map(({ icon: Icon, label: rawLabel }) => ({ Icon, label: rawLabel.replace("{area}", COMPANY.area) })).map(({ Icon, label }) => (
-                <li key={label} className="flex items-center gap-3 text-body text-ink-muted">
-                  <Icon className="size-5 shrink-0 text-brand-600" strokeWidth={1.75} aria-hidden />
-                  {label}
-                </li>
-              ))}
-            </ul>
+            <ProductCtaPanel ctx={ctx} className="mt-8" />
+            <TrustBadges ctx={ctx} className="mt-8" />
           </div>
         </Container>
       </div>
 
-      {/* All detail content is rendered in the HTML (not hidden in tabs) so it's crawlable and scannable.
-          The card/top of the page use `short_description`; this block is the backend `long_description`
-          and is only shown when the product has one. */}
-      {!isRichTextEmpty(product.description) && (
+      {/* Details: long description (backend `long_description`, only when present) and the FAQ on the left,
+          this sector's contact card on the right (sticky on desktop). Everything is in the HTML – no tabs –
+          so it is crawlable and scannable. */}
       <div className="bg-surface py-16 md:py-24">
-        <Container className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-16">
-          <nav aria-label="Nội dung sản phẩm" className="hidden lg:block">
-            <ul className="sticky top-28 space-y-1">
-              {SECTIONS.map((s) => (
-                <li key={s.id}>
-                  <a
-                    href={`#${s.id}`}
-                    className="block rounded-xl px-4 py-2.5 text-body text-ink-muted transition-colors hover:bg-white hover:text-brand-900"
-                  >
-                    {s.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
+        <Container className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:gap-12 xl:gap-16">
+          <div className="min-w-0 space-y-10">
+            {!isRichTextEmpty(product.description) && (
+              <div className="space-y-14 rounded-3xl bg-white p-6 shadow-soft md:p-10">
+                <DetailBlock id="mo-ta" title="Mô tả sản phẩm">
+                  {/* rich text written in the admin editor, sanitized on the server before rendering */}
+                  <RichTextContent html={product.description} className="max-w-[68ch] text-ink" />
+                </DetailBlock>
 
-          <div className="max-w-3xl space-y-14 rounded-3xl bg-white p-6 shadow-soft md:p-10">
-            <DetailBlock id="mo-ta" title="Mô tả sản phẩm">
-              {/* rich text written in the admin editor, sanitized on the server before rendering */}
-              <RichTextContent html={product.description} className="max-w-[68ch] text-ink" />
-            </DetailBlock>
-
-            {/* ingredients, uses, usage: not in the backend yet */}
-            {/* TODO(BE): not in the backend yet
-            <DetailBlock id="thanh-phan" title="Thành phần">
-              <div className="overflow-hidden rounded-2xl">
-                <Table>
-                  <TableHeader className="bg-brand-50">
-                    <TableRow>
-                      <TableHead scope="col">Thành phần</TableHead>
-                      <TableHead scope="col" className="text-right">
-                        Hàm lượng
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {product.ingredients.map((r) => (
-                      <TableRow key={r.name} className="odd:bg-white even:bg-surface">
-                        <TableCell className="text-body">{r.name}</TableCell>
-                        <TableCell className="text-right text-body font-semibold tabular-nums text-brand-800">{r.value}</TableCell>
+              {/* ingredients, uses, usage: not in the backend yet */}
+              {/* TODO(BE): not in the backend yet
+              <DetailBlock id="thanh-phan" title="Thành phần">
+                <div className="overflow-hidden rounded-2xl">
+                  <Table>
+                    <TableHeader className="bg-brand-50">
+                      <TableRow>
+                        <TableHead scope="col">Thành phần</TableHead>
+                        <TableHead scope="col" className="text-right">
+                          Hàm lượng
+                        </TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                    </TableHeader>
+                    <TableBody>
+                      {product.ingredients.map((r) => (
+                        <TableRow key={r.name} className="odd:bg-white even:bg-surface">
+                          <TableCell className="text-body">{r.name}</TableCell>
+                          <TableCell className="text-right text-body font-semibold tabular-nums text-brand-800">{r.value}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              </DetailBlock>
+
+              <DetailBlock id="cong-dung" title="Công dụng">
+                <ul className="space-y-3.5">
+                  {product.uses.map((u, i) => (
+                    <li key={i} className="flex gap-3 text-body leading-relaxed text-ink">
+                      <Check className="mt-1 size-[18px] shrink-0 text-brand-500" strokeWidth={2.5} aria-hidden />
+                      {u}
+                    </li>
+                  ))}
+                </ul>
+              </DetailBlock>
+
+              <DetailBlock id="huong-dan" title="Hướng dẫn sử dụng">
+                <ul className="space-y-3.5">
+                  {product.usage.map((u, i) => (
+                    <li key={i} className="flex gap-3 text-body leading-relaxed text-ink">
+                      <span className="mt-[11px] size-1.5 shrink-0 rounded-full bg-sun-500" aria-hidden />
+                      {u}
+                    </li>
+                  ))}
+                </ul>
+              </DetailBlock>
+              */}
               </div>
-            </DetailBlock>
-
-            <DetailBlock id="cong-dung" title="Công dụng">
-              <ul className="space-y-3.5">
-                {product.uses.map((u, i) => (
-                  <li key={i} className="flex gap-3 text-body leading-relaxed text-ink">
-                    <Check className="mt-1 size-[18px] shrink-0 text-brand-500" strokeWidth={2.5} aria-hidden />
-                    {u}
-                  </li>
-                ))}
-              </ul>
-            </DetailBlock>
-
-            <DetailBlock id="huong-dan" title="Hướng dẫn sử dụng">
-              <ul className="space-y-3.5">
-                {product.usage.map((u, i) => (
-                  <li key={i} className="flex gap-3 text-body leading-relaxed text-ink">
-                    <span className="mt-[11px] size-1.5 shrink-0 rounded-full bg-sun-500" aria-hidden />
-                    {u}
-                  </li>
-                ))}
-              </ul>
-            </DetailBlock>
-            */}
+            )}
+            <div className="rounded-3xl bg-white p-6 shadow-soft md:p-10">
+              <ProductFaq ctx={ctx} />
+            </div>
           </div>
+          <SectorContactCard ctx={ctx} className="lg:sticky lg:top-28 lg:self-start" />
         </Container>
       </div>
-      )}
+
+      <ProductCtaBand ctx={ctx} />
 
       {related.length > 0 && (
         <section aria-labelledby="lien-quan-title" className="py-20 md:py-28">
           <Container>
             <SectionHeading
               id="lien-quan-title"
-              title="Sản phẩm cùng nhóm"
+              title={ctx.copy.moreTitle}
               action={category?.parent ? <MoreLink href={`/phanbon/danh-muc/${category.parent}`}>Xem cả nhóm</MoreLink> : undefined}
             />
             <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-6 sm:gap-y-12 lg:grid-cols-4">
