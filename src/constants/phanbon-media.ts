@@ -9,11 +9,13 @@ import { mixkit, unsplash, type MediaVideo } from "./media";
 export const PHANBON_MEDIA = {
   /** Full-width hero video (muted loop). */
   heroVideo: {
-    // first clip that loads wins: sunlit terraced paddies, then another terraced-paddy aerial as a fallback
-    sources: [...mixkit(13001), ...mixkit(16132)],
-    poster: unsplash("photo-1730697897511-bafe1f939e6b", 1920),
-    label: "Ruộng lúa bậc thang xanh mướt dưới nắng, quay từ trên cao",
-    credit: "Mixkit #13001 – Aerial view of tiered Indonesian rice paddys in sunlight (fallback #16132)",
+    // our own 39 s edit (public/videos): sunlit terraced paddies → field being irrigated → terraces from above,
+    // 1.2 s cross-fades between scenes and back into the first frame, so the loop never jumps.
+    // Built with ffmpeg from Mixkit #13001, #35854, #16132 (720p). The Mixkit clips are the fallback.
+    sources: ["/videos/pb-hero-720.mp4", "/videos/pb-hero-540.mp4", ...mixkit(13001)],
+    poster: "/videos/pb-hero-poster.jpg",
+    label: "Ruộng lúa bậc thang dưới nắng, cánh đồng đang được tưới và ruộng bậc thang nhìn từ trên cao",
+    credit: "Mixkit #13001, #35854, #16132 – edited (cross-fades, seamless loop)",
   } satisfies MediaVideo,
   /** "Fertilise right" band. */
   fieldVideo: {

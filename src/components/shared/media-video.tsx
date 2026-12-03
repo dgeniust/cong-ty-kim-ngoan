@@ -64,13 +64,18 @@ export function MediaVideo({
   const small = useSyncExternalStore(SMALL.subscribe, SMALL.get, () => null);
   const reduce = useSyncExternalStore(REDUCE.subscribe, REDUCE.get, () => false);
 
-  // file order: clips keep their given order, sharper files first within each clip
+  // file order: clips keep their given order; within a clip phones try 540p first (lighter), larger screens
+  // the sharpest file. 360p is always last – it is only for when nothing else loads.
   const sources = useMemo(() => {
     if (small === null) return [];
     const res = (s: string) => Number(/-(\d{3,4})\.mp4$/.exec(s)?.[1] ?? 0);
+    const rank = (r: number) => {
+      const i = (small ? [540, 720, 360] : [720, 540, 360]).indexOf(r);
+      return i < 0 ? 99 : i;
+    };
     const clipOf = (s: string) => s.replace(/-\d{3,4}\.mp4$/, "");
     const clips = [...new Set(video.sources.map(clipOf))];
-    return clips.flatMap((c) => video.sources.filter((s) => clipOf(s) === c).sort((a, b) => res(b) - res(a)));
+    return clips.flatMap((c) => video.sources.filter((s) => clipOf(s) === c).sort((a, b) => rank(res(a)) - rank(res(b))));
   }, [small, video.sources]);
 
   // below the fold: wait until the video is about one screen away
