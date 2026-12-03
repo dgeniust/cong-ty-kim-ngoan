@@ -114,7 +114,7 @@ export function TyreTiers({ tiers, products, base, phone }: { tiers: TyreTier[];
                 {items.map((p) => (
                   <li key={p.slug}>
                     <Link href={`${base}/san-pham/${p.slug}`} className="group flex min-h-9 items-center justify-between gap-3 hover:text-v-accent">
-                      <span className="truncate">{p.name}</span>
+                      <span className="line-clamp-2 min-w-0">{p.name}</span>
                       <ArrowRight className="size-4 shrink-0 opacity-50 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden />
                     </Link>
                   </li>

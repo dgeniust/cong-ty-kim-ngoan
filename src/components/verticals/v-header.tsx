@@ -48,14 +48,14 @@ export function VHeader({ vertical, company: COMPANY }: { vertical: Vertical; co
           hidden && "-translate-y-full",
         )}>
         <div className="w-full px-4 sm:px-6 lg:pl-6 lg:pr-8 2xl:pl-8">
-          <div className="flex h-16 items-center justify-between gap-4 md:h-[72px] lg:h-[76px]">
+          <div className="flex h-16 items-center justify-between gap-2 sm:gap-4 md:h-[72px] lg:h-[76px]">
             {/* brand (as on the hub): lotus mark + company name → company home page; the sector tag links to this site's home */}
             <div className="flex shrink-0 items-center gap-2.5">
-              <Link href="/" aria-label={`${COMPANY.prefix} ${COMPANY.name} – Trang chủ`} className="group flex items-center gap-3 rounded-md text-v-fg lg:gap-3.5">
-                <BrandMark eager className="h-10 lg:h-12" />
+              <Link href="/" aria-label={`${COMPANY.prefix} ${COMPANY.name} – Trang chủ`} className="group flex items-center gap-2.5 rounded-md text-v-fg min-[375px]:gap-3 lg:gap-3.5">
+                <BrandMark eager className="h-9 min-[375px]:h-10 lg:h-12" />
                 <span className="flex flex-col gap-1.5">
                   <span className="block logo-prefix text-v-mute">{COMPANY.prefix}</span>
-                  <span className="block text-[1.375rem] font-extrabold uppercase leading-none tracking-[0.01em] transition-transform duration-300 group-hover:-translate-y-px lg:text-[1.75rem]">{COMPANY.name}</span>
+                  <span className="block text-[1.2rem] font-extrabold uppercase leading-none tracking-[0.01em] min-[375px]:text-[1.375rem] transition-transform duration-300 group-hover:-translate-y-px lg:text-[1.75rem]">{COMPANY.name}</span>
                 </span>
               </Link>
               <Link href={vertical.base} className="hidden self-end rounded-[4px] bg-v-pill px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-v-on-pill transition-opacity hover:opacity-80 sm:inline lg:mb-0.5">{vertical.short}</Link>
@@ -70,7 +70,7 @@ export function VHeader({ vertical, company: COMPANY }: { vertical: Vertical; co
                     href={item.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "relative px-4 py-2 text-body font-medium transition-colors duration-200 after:absolute after:inset-x-4 after:-bottom-0.5 after:h-[2px] after:origin-left after:bg-v-accent after:transition-transform after:duration-300 after:ease-[cubic-bezier(0.22,1,0.36,1)]",
+                      "relative whitespace-nowrap px-2.5 py-2 text-body font-medium transition-colors duration-200 after:absolute after:inset-x-2.5 xl:px-4 xl:after:inset-x-4 after:-bottom-0.5 after:h-[2px] after:origin-left after:bg-v-accent after:transition-transform after:duration-300 after:ease-[cubic-bezier(0.22,1,0.36,1)]",
                       active ? "text-v-fg after:scale-x-100" : "text-v-fg/60 after:scale-x-0 hover:text-v-fg",
                     )}
                   >
@@ -80,13 +80,13 @@ export function VHeader({ vertical, company: COMPANY }: { vertical: Vertical; co
               })}
             </nav>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-0.5 sm:gap-1.5">
               <Link href={`${vertical.base}/san-pham#tim-kiem`} aria-label="Tìm sản phẩm" className="grid size-11 place-items-center rounded-full text-v-fg transition-colors duration-200 hover:bg-v-raise">
                 <Search className="size-5" />
               </Link>
               {phones.length > 1 ? (
                 // two lines (tyres): both numbers stacked inside one call button, each its own tel: link
-                <div className="hidden h-11 items-center gap-2.5 rounded-md bg-v-accent pl-4 pr-3 text-v-on-accent lg:inline-flex">
+                <div className="hidden h-11 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-md bg-v-accent pl-4 pr-3 text-v-on-accent lg:inline-flex">
                   <Phone className="size-4 shrink-0" aria-hidden />
                   <span className="flex flex-col">
                     {phones.map((p) => (
@@ -100,7 +100,7 @@ export function VHeader({ vertical, company: COMPANY }: { vertical: Vertical; co
                 <a
                   href={telHref(vertical.phone)}
                   aria-label={`Gọi ${vertical.phone}`}
-                  className="hidden h-11 items-center gap-2 rounded-md bg-v-accent px-5 text-body font-medium text-v-on-accent transition-colors duration-200 hover:bg-v-accent-hover lg:inline-flex"
+                  className="hidden h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-md bg-v-accent px-4 text-body xl:px-5 font-medium text-v-on-accent transition-colors duration-200 hover:bg-v-accent-hover lg:inline-flex"
                 >
                   <Phone className="size-4" /> <span className="tabular-nums">{vertical.phone}</span>
                 </a>

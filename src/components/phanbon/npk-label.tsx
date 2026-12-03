@@ -83,7 +83,7 @@ export function NpkLabel({ product: p, className }: { product: LabelProduct; cla
           <dl className="space-y-1.5 text-caption">
             {p.ingredients.slice(0, 3).map((i) => (
               <div key={i.name} className="flex justify-between gap-3 border-b border-dashed border-brand-900/10 pb-1.5 last:border-0">
-                <dt className="truncate text-ink-muted">{i.name}</dt>
+                <dt className="min-w-0 leading-snug text-ink-muted">{i.name}</dt>
                 <dd className="shrink-0 font-semibold text-brand-900">{i.value}</dd>
               </div>
             ))}

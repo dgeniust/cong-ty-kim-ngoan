@@ -75,7 +75,7 @@ export function SpotlightTabs({ items }: { items: Spotlight[] }) {
       <div
         role="tablist"
         aria-label="Ngành hàng"
-        className="flex gap-2 overflow-x-auto rounded-lg bg-white/70 p-1.5 shadow-sm [scrollbar-width:none] sm:inline-flex"
+        className="grid gap-1.5 rounded-lg bg-white/70 p-1.5 shadow-sm sm:grid-cols-3 sm:gap-2 lg:inline-grid lg:grid-cols-[repeat(3,auto)]"
         onKeyDown={(e) => {
           if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
           e.preventDefault();
@@ -95,7 +95,7 @@ export function SpotlightTabs({ items }: { items: Spotlight[] }) {
               tabIndex={on ? 0 : -1}
               onClick={() => select(i)}
               className={cn(
-                "flex min-h-14 shrink-0 items-center gap-3 rounded-md px-5 text-left transition-colors duration-300 sm:px-7",
+                "flex min-h-14 items-center gap-3 rounded-md px-4 py-2 text-left transition-colors duration-300 sm:px-5 lg:px-7",
                 on ? "bg-mv-emerald text-white shadow-[0_8px_20px_-10px_rgb(11_93_54/0.7)]" : "text-mv-ink/70 hover:bg-white hover:text-mv-ink",
               )}
             >

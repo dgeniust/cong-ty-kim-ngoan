@@ -128,7 +128,7 @@ export function BizHero({ slides, stats, primaryCta }: { slides: HeroSlide[]; st
                     on ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-3 opacity-0",
                   )}
                 >
-                  <p className="inline-flex items-center gap-2.5 rounded-full bg-white/10 px-3.5 py-1.5 text-[12px] font-semibold uppercase leading-[1.5] tracking-[0.14em] text-mv-mist">
+                  <p className="inline-flex max-w-full items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-semibold uppercase leading-[1.5] tracking-[0.08em] text-mv-mist sm:gap-2.5 sm:px-3.5 sm:text-[12px] sm:tracking-[0.14em]">
                     <span aria-hidden className="size-2 rounded-full bg-mv-gold-soft" />
                     {s.eyebrow}
                   </p>

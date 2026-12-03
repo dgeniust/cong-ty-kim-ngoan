@@ -22,14 +22,14 @@ export async function HubFooter() {
   const { COMPANY } = await getSettings();
   return (
     <footer className="brand-dark relative isolate overflow-hidden bg-mv-night text-white/70">
-      <div className="mx-auto grid max-w-[1280px] gap-x-10 gap-y-12 px-5 pb-10 pt-16 sm:grid-cols-2 sm:px-8 lg:grid-cols-[1.4fr_0.8fr_0.9fr_auto] lg:px-12 lg:pt-20">
+      <div className="mx-auto grid max-w-[1280px] gap-x-10 gap-y-12 px-5 pb-10 pt-16 sm:grid-cols-2 sm:px-8 lg:grid-cols-3 xl:grid-cols-[minmax(17rem,1.4fr)_0.8fr_0.9fr_auto] lg:px-12 lg:pt-20">
         {/* brand */}
-        <div className="sm:col-span-2 lg:col-span-1">
+        <div className="sm:col-span-2 lg:col-span-3 xl:col-span-1">
           <Link href="/" className="inline-flex items-center gap-3.5 text-white">
             <BrandMark className="h-12" />
             <span className="flex flex-col gap-1.5">
               <span className="logo-prefix text-white/60">{COMPANY.prefix}</span>
-              <span className="block text-[1.75rem] font-extrabold uppercase leading-none tracking-[0.01em]">{COMPANY.name}</span>
+              <span className="block whitespace-nowrap text-[1.75rem] font-extrabold uppercase leading-none tracking-[0.01em]">{COMPANY.name}</span>
             </span>
           </Link>
           <p className="mt-5 text-title font-semibold text-white">{COMPANY.slogan}</p>

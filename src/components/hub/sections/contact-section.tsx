@@ -32,8 +32,8 @@ export function ContactSection({
       aria-labelledby="lien-he-title"
       className={cn(SECTION_BG.mint, "scroll-mt-20")}
     >
-      <div className="grid lg:grid-cols-2">
-        <Reveal className="px-5 py-20 sm:px-8 md:py-28 lg:py-32 lg:pl-[max(3rem,calc((100vw-1280px)/2+3rem))] lg:pr-16">
+      <div className="grid xl:grid-cols-2">
+        <Reveal className="mx-auto w-full max-w-[1280px] px-5 py-20 sm:px-8 md:py-28 lg:px-12 lg:py-32 xl:mx-0 xl:max-w-none xl:pl-[max(3rem,calc((100vw-1280px)/2+3rem))] xl:pr-16">
           <Eyebrow tone="ember">{HUB_CONTACT.eyebrow}</Eyebrow>
           <SectionTitle id="lien-he-title">{HUB_CONTACT.title}</SectionTitle>
           <p className="mt-5 max-w-[34rem] text-lead leading-relaxed text-hub-ink-soft">

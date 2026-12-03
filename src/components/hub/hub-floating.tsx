@@ -8,18 +8,23 @@ import { FacebookIcon } from "@/components/shared/social-icons";
 /** Floating buttons, bottom right: back to top, Facebook page, Zalo, hotline. */
 export function HubFloating({ phone, phoneHref, zalo, facebook }: { phone: string; phoneHref: string; zalo: string; facebook?: string }) {
   const [deep, setDeep] = useState(false);
+  // phones: the contact buttons wait until the visitor scrolls past the hero text they would cover
+  const [past, setPast] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setDeep(window.scrollY > 700);
+    const onScroll = () => {
+      setDeep(window.scrollY > 700);
+      setPast(window.scrollY > 360);
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const circle = "grid size-12 place-items-center rounded-full shadow-[0_6px_20px_rgb(24_24_27/0.14)] transition-transform duration-300 [transition-timing-function:cubic-bezier(0.34,1.56,0.64,1)] hover:scale-110";
+  const circle = "grid size-11 place-items-center rounded-full sm:size-12 shadow-[0_6px_20px_rgb(24_24_27/0.14)] transition-transform duration-300 [transition-timing-function:cubic-bezier(0.34,1.56,0.64,1)] hover:scale-110";
 
   return (
-    <div className="pb-safe fixed bottom-4 right-4 z-40 flex flex-col items-center gap-2.5 sm:bottom-6 sm:right-6">
+    <div className={cn("pb-safe fixed bottom-4 right-3 z-40 flex flex-col items-center gap-2 transition-[opacity,translate] duration-300 sm:bottom-6 sm:right-6 sm:gap-2.5", !past && "max-sm:pointer-events-none max-sm:translate-y-3 max-sm:opacity-0")}>
       <button
         type="button"
         aria-label="Lên đầu trang"

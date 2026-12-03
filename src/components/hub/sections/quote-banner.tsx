@@ -18,8 +18,8 @@ export function QuoteBanner({ verticalList }: { verticalList: Settings["VERTICAL
       <span aria-hidden className="pointer-events-none absolute -right-24 -top-32 size-[28rem] rounded-full bg-[radial-gradient(circle,rgb(251_191_36/0.22),transparent_65%)]" />
       <span aria-hidden className="pointer-events-none absolute -bottom-40 left-[38%] size-[26rem] rounded-full ring-1 ring-white/10" />
       <span aria-hidden className="pointer-events-none absolute -bottom-24 left-[42%] size-[18rem] rounded-full ring-1 ring-white/10" />
-      <Reveal className={cn(BIZ_WRAP, "relative grid gap-8 py-14 md:py-16 lg:grid-cols-12 lg:items-center lg:gap-10")}>
-        <div className="lg:col-span-5">
+      <Reveal className={cn(BIZ_WRAP, "relative grid gap-8 py-14 md:py-16 xl:grid-cols-12 xl:items-center xl:gap-10")}>
+        <div className="min-w-0 xl:col-span-5">
           <p className="inline-flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.16em] text-mv-gold-soft">
             <span aria-hidden className="h-[3px] w-6 rounded-full bg-mv-gold-soft" /> {HUB_CTA.eyebrow}
           </p>
@@ -29,7 +29,7 @@ export function QuoteBanner({ verticalList }: { verticalList: Settings["VERTICAL
           <p className="mt-4 max-w-[38rem] text-body leading-relaxed text-mv-mist">{HUB_CTA.text}</p>
         </div>
         {/* one card per sector: name + its own numbers (tyres have two) */}
-        <ul className="grid gap-3 sm:grid-cols-3 lg:col-span-7">
+        <ul className="grid min-w-0 gap-3 sm:grid-cols-3 xl:col-span-7">
           {verticalList.map((v) => (
             <li key={v.id} className="flex flex-col rounded-lg bg-white/[0.08] p-4 ring-1 ring-white/15 backdrop-blur-sm">
               <p className="text-[12px] font-semibold uppercase leading-snug tracking-[0.12em] text-mv-gold-soft">{v.name}</p>

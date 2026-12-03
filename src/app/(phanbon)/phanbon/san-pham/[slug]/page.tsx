@@ -59,7 +59,7 @@ const SECTIONS = [
 
 function Spec({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-[120px_1fr] items-start gap-4 py-3.5 sm:grid-cols-[140px_1fr]">
+    <div className="grid grid-cols-[120px_minmax(0,1fr)] items-start gap-4 py-3.5 sm:grid-cols-[140px_minmax(0,1fr)]">
       <dt className="text-body text-ink-muted">{label}</dt>
       <dd className="text-body font-medium text-brand-900">{children}</dd>
     </div>
@@ -117,7 +117,7 @@ export default async function ProductDetailPage({ params }: { params: Params }) 
           <Breadcrumbs items={crumbs} />
         </Container>
 
-        <Container className="grid gap-10 pb-16 pt-8 md:pb-24 lg:grid-cols-[1.05fr_1fr] lg:gap-16">
+        <Container className="grid grid-cols-[minmax(0,1fr)] gap-10 pb-16 pt-8 md:pb-24 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-16">
           <ProductGallery images={product.images} alt={product.name} />
 
           <div className="lg:pt-2">
@@ -142,13 +142,13 @@ export default async function ProductDetailPage({ params }: { params: Params }) 
               <Spec label="Phù hợp cho">{product.crops.join(", ")}</Spec>
             </dl>
 
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Button asChild variant="sun" size="lg" className="sm:flex-1">
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+              <Button asChild variant="sun" size="lg" className="max-[374px]:px-4 max-[374px]:text-body sm:flex-auto">
                 <a href={telHref(site.phone)}>
                   <Phone /> Gọi đặt hàng <span className="tabular-nums">{site.phone}</span>
                 </a>
               </Button>
-              <Button asChild size="lg" className="sm:flex-1">
+              <Button asChild size="lg" className="sm:flex-auto">
                 <Link href={`/phanbon/lien-he?san-pham=${product.slug}`}>
                   <MessageCircle /> Nhận tư vấn
                 </Link>
@@ -169,7 +169,7 @@ export default async function ProductDetailPage({ params }: { params: Params }) 
 
       {/* All detail content is rendered in the HTML (not hidden in tabs) so it's crawlable and scannable. */}
       <div className="bg-surface py-16 md:py-24">
-        <Container className="grid gap-10 lg:grid-cols-[220px_1fr] lg:gap-16">
+        <Container className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-16">
           <nav aria-label="Nội dung sản phẩm" className="hidden lg:block">
             <ul className="sticky top-28 space-y-1">
               {SECTIONS.map((s) => (

@@ -340,7 +340,7 @@ export async function SatThepHome({
       <section aria-labelledby="cta-title" className="py-16 md:py-24">
         <Container>
           <div className="grid items-end gap-8 rounded-2xl border-t-4 border-[#d07a4c] bg-v-island p-8 text-v-on-island sm:p-12 lg:grid-cols-12 lg:p-14">
-            <div className="lg:col-span-7">
+            <div className="min-w-0 lg:col-span-7">
               <Kicker no="—" className="text-white">
                 Liên hệ
               </Kicker>
@@ -349,9 +349,9 @@ export async function SatThepHome({
                 {content.cta.description} {vertical.contactLabel}.
               </p>
             </div>
-            <div className="flex flex-col gap-2 lg:col-span-4 lg:col-start-9">
-              <a href={telHref(vertical.phone)} className="flex items-center justify-between gap-3 rounded-xl bg-v-on-island px-6 py-5 text-v-island transition-opacity hover:opacity-90">
-                <span className="text-h2 font-semibold tabular-nums tracking-[-0.03em]">{vertical.phone}</span>
+            <div className="flex min-w-0 flex-col gap-2 lg:col-span-4 lg:col-start-9">
+              <a href={telHref(vertical.phone)} className="flex items-center justify-between gap-3 rounded-xl bg-v-on-island px-5 py-4 text-v-island transition-opacity hover:opacity-90 sm:px-6 sm:py-5">
+                <span className="text-[clamp(1.375rem,6.5vw,2rem)] font-semibold tabular-nums tracking-[-0.03em] lg:text-h2">{vertical.phone}</span>
                 <Phone className="size-6" aria-hidden />
               </a>
               <Link href={`${base}/lien-he`} className="flex h-13 items-center justify-between gap-3 rounded-xl border border-white/20 px-5 text-body font-medium transition-colors hover:bg-white/10">

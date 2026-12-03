@@ -78,7 +78,7 @@ export function SectionTitle({ id, children, className }: { id: string; children
 /** Small sector tag: light pill + dot + text in the same tone. */
 export function SectorTag({ tone, children, className }: { tone: Tone; children: ReactNode; className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em]", TONE[tone].tint, TONE[tone].ink, className)}>
+    <span className={cn("inline-flex max-w-full items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.06em] sm:tracking-[0.1em]", TONE[tone].tint, TONE[tone].ink, className)}>
       <span aria-hidden className={cn("size-1.5 rounded-full", TONE[tone].solid)} />
       {children}
     </span>

@@ -420,14 +420,14 @@ export async function LopXeHome({
       <section aria-labelledby="cta-title" className="pb-16 md:pb-24">
         <Container>
           <div className="v-band-accent grid gap-8 rounded-2xl p-7 shadow-[0_24px_60px_-30px_rgb(120_45_10/0.6)] sm:p-10 lg:grid-cols-12 lg:items-end lg:gap-8 lg:p-14">
-            <div className="lg:col-span-6">
+            <div className="min-w-0 lg:col-span-6">
               <h2 id="cta-title" className="text-h1 v-display text-v-fg">{content.cta.title}</h2>
               <p className="mt-4 max-w-md text-lead leading-relaxed text-v-mute">{content.cta.description}</p>
             </div>
-            <div className="flex flex-col gap-2 lg:col-span-5 lg:col-start-8">
+            <div className="flex min-w-0 flex-col gap-2 lg:col-span-5 lg:col-start-8">
               {sectorPhones(vertical).map((p) => (
-                <a key={p} href={telHref(p)} className="flex items-center justify-between gap-3 rounded-xl bg-v-accent px-6 py-5 text-v-on-accent transition-colors hover:bg-v-accent-hover">
-                  <span className="text-h2 font-semibold tabular-nums tracking-[-0.03em]">{p}</span>
+                <a key={p} href={telHref(p)} className="flex items-center justify-between gap-3 rounded-xl bg-v-accent px-5 py-4 text-v-on-accent transition-colors hover:bg-v-accent-hover sm:px-6 sm:py-5">
+                  <span className="text-[clamp(1.375rem,6.5vw,2rem)] font-semibold tabular-nums tracking-[-0.03em] lg:text-h2">{p}</span>
                   <Phone className="size-6" aria-hidden />
                 </a>
               ))}
