@@ -4,13 +4,16 @@ import path from "path";
 import { randomUUID } from "crypto";
 import { requireAdmin } from "@/lib/auth/server";
 import { ALLOWED_TYPES, MAX_UPLOAD_BYTES, UPLOAD_DIR } from "@/lib/uploads";
+import { sniffImage } from "@/lib/image-sniff";
 
 /**
  * `POST /api/admin/upload` – image upload for the admin editors (stored on this server's disk).
- * Input: multipart form with one `file` (JPEG, PNG, WebP, GIF or SVG, max 5 MB).
+ * Input: multipart form with one `file` (JPEG, PNG, WebP, GIF, AVIF or SVG, max 5 000 000 bytes).
+ * The format is detected from the file's bytes, not from its name or the browser's label.
  * Output: `200 { url: "/uploads/<name>" }`; `403` without an ADMIN session; `400` for a missing file,
- * a type outside the allowlist or an oversized file.
- * Flow: require ADMIN → check MIME type and size → write under DATA_DIR/uploads with a random name
+ * content that is not a supported image, or an oversized file.
+ * Flow: require ADMIN → check size → detect the real format → write under DATA_DIR/uploads with a random name
+ * and the extension of the DETECTED format
  * (never the client's file name) → the file is then served by `app/uploads/[file]` with
  * `Content-Security-Policy: default-src 'none'`, so an SVG cannot run scripts.
  */
@@ -25,12 +28,19 @@ export async function POST(req: Request) {
   const file = form.get("file");
   if (!(file instanceof File)) return NextResponse.json({ error: "Thiếu file" }, { status: 400 });
 
-  const ext = ALLOWED_TYPES[file.type];
-  if (!ext) return NextResponse.json({ error: "Chỉ hỗ trợ JPG, PNG, WEBP, GIF, SVG" }, { status: 400 });
-  if (file.size > MAX_UPLOAD_BYTES) return NextResponse.json({ error: "File tối đa 5MB" }, { status: 400 });
+  if (file.size > MAX_UPLOAD_BYTES) return NextResponse.json({ error: "Ảnh tối đa 5 MB – hãy giảm kích thước ảnh rồi tải lại" }, { status: 400 });
+
+  // The browser's `file.type` comes from the file NAME (a WebP saved as "photo.jpg" is reported as
+  // image/jpeg). Detect the real format from the bytes and store the file with the matching extension,
+  // otherwise the backend later rejects it (422 IMAGE_INVALID: header ≠ declared type).
+  const bytes = Buffer.from(await file.arrayBuffer());
+  const format = sniffImage(bytes);
+  if (!format || !ALLOWED_TYPES[format.mime]) {
+    return NextResponse.json({ error: "File không phải ảnh JPG, PNG, WebP, GIF, AVIF hoặc SVG (ảnh HEIC của iPhone cần chuyển sang JPG trước)" }, { status: 400 });
+  }
 
   await fs.mkdir(UPLOAD_DIR, { recursive: true });
-  const name = `${Date.now()}-${randomUUID().slice(0, 8)}${ext}`;
-  await fs.writeFile(path.join(UPLOAD_DIR, name), Buffer.from(await file.arrayBuffer()));
+  const name = `${Date.now()}-${randomUUID().slice(0, 8)}${format.ext}`;
+  await fs.writeFile(path.join(UPLOAD_DIR, name), bytes);
   return NextResponse.json({ url: `/uploads/${name}` });
 }

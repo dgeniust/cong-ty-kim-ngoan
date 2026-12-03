@@ -28,6 +28,7 @@ import type { AdminProduct as BeAdminProduct, ImagePlanItem } from "@/types/api"
 import { encodeBlocks } from "./content-codec";
 import { toRichHtml } from "@/lib/rich-text/format";
 import { sanitizeRichText } from "@/lib/rich-text/sanitize.server";
+import { sniffImage } from "@/lib/image-sniff";
 
 /** Thrown for problems that belong to one form field. */
 export class FieldError extends Error {
@@ -36,7 +37,6 @@ export class FieldError extends Error {
   }
 }
 
-const MIME_BY_EXT: Record<string, string> = { ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp", ".gif": "image/gif", ".avif": "image/avif" };
 const PUBLIC_DIR = path.resolve(/* turbopackIgnore: true */ process.cwd(), "public");
 
 /** URL without query/hash — presigned URLs change their signature, not their path. */
@@ -54,9 +54,6 @@ async function loadImageFile(src: string, field: string): Promise<File> {
     full = path.resolve(/* turbopackIgnore: true */ PUBLIC_DIR, "." + path.posix.normalize(src));
     if (!full.startsWith(PUBLIC_DIR + path.sep)) throw new FieldError(field, `Đường dẫn ảnh không hợp lệ: ${src}`);
   }
-  const ext = path.extname(full).toLowerCase();
-  const type = MIME_BY_EXT[ext];
-  if (!type || !(ACCEPTED_IMAGE_TYPES as readonly string[]).includes(type)) throw new FieldError(field, `Backend chỉ nhận JPEG, PNG, GIF, WebP, AVIF: ${src}`);
   let buf: Buffer;
   try {
     buf = await fs.readFile(/* turbopackIgnore: true */ full);
@@ -64,7 +61,14 @@ async function loadImageFile(src: string, field: string): Promise<File> {
     throw new FieldError(field, `Không đọc được ảnh ${src} trên máy chủ`);
   }
   if (buf.byteLength > MAX_IMAGE_BYTES) throw new FieldError(field, `Ảnh ${src} vượt quá 5 MB`);
-  return new File([new Uint8Array(buf)], path.basename(full), { type });
+  // Declare the REAL format (read from the bytes), never the one implied by the file name: files uploaded
+  // before this check existed may be e.g. WebP saved as ".jpg", which the backend rejects (IMAGE_INVALID).
+  const format = sniffImage(buf);
+  if (!format || !(ACCEPTED_IMAGE_TYPES as readonly string[]).includes(format.mime)) {
+    throw new FieldError(field, `Ảnh ${path.basename(full)} không phải JPEG, PNG, GIF, WebP hoặc AVIF – hãy tải ảnh khác`);
+  }
+  const name = path.basename(full, path.extname(full)) + format.ext;
+  return new File([new Uint8Array(buf)], name, { type: format.mime });
 }
 
 /** Expire the public cache tags of a resource (read-your-own-writes on the website). */
