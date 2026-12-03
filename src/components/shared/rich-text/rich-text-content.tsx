@@ -1,5 +1,5 @@
 import { sanitizeRichText } from "@/lib/rich-text/sanitize.server";
-import { cn } from "@/lib/utils";
+import { RichTextHtml } from "./rich-text-html";
 
 /**
  * Renders stored rich text (HTML or legacy plain text) on a public page. Server Component.
@@ -12,7 +12,5 @@ import { cn } from "@/lib/utils";
  * never pass unsanitized HTML to it.
  */
 export function RichTextContent({ html, className }: { html: string | null | undefined; className?: string }) {
-  const safe = sanitizeRichText(html);
-  if (!safe) return null;
-  return <div className={cn("rich-text", className)} dangerouslySetInnerHTML={{ __html: safe }} />;
+  return <RichTextHtml safeHtml={sanitizeRichText(html)} className={className} />;
 }

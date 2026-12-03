@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, ArrowUpRight, Columns2, Eye, Heading2, Image as ImageIcon, List, Loader2, Monitor, Newspaper, PencilLine, Pilcrow, Plus, Quote, Search, Smartphone, Trash2, X } from "lucide-react";
 import { deleteArticleAction, upsertArticleAction, type FieldErrors } from "@/app/admin/actions";
@@ -14,6 +14,7 @@ import { articleSchema, SECTIONS_BY_SITE, type ArticleSite, type StoredArticle }
 import type { ArticleBlock } from "@/types/phanbon";
 import type { Vertical } from "@/lib/verticals";
 import type { PreviewMessage } from "./article-preview-frame";
+import { DevicePreview, Segmented, useWide, WIDE, type PreviewDevice, type PreviewMode } from "./preview/live-preview";
 import { cn } from "@/lib/utils";
 import { useSlugCheck } from "@/hooks/use-slug-check";
 import { BTN_DANGER, BTN_PRIMARY, BTN_TEXT, ImagesField, PageHeader, SlugHint, TextField, Toggle } from "./notion-ui";
@@ -320,8 +321,8 @@ const PROP_INPUT = "w-full rounded-md px-2 py-1.5 text-sm text-hub-ink outline-n
 function ArticlePeek({ site, original, initial, preview, onClose, onDelete, onSaved }: { site: ArticleSite; original: { section: Section; slug: string } | null; initial: Draft; preview: PreviewContext; onClose: () => void; onDelete: () => void; onSaved: () => void }) {
   // write / split (write + live preview) / preview only; split needs a wide screen, so it starts there on desktops
   const wide = useWide();
-  const [mode, setMode] = useState<"edit" | "split" | "preview">(() => (typeof window !== "undefined" && window.innerWidth >= WIDE ? "split" : "edit"));
-  const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
+  const [mode, setMode] = useState<PreviewMode>(() => (typeof window !== "undefined" && window.innerWidth >= WIDE ? "split" : "edit"));
+  const [device, setDevice] = useState<PreviewDevice>("desktop");
   const [focusBlock, setFocusBlock] = useState<{ index: number; at: number } | null>(null);
   const shown = mode === "split" && !wide ? "edit" : mode;
   const showEditor = shown !== "preview";
@@ -704,40 +705,6 @@ function BlockEditor({ block, index, count, error, onChange, onMove, onRemove }:
 
 /* ---------------- Live preview ---------------- */
 
-const WIDE = 1200;
-const subscribeWide = (cb: () => void) => {
-  const mq = window.matchMedia(`(min-width: ${WIDE}px)`);
-  mq.addEventListener("change", cb);
-  return () => mq.removeEventListener("change", cb);
-};
-/** True on screens wide enough for the editor and the preview side by side. */
-function useWide() {
-  return useSyncExternalStore(subscribeWide, () => window.matchMedia(`(min-width: ${WIDE}px)`).matches, () => false);
-}
-
-function Segmented<T extends string>({ label, value, onChange, options, iconOnly }: { label: string; value: T; onChange: (v: T) => void; options: { value: T; label: string; icon: typeof Eye }[]; iconOnly?: boolean }) {
-  return (
-    <div role="radiogroup" aria-label={label} className="flex rounded-md bg-hub-canvas p-0.5">
-      {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          role="radio"
-          aria-checked={value === o.value}
-          aria-label={iconOnly ? o.label : undefined}
-          title={iconOnly ? o.label : undefined}
-          onClick={() => onChange(o.value)}
-          className={cn("inline-flex h-7 items-center gap-1.5 rounded px-2 text-[13px] transition-colors", value === o.value ? "bg-hub-paper font-medium text-hub-ink shadow-[0_1px_2px_rgb(0_0_0/0.08)]" : "text-hub-ink/55 hover:text-hub-ink")}
-        >
-          <o.icon className="size-3.5" aria-hidden />
-          {!iconOnly && <span className="hidden sm:inline">{o.label}</span>}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-const FRAME_WIDTH = { desktop: 1280, mobile: 390 } as const;
 
 /** What the frame draws: the draft as the page would show it (empty blocks are left out, as on save). */
 function previewMessage(site: ArticleSite, d: Draft, ctx: PreviewContext): PreviewMessage {
@@ -762,72 +729,20 @@ function previewMessage(site: ArticleSite, d: Draft, ctx: PreviewContext): Previ
 }
 
 /**
- * The article rendered by /admin/xem-truoc inside an iframe, at a real viewport width (1280 px desktop or 390 px phone)
- * and scaled down to fit, so the page's responsive layout is exactly what visitors get.
+ * The article rendered by /admin/xem-truoc inside an iframe, at a real viewport width (desktop or phone),
+ * scaled to fit (shared frame: components/admin/preview/live-preview.tsx).
  */
-function PreviewPane({ site, draft, preview, device, focus }: { site: ArticleSite; draft: Draft; preview: PreviewContext; device: "desktop" | "mobile"; focus: { index: number; at: number } | null }) {
-  const boxRef = useRef<HTMLDivElement>(null);
-  const frameRef = useRef<HTMLIFrameElement>(null);
-  const [ready, setReady] = useState(false);
-  const [box, setBox] = useState({ w: 0, h: 0 });
-  const width = FRAME_WIDTH[device];
-  const pad = device === "mobile" ? 48 : 32;
-  const scale = box.w ? Math.min(1, (box.w - pad) / width) : 0;
-  const height = device === "mobile" ? Math.min(844, (box.h - pad) / Math.max(scale, 0.01)) : (box.h - pad) / Math.max(scale, 0.01);
-
-  useEffect(() => {
-    const el = boxRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([e]) => setBox({ w: e.contentRect.width, h: e.contentRect.height }));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-
-  // the frame says when it is listening
-  useEffect(() => {
-    const onMessage = (e: MessageEvent) => {
-      if (e.origin === window.location.origin && e.source === frameRef.current?.contentWindow && e.data?.type === "kn-preview-ready") setReady(true);
-    };
-    window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
-  }, []);
-
-  // send the draft (lightly debounced while typing)
+function PreviewPane({ site, draft, preview, device, focus }: { site: ArticleSite; draft: Draft; preview: PreviewContext; device: PreviewDevice; focus: { index: number; at: number } | null }) {
   const message = useMemo(() => previewMessage(site, draft, preview), [site, draft, preview]);
-  useEffect(() => {
-    if (!ready) return;
-    const t = setTimeout(() => frameRef.current?.contentWindow?.postMessage(message, window.location.origin), 120);
-    return () => clearTimeout(t);
-  }, [message, ready]);
-
-  useEffect(() => {
-    if (ready && focus) frameRef.current?.contentWindow?.postMessage({ type: "kn-preview-focus", index: focus.index } satisfies PreviewMessage, window.location.origin);
-  }, [focus, ready]);
-
+  const extra = useMemo(() => (focus ? ({ type: "kn-preview-focus", index: focus.index } satisfies PreviewMessage) : undefined), [focus]);
   return (
-    <section aria-label="Xem trước bài viết" className="flex min-w-0 flex-1 flex-col bg-hub-canvas">
-      <p className="flex items-center justify-between gap-3 border-b border-hub-line px-4 py-2 text-[12px] text-hub-ink/50">
-        <span className="inline-flex items-center gap-1.5">
-          <Eye className="size-3.5" aria-hidden /> Xem trước – bài hiển thị đúng như trên website{draft.draft ? " (đang là bản nháp)" : ""}
-        </span>
-        <span className="tabular-nums">{width}px{scale && scale < 1 ? ` · thu nhỏ ${Math.round(scale * 100)}%` : ""}</span>
-      </p>
-      <div ref={boxRef} className="relative min-h-0 flex-1 overflow-hidden">
-        {scale > 0 && (
-          <div
-            className={cn("absolute left-1/2 top-4 -translate-x-1/2 overflow-hidden bg-white", device === "mobile" ? "rounded-[28px] shadow-[0_0_0_8px_#1f1f1f,0_20px_50px_rgb(0_0_0/0.25)]" : "rounded-md shadow-[0_0_0_1px_var(--color-hub-line),0_12px_32px_rgb(0_0_0/0.10)]")}
-            style={{ width: width * scale, height: height * scale }}
-          >
-            <iframe
-              ref={frameRef}
-              src="/admin/xem-truoc"
-              title="Xem trước bài viết"
-              className="origin-top-left border-0"
-              style={{ width, height, transform: `scale(${scale})` }}
-            />
-          </div>
-        )}
-      </div>
-    </section>
+    <DevicePreview
+      src="/admin/xem-truoc"
+      title="Xem trước bài viết"
+      message={message}
+      extra={extra}
+      device={device}
+      caption={`Xem trước – bài hiển thị đúng như trên website${draft.draft ? " (đang là bản nháp)" : ""}`}
+    />
   );
 }

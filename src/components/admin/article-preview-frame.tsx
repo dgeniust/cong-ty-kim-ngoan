@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { PbArticleCallCard, PbArticleView, type PbArticleViewData } from "@/components/phanbon/catalog/pb-article-view";
 import { VArticleView, type VArticleViewData } from "@/components/verticals/v-article-view";
 import type { Vertical } from "@/lib/verticals";
+import { usePreviewData } from "./preview/live-preview";
 
 /** Messages between the editor (parent window) and this frame. */
 export type PreviewMessage =
@@ -14,24 +14,14 @@ type Data = Extract<PreviewMessage, { type: "kn-preview-data" }>;
 
 /** Draws the article sent by the editor with the live page components; links are inert. */
 export function ArticlePreviewFrame() {
-  const [data, setData] = useState<Data | null>(null);
-
-  useEffect(() => {
-    const onMessage = (e: MessageEvent<PreviewMessage>) => {
-      if (e.origin !== window.location.origin || e.source !== window.parent) return;
-      const m = e.data;
-      if (m?.type === "kn-preview-data") setData(m);
-      if (m?.type === "kn-preview-focus") {
-        const el = document.querySelector<HTMLElement>(`[data-block="${m.index}"]`);
-        if (!el) return;
-        el.scrollIntoView({ behavior: "smooth", block: "center" });
-        el.animate([{ outline: "3px solid rgb(35 131 226 / 0.55)", outlineOffset: "6px" }, { outline: "3px solid rgb(35 131 226 / 0)", outlineOffset: "6px" }], { duration: 1400, easing: "ease-out" });
-      }
-    };
-    window.addEventListener("message", onMessage);
-    window.parent.postMessage({ type: "kn-preview-ready" }, window.location.origin);
-    return () => window.removeEventListener("message", onMessage);
-  }, []);
+  const data = usePreviewData<Data>("kn-preview-data", (m) => {
+    const msg = m as PreviewMessage | undefined;
+    if (msg?.type !== "kn-preview-focus") return;
+    const el = document.querySelector<HTMLElement>(`[data-block="${msg.index}"]`);
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    el.animate([{ outline: "3px solid rgb(35 131 226 / 0.55)", outlineOffset: "6px" }, { outline: "3px solid rgb(35 131 226 / 0)", outlineOffset: "6px" }], { duration: 1400, easing: "ease-out" });
+  });
 
   if (!data) return <p className="grid min-h-screen place-items-center text-sm text-neutral-500">Đang tải bản xem trước…</p>;
 
