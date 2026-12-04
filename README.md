@@ -232,7 +232,7 @@ explanation: [`docs/AUTH-VA-BAO-MAT.md`](./docs/AUTH-VA-BAO-MAT.md). Admin respo
 with tokens/passwords masked. Pages never show configuration names or raw exceptions.
 
 **Caching.** Catalog products, articles and category pages are prerendered (SSG) with
-`generateStaticParams`; items added later render on demand. `next/image` serves AVIF/WebP with a 30-day cache TTL.
+`generateStaticParams`; items added later render on demand. `next/image` serves WebP (AVIF was dropped: its slow first encode delayed gallery photos by 2–3 s) with a 30-day cache TTL; the product gallery pre-loads the large photos in the background (`product-gallery.tsx`).
 
 **Error and loading UI.** Every route group has an `error.tsx` built on `components/shared/error-view.tsx`
 (retry + way home); `global-error.tsx` covers the root layout. List and detail routes have `loading.tsx`

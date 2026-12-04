@@ -104,3 +104,39 @@ Sản phẩm, danh mục, tin tức và lời nhắn liên hệ vẫn dùng API 
   - Bản nháp bài "Giới thiệu" cũng đọc được qua API, dù không hiện trên website.
 - Ảnh trong nội dung (banner, logo…) hiện chỉ nhận **đường dẫn ảnh**. Muốn tải ảnh từ máy lên cho các chỗ này thì backend cần thêm API upload ảnh dùng chung.
 - Lịch mùa vụ (`constants/hub-extras.ts`) không hiện ở trang nào nên không đưa vào danh sách key.
+
+---
+
+## 6. Bổ sung 04/12/2026 (tối): API tin tức, ảnh gallery, sidebar admin
+
+**API tin tức** – đã chạy thử **trên backend thật** (tài khoản admin):
+- [x] Admin → Bài viết → Phân bón → "Viết bài mới" (chuyên mục Tin tức), kèm ảnh bìa tải từ máy:
+  - `POST /api/v1/admin/news` dạng multipart, có thumbnail;
+  - bài hiện ngay ở `/phanbon/tin-tuc`, trang chi tiết `/phanbon/tin-tuc/{slug}`, `/tin-tuc` (hub) và khối tin trên trang chủ.
+- [x] Sửa tiêu đề và chuyển sang nháp (`PUT`): bài ẩn khỏi website, trang chi tiết trả 404, ảnh bìa được giữ.
+  Đăng lại thì trang chi tiết trả 200. Xoá (`DELETE`) thì bài biến khỏi backend và trang chi tiết trả 404.
+- [x] Tin Lốp xe: `/lopxe/tin-tuc/{slug}` hiển thị đúng; `/satthep/tin-tuc/{slug}` trả 404 (đúng chuyên trang).
+- [x] `tools/api-smoke/check.mjs --write` trên backend thật: **65/65 bước đạt** (mọi API, kể cả news, common, contact).
+  Dữ liệu tạm đều đã tự xoá.
+- Ghi chú: lúc kiểm tra, backend **chưa có bài tin tức nào**, nên website chưa hiện tin.
+  - Viết bài trong Admin → Bài viết (chuyên mục "Tin tức") thì bài hiện ngay.
+  - Bài tạo thẳng qua Swagger/API (không qua admin) sẽ hiện trên các trang danh sách sau tối đa 60 giây (thời gian cache).
+
+**Ảnh gallery tải chậm 2–3 giây (tester báo):** **đúng như tester đoán** – nguyên nhân là việc resize ảnh, không phải API.
+- Ảnh nhỏ (thumbnail) được tạo ở cỡ khoảng 128–256 px. Bấm vào thì ảnh lớn (khoảng 750–1920 px) mới được yêu cầu **lần đầu**.
+- Lúc đó máy chủ ảnh phải tải ảnh gốc từ bucket (tối đa 5 MB) rồi nén lại (AVIF nén rất chậm), sau đó mới gửi về trình duyệt.
+- Code cũ còn mount lại ảnh và chạy hiệu ứng mờ dần, nên ảnh đã có sẵn cũng bị nháy.
+- Đã sửa:
+  - `src/components/phanbon/catalog/product-gallery.tsx`:
+    - ảnh lớn của các ảnh còn lại được tải ngầm ngay khi ảnh đầu hiện xong, và tải ngay khi rê chuột hoặc chạm vào thumbnail;
+    - các ảnh xếp chồng trong cùng một khung, chuyển ảnh chỉ đổi độ mờ, không mount lại;
+    - nếu ảnh lớn chưa xong thì hiện tạm thumbnail làm mờ.
+  - `next.config.ts`: chỉ dùng WebP (nén nhanh hơn AVIF nhiều lần).
+- Đo trên máy: các ảnh lớn đã được tải trước khi bấm; bấm thumbnail thì ảnh lớn hiện sau khoảng 190 ms (đúng bằng thời gian hiệu ứng).
+- Còn lại: URL ảnh của backend có chữ ký thay đổi khoảng 15 phút một lần, nên máy chủ ảnh phải resize lại sau mỗi lần URL đổi.
+  Lần resize đó giờ chạy ngầm, khách không phải chờ.
+
+**Sidebar admin không cuộn được:** `src/components/admin/admin-shell.tsx`.
+- Phần menu giờ tự cuộn riêng.
+- "Hướng dẫn sử dụng", "Xem website" và "Đăng xuất" luôn ghim ở đáy.
+- Đã kiểm tra ở khổ 1366×600 và trên điện thoại 390×640 (menu mở): 2 nút luôn nhìn thấy, mục cuối của menu cuộn tới được.

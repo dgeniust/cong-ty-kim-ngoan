@@ -100,7 +100,7 @@ export function AdminShell({
     );
 
   const sidebar = (
-    <div className="flex h-full flex-col">
+    <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center gap-1">
         <Link
           href="/admin"
@@ -119,88 +119,92 @@ export function AdminShell({
         <NotifyCenter />
       </div>
 
-      <nav
-        aria-label="Trang quản trị"
-        data-tour="nav-pages"
-        className="mt-4 space-y-0.5"
-      >
-        {pages.map((p) => (
-          <Link
-            key={p.href}
-            href={p.href}
-            aria-current={isActive(p.href) ? "page" : undefined}
-            className={item(isActive(p.href))}
-          >
-            <p.icon className="size-4 shrink-0" strokeWidth={1.8} aria-hidden />{" "}
-            {p.label}
-            {"badge" in p && p.badge && <ContactUnreadBadge count={unread} />}
-          </Link>
-        ))}
-      </nav>
-
-      <div data-tour="nav-content" className="mt-6">
-        <p className="px-2.5 text-[12px] font-medium text-hub-ink/45">Nội dung chuyên trang</p>
-        <nav aria-label="Nội dung chuyên trang" className="mt-1 space-y-0.5">
-          {contents.map((c) => (
-            <Link key={c.href} href={c.href} aria-current={isActive(c.href) ? "page" : undefined} className={item(isActive(c.href))}>
-              <FileText className="size-4 shrink-0" strokeWidth={1.8} aria-hidden />
-              <span className="flex-1">{c.label}</span>
-              <span aria-hidden className={cn("size-1.5 rounded-full", SECTOR_DOT[c.id])} />
-            </Link>
-          ))}
-        </nav>
-      </div>
-
-      <div data-tour="nav-products" className="mt-6">
-        <p className="px-2.5 text-[12px] font-medium text-hub-ink/45">
-          Cơ sở dữ liệu sản phẩm
-        </p>
-        <nav aria-label="Sản phẩm" className="mt-1 space-y-0.5">
-          {dbs.map((d) => (
+      {/* menu scrolls on its own; the guide, "Xem website" and "Đăng xuất" stay pinned at the bottom (short screens) */}
+      <div className="-mx-1 mt-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-2 [scrollbar-width:thin]">
+        <nav
+          aria-label="Trang quản trị"
+          data-tour="nav-pages"
+          className="mt-4 space-y-0.5"
+        >
+          {pages.map((p) => (
             <Link
-              key={d.href}
-              href={d.href}
-              aria-current={isActive(d.href) ? "page" : undefined}
-              className={item(isActive(d.href))}
+              key={p.href}
+              href={p.href}
+              aria-current={isActive(p.href) ? "page" : undefined}
+              className={item(isActive(p.href))}
             >
-              <Package
-                className="size-4 shrink-0"
-                strokeWidth={1.8}
-                aria-hidden
-              />
-              <span className="flex-1">{d.label}</span>
-              <span
-                aria-hidden
-                className={cn("size-1.5 rounded-full", SECTOR_DOT[d.id])}
-              />
-              <span className="text-[12px] tabular-nums text-hub-ink/45">
-                {counts[d.id]}
-              </span>
+              <p.icon className="size-4 shrink-0" strokeWidth={1.8} aria-hidden />{" "}
+              {p.label}
+              {"badge" in p && p.badge && <ContactUnreadBadge count={unread} />}
             </Link>
           ))}
         </nav>
+
+        <div data-tour="nav-content" className="mt-6">
+          <p className="px-2.5 text-[12px] font-medium text-hub-ink/45">Nội dung chuyên trang</p>
+          <nav aria-label="Nội dung chuyên trang" className="mt-1 space-y-0.5">
+            {contents.map((c) => (
+              <Link key={c.href} href={c.href} aria-current={isActive(c.href) ? "page" : undefined} className={item(isActive(c.href))}>
+                <FileText className="size-4 shrink-0" strokeWidth={1.8} aria-hidden />
+                <span className="flex-1">{c.label}</span>
+                <span aria-hidden className={cn("size-1.5 rounded-full", SECTOR_DOT[c.id])} />
+              </Link>
+            ))}
+          </nav>
+        </div>
+
+        <div data-tour="nav-products" className="mt-6">
+          <p className="px-2.5 text-[12px] font-medium text-hub-ink/45">
+            Cơ sở dữ liệu sản phẩm
+          </p>
+          <nav aria-label="Sản phẩm" className="mt-1 space-y-0.5">
+            {dbs.map((d) => (
+              <Link
+                key={d.href}
+                href={d.href}
+                aria-current={isActive(d.href) ? "page" : undefined}
+                className={item(isActive(d.href))}
+              >
+                <Package
+                  className="size-4 shrink-0"
+                  strokeWidth={1.8}
+                  aria-hidden
+                />
+                <span className="flex-1">{d.label}</span>
+                <span
+                  aria-hidden
+                  className={cn("size-1.5 rounded-full", SECTOR_DOT[d.id])}
+                />
+                <span className="text-[12px] tabular-nums text-hub-ink/45">
+                  {counts[d.id]}
+                </span>
+              </Link>
+            ))}
+          </nav>
+        </div>
+
+        <div data-tour="nav-articles" className="mt-6">
+          <p className="px-2.5 text-[12px] font-medium text-hub-ink/45">Bài viết</p>
+          <nav aria-label="Bài viết" className="mt-1 space-y-0.5">
+            {articleDbs.map((d) => (
+              <Link key={d.href} href={d.href} aria-current={isActive(d.href) ? "page" : undefined} className={item(isActive(d.href))}>
+                <Newspaper className="size-4 shrink-0" strokeWidth={1.8} aria-hidden />
+                <span className="flex-1">{d.label}</span>
+                <span aria-hidden className={cn("size-1.5 rounded-full", SECTOR_DOT[d.id])} />
+                <span className="text-[12px] tabular-nums text-hub-ink/45">{articleCounts[d.id]}</span>
+              </Link>
+            ))}
+          </nav>
+        </div>
+
       </div>
 
-      <div data-tour="nav-articles" className="mt-6">
-        <p className="px-2.5 text-[12px] font-medium text-hub-ink/45">Bài viết</p>
-        <nav aria-label="Bài viết" className="mt-1 space-y-0.5">
-          {articleDbs.map((d) => (
-            <Link key={d.href} href={d.href} aria-current={isActive(d.href) ? "page" : undefined} className={item(isActive(d.href))}>
-              <Newspaper className="size-4 shrink-0" strokeWidth={1.8} aria-hidden />
-              <span className="flex-1">{d.label}</span>
-              <span aria-hidden className={cn("size-1.5 rounded-full", SECTOR_DOT[d.id])} />
-              <span className="text-[12px] tabular-nums text-hub-ink/45">{articleCounts[d.id]}</span>
-            </Link>
-          ))}
-        </nav>
-      </div>
-
-      <div className="mt-auto pt-3">
+      <div className="shrink-0 pt-2">
         <GuideButton className="mb-2 bg-hub-paper shadow-[0_0_0_1px_var(--color-hub-line)]" />
       </div>
       <div
         data-tour="nav-footer"
-        className="space-y-0.5 border-t border-hub-line pt-3"
+        className="shrink-0 space-y-0.5 border-t border-hub-line pt-3"
       >
         <a href="/" target="_blank" rel="noopener" className={item(false)}>
           <ExternalLink className="size-4" strokeWidth={1.8} aria-hidden /> Xem
@@ -247,7 +251,7 @@ export function AdminShell({
 
         <aside
           className={cn(
-            "fixed inset-y-0 left-0 z-30 w-64 border-r border-hub-line bg-hub-canvas p-3 transition-transform duration-200 lg:translate-x-0",
+            "fixed inset-y-0 left-0 z-30 flex h-dvh w-64 flex-col overflow-hidden border-r border-hub-line bg-hub-canvas p-3 transition-transform duration-200 lg:translate-x-0",
             open ? "translate-x-0 pt-14" : "-translate-x-full",
           )}
         >

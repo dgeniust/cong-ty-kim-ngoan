@@ -39,7 +39,10 @@ const nextConfig: NextConfig = {
     agentFeedback: true,
   },
   images: {
-    formats: ["image/avif", "image/webp"],
+    // WebP only: the first request of every new size/photo is resized on the fly, and AVIF encoding is several
+    // times slower than WebP – it made product photos appear 2–3 s after a click (tester report). WebP is
+    // supported by every current browser and is still far smaller than the JPEG/PNG originals.
+    formats: ["image/webp"],
     qualities: [75, 90],
     minimumCacheTTL: 60 * 60 * 24 * 30,
     // Presigned bucket URLs change their signature every ~15 min, and each new URL is a new cache entry.
