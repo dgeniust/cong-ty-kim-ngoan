@@ -63,10 +63,3 @@ export function decodeContent(content: string): ArticleBlock[] {
     });
 }
 
-/** First paragraph, trimmed to ~`max` chars – fallback excerpt when the backend has none. */
-export function excerptFromBlocks(blocks: ArticleBlock[], max = 220): string {
-  const text = blocks.find((b) => b.type === "p")?.text.replace(/\s+/g, " ").trim() ?? "";
-  if (text.length <= max) return text;
-  const cut = text.lastIndexOf(" ", max);
-  return `${text.slice(0, cut > 0 ? cut : max)}…`;
-}

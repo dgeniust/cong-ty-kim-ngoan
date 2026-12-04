@@ -154,15 +154,14 @@ export function HubHeader({ company: COMPANY, nav: HUB_NAV }: { company: HeaderC
           {/* brand: lotus mark on the left, company name to its right – always links to the company home page */}
           <Link
             href="/"
-            aria-label={`${COMPANY.prefix} ${COMPANY.name} – Trang chủ`}
             className="group flex shrink-0 items-center gap-3 rounded-md text-hub-ink transition-colors group-data-[dark]/hd:text-white lg:gap-3.5"
           >
             <BrandMark eager className="h-9 min-[375px]:h-10 lg:h-12" />
             <span className="flex flex-col gap-1.5">
               <span className="block logo-prefix text-hub-ink-soft group-data-[dark]/hd:text-white/75">
-                {COMPANY.prefix}
+                {COMPANY.prefix}{" "}
               </span>
-              <span className="block text-[1.2rem] font-extrabold uppercase leading-none tracking-[0.01em] min-[375px]:text-[1.375rem] transition-transform duration-300 ease-soft group-hover:-translate-y-px lg:text-[1.75rem]">{COMPANY.name}</span>
+              <span className="block text-[1.2rem] font-extrabold uppercase leading-none tracking-[0.01em] min-[375px]:text-[1.375rem] transition-transform duration-300 ease-soft group-hover:-translate-y-px lg:text-[1.75rem]">{COMPANY.name}<span className="sr-only"> – Trang chủ</span></span>
             </span>
           </Link>
 

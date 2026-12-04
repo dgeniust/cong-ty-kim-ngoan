@@ -33,7 +33,7 @@ export const DETAIL_THEME: Record<
   pb: {
     fg: "text-brand-900",
     mute: "text-ink-muted",
-    accent: "text-brand-600",
+    accent: "text-brand-700",
     card: "bg-white",
     raise: "bg-surface",
     line: "border-brand-900/10",

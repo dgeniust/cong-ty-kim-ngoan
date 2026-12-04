@@ -6,4 +6,3 @@ import type { SiteType } from "@/types/api";
 import type { VerticalId } from "@/lib/verticals";
 
 export const SITE_TYPE_OF: Record<VerticalId, SiteType> = { phanbon: 1, satthep: 2, lopxe: 3 };
-export const SITE_OF_TYPE: Record<SiteType, VerticalId> = { 1: "phanbon", 2: "satthep", 3: "lopxe" };

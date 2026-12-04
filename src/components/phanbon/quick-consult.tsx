@@ -3,17 +3,14 @@
 import { telHref } from "@/lib/verticals";
 import { useId, useState } from "react";
 import { CheckCircle2, Loader2 } from "lucide-react";
-import { z } from "zod";
+import * as z from "zod/mini";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/shared/container";
 
 const schema = z.object({
-  name: z.string().trim().min(2, "Nhập họ tên để kỹ thuật viên tiện xưng hô"),
-  phone: z
-    .string()
-    .trim()
-    .regex(/^(0|\+84)(\s?\d){9}$/, "Số điện thoại cần 10 số, ví dụ 0909 123 456"),
-  crop: z.string().trim(),
+  name: z.string().check(z.trim(), z.minLength(2, "Nhập họ tên để kỹ thuật viên tiện xưng hô")),
+  phone: z.string().check(z.trim(), z.regex(/^(0|\+84)(\s?\d){9}$/, "Số điện thoại cần 10 số, ví dụ 0909 123 456")),
+  crop: z.string().check(z.trim()),
 });
 type Values = z.infer<typeof schema>;
 type Errors = Partial<Record<keyof Values, string>>;

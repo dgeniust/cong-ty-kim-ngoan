@@ -27,6 +27,7 @@ import { sanitizeRichTextClient } from "@/lib/rich-text/sanitize.client";
 import type { VerticalId } from "@/lib/verticals";
 import type { AdminProduct as BeAdminProduct, ImagePlanItem } from "@/types/api";
 import { pendingImage } from "./pending-images";
+import { optimizeImage } from "@/services/upload.service";
 
 /** Thrown for problems that belong to one form field. */
 class FieldError extends Error {
@@ -44,7 +45,8 @@ async function toFile(src: string, field: string): Promise<File> {
   let name = "anh";
   const pending = pendingImage(src);
   if (pending) {
-    blob = pending;
+    // large photos → max 2000 px WebP: faster upload, smaller bucket files, faster first resize on the website
+    blob = await optimizeImage(pending);
     name = pending.name.replace(/\.[^.]+$/, "") || name;
   } else if (src.startsWith("/") && !src.startsWith("//")) {
     const res = await fetch(src).catch(() => null);

@@ -6,7 +6,7 @@ import { useNotify } from "@/hooks/use-notify";
 import { SmartImage } from "@/components/shared/smart-image";
 import { cn } from "@/lib/utils";
 import { RichTextEditor } from "@/components/shared/rich-text/rich-text-editor";
-import { MAX_IMAGE_BYTES } from "@/lib/api/constants";
+import { MAX_IMAGE_BYTES, MAX_SOURCE_IMAGE_BYTES, SHRINKABLE_IMAGE_TYPES } from "@/lib/api/constants";
 import { addPendingImage } from "@/lib/admin/pending-images";
 
 /* Form kit for the admin, Notion style: white cards with 12px hairline borders, 8px buttons, one green action colour. */
@@ -203,8 +203,10 @@ export function ImagesField({ label, value, onChange, error, max = 6, upload = f
         n.error("Không phải tệp ảnh", { description: `${file.name} – chọn ảnh JPG, PNG, WebP, GIF hoặc AVIF` });
         continue;
       }
-      if (file.size > MAX_IMAGE_BYTES) {
-        n.error("Ảnh quá lớn", { description: `${file.name} lớn hơn 5 MB` });
+      // JPEG/PNG/WebP are shrunk before upload, so larger phone photos are fine; other formats go up as they are
+      const shrinkable = (SHRINKABLE_IMAGE_TYPES as readonly string[]).includes(file.type);
+      if (file.size > (shrinkable ? MAX_SOURCE_IMAGE_BYTES : MAX_IMAGE_BYTES)) {
+        n.error("Ảnh quá lớn", { description: `${file.name} lớn hơn ${shrinkable ? "25" : "5"} MB` });
         continue;
       }
       ok.push(addPendingImage(file));

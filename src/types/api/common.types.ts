@@ -12,8 +12,6 @@
 /** Vertical ("chuyên trang") a record belongs to: 1 = fertilizer, 2 = steel, 3 = tires. */
 export type SiteType = 1 | 2 | 3;
 
-export const SITE_TYPES: readonly SiteType[] = [1, 2, 3] as const;
-
 /** Human readable (Vietnamese) labels for each {@link SiteType}. */
 export const SITE_TYPE_LABELS: Record<SiteType, string> = {
   1: "Phân bón",

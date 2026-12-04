@@ -2,20 +2,20 @@
 
 import { useState } from "react";
 import { CheckCircle2, Loader2, Send } from "lucide-react";
-import { z } from "zod";
+import * as z from "zod/mini";
 import { useNotify } from "@/hooks/use-notify";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ContactHoneypot, useContactSubmit } from "@/components/shared/contact/use-contact-submit";
-import { contactEmailSchema, contactNameSchema, contactPhoneSchema } from "@/validations/contact.schema";
+import { contactEmailSchema, contactNameSchema, contactPhoneSchema, textSchema } from "@/validations/contact.schema";
 
 const schema = z.object({
   name: contactNameSchema,
   phone: contactPhoneSchema,
   email: contactEmailSchema,
-  message: z.string().trim().min(10, "Nội dung tối thiểu 10 ký tự").max(9000, "Nội dung quá dài"),
+  message: textSchema(9000, "Nội dung quá dài", { length: 10, message: "Nội dung tối thiểu 10 ký tự" }),
 });
 
 type Values = z.infer<typeof schema>;

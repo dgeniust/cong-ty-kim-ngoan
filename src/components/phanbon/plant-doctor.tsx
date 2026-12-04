@@ -58,7 +58,7 @@ function SymptomArt({ kind, className }: { kind: SymptomIcon; className?: string
         width={64}
         height={64}
         alt=""
-        className={className}
+        className={cn("object-cover", className)}
         aria-hidden
       />
     );

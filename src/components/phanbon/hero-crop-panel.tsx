@@ -78,7 +78,7 @@ export function HeroCropPanel({ crops, products, className }: { crops: HeroCrop[
           fill
           loading={i === 0 ? "eager" : undefined}
           sizes="(min-width: 1024px) 50vw, 100vw"
-          quality={90}
+          quality={82}
           className={cn("object-cover transition-[opacity,transform] duration-700 ease-out", c.key === key ? "scale-100 opacity-100" : "scale-[1.04] opacity-0")}
         />
       ))}

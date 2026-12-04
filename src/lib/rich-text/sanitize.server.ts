@@ -101,5 +101,17 @@ export function sanitizeRichText(value: string | null | undefined, profile: Rich
     // empty paragraphs (the editor's trailing line, repeated Enter presses) add no content – drop them
     .replace(/<p>(\s|&nbsp;|<br\s*\/?>)*<\/p>/gi, "")
     .trim();
-  return isRichTextEmpty(clean) ? "" : clean;
+  return isRichTextEmpty(clean) ? "" : closeHeadingGaps(clean, profile === "article" ? 2 : 3);
+}
+
+/**
+ * Headings must not skip levels (WCAG / Lighthouse "heading-order"): the page section title is one level
+ * above `top`, so a text that only uses "Tiêu đề nhỏ" (h4) under the h2 "Mô tả" gets it as h3.
+ * The levels actually used are renumbered consecutively from `top`, keeping their order (h2,h4 → h2,h3).
+ */
+function closeHeadingGaps(html: string, top: number): string {
+  const used = [...new Set([...html.matchAll(/<h([2-6])\b/gi)].map((m) => Number(m[1])))].sort();
+  const map = new Map(used.map((level, i) => [level, Math.min(top + i, 6)]));
+  if (used.every((level) => map.get(level) === level)) return html;
+  return html.replace(/<(\/?)h([2-6])\b/gi, (_, slash: string, level: string) => `<${slash}h${map.get(Number(level))}`);
 }

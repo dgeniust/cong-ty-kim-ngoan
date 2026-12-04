@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { isHiddenHref } from "@/constants/hidden-pages";
 import Link from "next/link";
 import { ArrowRight, Clock, Mail, MapPin, Phone } from "lucide-react";
 import { MapEmbed } from "@/components/shared/map-embed";
@@ -72,7 +73,7 @@ export async function PbFooter({ site, footer }: { site: SiteContent["site"]; fo
         <nav aria-label="Liên kết Kim Ngoan">
           <p className={LABEL}><BrandText text="Kim Ngoan" /></p>
           <ul className="mt-4 space-y-1">
-            {footer.links.map((l, i) => (
+            {footer.links.filter((l) => !isHiddenHref(l.href)).map((l, i) => (
               <li key={i}>
                 <Link href={resolveHref(l.href)} className={LINK}>
                   {l.label}

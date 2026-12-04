@@ -113,7 +113,7 @@ export function BizHero({ slides, stats, primaryCta }: { slides: HeroSlide[]; st
                 alt={s.alt}
                 fill
                 sizes="100vw"
-                quality={90}
+                quality={82}
                 {...(i === 0 ? { preload: true } : { loading: "lazy" as const })}
                 className={cn("object-cover transition-transform ease-out motion-reduce:transition-none", on && autoplay ? "scale-100 duration-[7000ms]" : "scale-[1.04] duration-[1200ms]")}
                 style={{ objectPosition: s.focus }}

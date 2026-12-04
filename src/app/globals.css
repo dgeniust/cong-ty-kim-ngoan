@@ -526,7 +526,7 @@
   --v-sunk: #f4e9dd;
   --v-fg: #17181b;
   --v-mute: #5b5b63;
-  --v-accent: #b9531c;
+  --v-accent: #b0501b; /* 4.5:1+ on the cream background (was #b9531c, 4.48:1) */
   --v-on-accent: #ffffff;
   --v-accent-hover: #9e4515;
   --v-tint: #fbeee5;

@@ -10,7 +10,7 @@ application serves a company landing hub and three sector sites, plus a small bu
 | `/phanbon/**` | Fertilizer & crop-protection site: video hero, crop picker with suggestions, plant doctor, catalog, search, guides | `.theme-pb` ("Vườn Xanh") |
 | `/lopxe/**` | Car-tyre site: full-width video hero, size finder, tiers, photo blocks, catalog, **quote-only** contact flow | `.theme-lopxe` (white, orange accent) |
 | `/satthep/**` | Roofing sheet & steel site: video hero, quotation-document layout, weight calculators, photo blocks, catalog, quote-only flow | `.theme-satthep` (white/grey) |
-| `/admin/**` | CMS: shared settings, product databases (3 sectors), page content, guided tours | admin UI (shadcn/ui) |
+| `/admin/**` | CMS on top of the backend: shared settings, products, categories, articles (rich news editor), page content, contact inbox, guided tours | admin UI (shadcn/ui) |
 
 All visible copy is Vietnamese; code, comments and documentation are English.
 
@@ -20,14 +20,16 @@ All visible copy is Vietnamese; code, comments and documentation are English.
 
 - **Next.js 16** (App Router, Turbopack, React 19 Server Components, Server Actions)
 - **TypeScript 5** (strict)
-- **Tailwind CSS v4** (`@theme` tokens in `src/app/globals.css`) + **shadcn/ui** (Base UI / Radix primitives) for the admin
-- **zod 4** – validation of settings, products, content and environment
-- **jose** – signed admin session cookie (HS256)
+- **Tailwind CSS v4** (`@theme` tokens in `src/app/globals.css`) + **shadcn/ui** (Radix primitives) for the admin
+- **zod 4** – validation of settings, products, content and environment; public forms use the lighter `zod/mini`
+- **TanStack Query 5** – admin data (categories, contact inbox, account)
+- **Tiptap 3** – rich-text editor (product descriptions; news with images, YouTube, alignment…)
+- **sanitize-html** (server) + **DOMPurify** (browser) – every rich-text HTML is cleaned with an allowlist
 - **next/font/local** – self-hosted Be Vietnam Pro + Dancing Script (from `@fontsource/*` packages)
 - **next/og** – generated Open Graph images
-- **sonner** – toasts (`useNotify`)
-- **lucide-react** – icons
-- Data: JSON files on disk (`data/`), sample data in code as fallback. No database.
+- **sonner** – toasts (`useNotify`) · **lucide-react** – icons
+- Data: **Backend Phan Bon API** only (products, categories, news, contact, key/value content). The website has
+  no database and writes nothing to disk.
 
 Node.js ≥ 20.9 is required (developed on Node 22).
 
@@ -102,15 +104,20 @@ src/
 │  ├─ env.ts · site.ts               Environment access, public URL helpers
 │  ├─ seo.ts · site-name.ts · og.tsx Metadata helpers (titles, descriptions, socialMeta), OG image renderer
 │  ├─ fonts.ts                       next/font/local definitions
-│  ├─ store/json-file.ts             Atomic JSON-file store (the persistence seam)
-│  ├─ settings/ · products/ · articles/ · content/ · catalog-content/   zod schemas + server readers/writers
-│  ├─ data/                          Tyre/steel catalog access, sample data, news source (getNews → article store)
-│  ├─ mock/                          Fertilizer sample data + search
+│  ├─ api/ · backend/                HTTP core (transports, cache tags) and backend → app adapters
+│  ├─ common/                        Key/value content: registry of `web.*` keys, server reader, browser writer
+│  ├─ admin/                         Admin writes from the browser (products, news, local articles, images)
+│  ├─ rich-text/                     Allowlists + sanitizers (server / browser), block → HTML converter
+│  ├─ settings/ · products/ · articles/ · content/ · catalog-content/   zod schemas + server readers
+│  ├─ data/                          Catalog access and the news source (getNews)
+│  ├─ mock/                          Seed articles (Giới thiệu defaults) + search helpers
 │  ├─ hub/home.ts                    Builds landing-hub view data on the server
-│  ├─ auth/ · notify/ · crop-store.ts · ui.ts · utils.ts · format.ts
+│  ├─ auth/ · notify/ · logger.ts · crop-store.ts · ui.ts · utils.ts · format.ts
+├─ services/                         One typed function per backend endpoint (+ multipart/upload helpers)
+├─ validations/                      zod schemas of forms (contact, auth, category…)
 ├─ instrumentation.ts                Env validation on boot (logged with lib/logger.ts)
-public/                              Static images (garden/ backdrop set, photos/, decor/…)
-data/                                Runtime CMS data (git-ignored)
+public/                              Static images and videos (garden/ backdrop set, photos/, decor/, videos/…)
+docs/                                Auth & security, Vercel deploy, backend gaps, change notes (Vietnamese)
 tools/garden-bg/gen.py               Procedural generator for public/garden/* backdrop images
 tools/figma-import/                  Figma plugin that rebuilds the landing pages from exported data
 design.md                            Design system notes (palettes, typography, section layouts)
@@ -165,58 +172,24 @@ screens or the generic editor *Nội dung website* (`/admin/noi-dung-web`) and s
 (`lib/common/client.ts`). The website stores nothing.
 
 **Single sources of truth.** Company name, hotline, address, opening hours, social links and per-site
-SEO come from admin → *Thông tin chung* (`data/settings.json`, defaults in `lib/verticals.ts`); the
-fertilizer site reads them too. News for every surface comes from `getNews({ site?, limit? })`
-(`lib/data/news.ts`, reading the article store).
+SEO come from admin → *Thông tin chung* (common key, defaults in `lib/verticals.ts`); the fertilizer site reads
+them too. News for every surface comes from `getNews({ site?, limit? })` (`lib/data/news.ts`).
 
-**Articles (admin → *Bài viết*).** Same pattern as products: `lib/articles/schema.ts` (zod),
-`lib/articles/server.ts` (store: `data/articles-{phanbon|lopxe|satthep}.json`, seeded from
-`lib/mock/articles.ts` and `lib/articles/seed.ts`), `upsertArticleAction` / `deleteArticleAction` in
-`app/admin/actions.ts`, UI in `components/admin/article-manager.tsx` (list + side-peek editor).
-- Fertilizer has three sections (`tin-tuc`, `dich-vu`, `gioi-thieu`); tyres and steel only `tin-tuc`.
-  A slug is unique within its section.
-- The body is a list of typed blocks – `p`, `h2`, `ul`, `quote`, `img` – the exact blocks the article pages
-  already render, so an admin-written article looks the same as the built-in ones. No HTML is stored.
-- `draft: true` keeps an article out of every public surface (lists, detail page → 404, hub news, sitemap, API).
-- `readingMinutes` is recomputed on the server at each save (~200 words/minute).
-- **Live preview.** The editor has three modes – *Soạn bài*, *Chia đôi* (default on screens ≥ 1200 px) and
-  *Xem trước* – plus a desktop (1280 px) / phone (390 px) switch. The preview is `/admin/xem-truoc` in an
-  iframe: the editor posts the draft (`postMessage`, same origin only) and the frame renders it with the
-  **same components as the live pages** (`PbArticleView`, `VArticleView`), at a real viewport width, scaled
-  to fit. Focusing a block scrolls the preview to it; links inside the preview are inert.
-- Detail pages prerender the articles known at build time and set `dynamicParams = true`, so articles
-  published later render on first visit and are cached; every save/delete calls `revalidatePath`.
-
-**Moving articles to a database.** Only `lib/articles/server.ts` changes (keep its function signatures).
-Suggested PostgreSQL table – blocks stay one JSONB column because they are always read and written
-together with their article and their shape is already validated by zod:
-
-```sql
-create table articles (
-  id               uuid primary key default gen_random_uuid(),
-  site             text not null check (site in ('phanbon','lopxe','satthep')),
-  section          text not null check (section in ('tin-tuc','dich-vu','gioi-thieu')),
-  slug             text not null,
-  title            text not null,
-  excerpt          text not null,
-  cover_url        text,            -- object-storage URL (uploads move off the local disk too)
-  art              text,            -- fallback illustration for tyre/steel
-  published_on     date not null,
-  author           text not null,
-  reading_minutes  int  not null default 1,
-  tags             text[] not null default '{}',
-  content          jsonb not null,  -- [{ "type": "p", "text": "…" }, { "type": "img", "src": "…" }, …]
-  draft            boolean not null default false,
-  created_at       timestamptz not null default now(),
-  updated_at       timestamptz not null default now(),
-  unique (site, section, slug)
-);
-create index articles_public_idx on articles (site, section, published_on desc) where not draft;
-```
-
-`getPublishedArticles(site, section)` becomes `select … where site = $1 and section = $2 and not draft
-order by published_on desc`; `upsertArticleAction` becomes an `insert … on conflict (site, section, slug) do
-update` (or an update by `id`). Tags can move to their own table later if tag pages are needed.
+**Articles (admin → *Bài viết*).** UI: `components/admin/article-manager.tsx` (list + side-peek editor).
+- **News ("Tin tức")** is stored in the backend (`/api/v1/admin/news`). The body is **rich-text HTML** written with
+  the article editor (`RichTextEditor profile="article"`): section headings H2–H4, bold/italic/underline/strike,
+  highlight, sub/superscript, alignment, lists, quotes, tables, links, **images by link** (alt, caption, small /
+  medium / full width) and **YouTube** videos. The HTML is sanitized with the same "article" allowlist when saving
+  (`sanitize.client.ts`) and again when rendering (`sanitize.server.ts`); heading levels are renumbered so they never
+  skip. Older posts written as blocks are converted to HTML when opened (`lib/rich-text/blocks.ts`).
+- **"Giới thiệu" / "Dịch vụ"** (fertilizer only) are typed blocks – `p`, `h2`, `ul`, `quote`, `img` – stored in the
+  key/value store (`web.{site}.articles`, `lib/admin/local-articles.ts`).
+- Drafts never reach a public surface (lists, detail → 404, hub news, sitemap).
+- **Live preview.** Modes *Soạn bài*, *Chia đôi* (default ≥ 1200 px) and *Xem trước*, desktop (1280 px) / phone
+  (390 px). The preview is `/admin/xem-truoc` in an iframe: the editor posts the draft (`postMessage`, same origin and
+  same window only), the frame sanitizes it again and renders it with the **same components as the live pages**.
+- After every save/delete the browser asks the website to expire the public cache (`refreshPublicCacheAction`,
+  token checked with the backend), so changes show immediately.
 
 **Authentication (backend only).** The browser logs in directly against the backend
 (`POST /api/v1/admin/auth/login`); the access token stays in memory, the refresh token in this tab's
@@ -256,7 +229,7 @@ Products, categories and news come from the **Backend Phan Bon API** (`FRONTEND_
 
 **Backend only (v1.1).** Products, categories and news are read ONLY from the backend – no sample data, no local
 fallback (a failing backend shows the error page; the Next.js data cache may still serve the last good response for
-up to 60 s). UI for fields the backend does not model yet is commented out with `TODO(BE)`; the full list and the
+a few minutes). UI for fields the backend does not model yet is commented out with `TODO(BE)`; the full list and the
 endpoint coverage are in [`docs/BE-GAPS-CHECKLIST.md`](./docs/BE-GAPS-CHECKLIST.md). "Giới thiệu" articles, settings and
 page copy are stored in the backend key/value store (`/api/v1/common`, see above). The fertilizer "Dịch vụ" page is temporarily hidden
 (`src/constants/hidden-pages.ts`).
@@ -265,8 +238,9 @@ page copy are stored in the backend key/value store (`/api/v1/common`, see above
 send to `POST /api/v1/contact-messages` directly from the browser (`components/shared/contact/use-contact-submit.tsx`:
 shared Zod schema, honeypot; the backend limits 5 req/min per visitor IP, which it now sees directly). Extra form fields (email, source page) are appended to `content`
 under a `———` line. Admin reads them at **/admin/lien-he** (`components/admin/contact-inbox.tsx`): filters by site,
-read state, period and exact phone, auto mark-as-read on open, mark unread, delete; the sidebar shows the unread
-count (polled every 60 s). Admin calls go straight to the backend with the bearer token.
+read state, period and exact phone, auto mark-as-read on open, mark unread, delete. Only the inbox page refreshes
+itself (every 60 s, visible tab only); the sidebar unread badge loads once and again when the admin comes back to the
+tab after 5 min. Admin calls go straight to the backend with the bearer token.
 
 **Short vs long description (product).** The backend has two strings (doc §3): `short_description` – in the list and
 detail API – is shown on every product card and at the top of the detail page; `long_description` – **only in the
@@ -279,9 +253,12 @@ omitted = keep). There is no "undo" after deleting a product / news with a cover
 Admin → *Tổng quan* shows a live backend status (health + counts, never cached). Check every endpoint against the
 real backend with `KN_ADMIN_USER=… KN_ADMIN_PASS=… node tools/api-smoke/check.mjs [--write]`.
 
-Public reads are cached with tags (`products`/`news` 60 s because image URLs are presigned and expire,
-`categories` 600 s) and expired right after every admin write (the browser asks the website through the token-checked
-`refreshPublicCacheAction`).
+Public reads are cached with tags (`products`/`news` 420 s, `common` 300 s, `categories` 600 s) and expired right
+after every admin write (the browser asks the website through the token-checked `refreshPublicCacheAction`).
+Backend image URLs are presigned for 16 min, so pages are never served stale for more than 13 min
+(`expireTime: 780` → `Cache-Control: s-maxage=300, stale-while-revalidate=480`); if a backend photo still fails,
+`SmartImage` refreshes the page data once (max every 30 s). Photos picked in the admin are shrunk in the browser to
+≤ 2000 px WebP before upload (`optimizeImage`), so phone photos up to 25 MB are accepted and load faster.
 
 ## SEO
 
@@ -331,11 +308,44 @@ Notes:
 - A nested path under an unknown site (e.g. `/abc/lien-he`, `/abc/san-pham`) returns status 404 with
   `noindex`, but the 404 content is rendered client-side because `notFound()` is thrown from the
   `[site]` layout. Single-segment and `/tin-tuc` paths render the 404 on the server.
-- Contact, quote and call-back forms are UI only (no e-mail/CRM delivery yet).
+- Contact forms are stored in the backend (admin → *Lời nhắn liên hệ*); no e-mail/Zalo notification yet.
 - Product, news and testimonial data are placeholders until the client supplies real content.
 - The tyre and steel sites are quote-only by design – prices change over time, so none are listed.
 - News bodies are rich-text HTML (article editor: H2–H4, alignment, highlight, sub/superscript, tables,
   links, images, YouTube). Images inside an article are inserted **by link** only – the backend has no
   general upload API yet (cover images still upload from the computer). See `docs/NOTES-common-v1.md` §7.
-- Backend image links are presigned for 16 min, so ISR pages are never served stale for more than 13 min
-  (`expireTime: 780`, products/news revalidate every 420 s).
+- Backend image links are presigned for 16 min (see *Backend integration*). Public, non-expiring image URLs on the
+  backend would let images be cached far longer.
+- Mobile Lighthouse performance is 65–86 (LCP 4–6 s on throttled 4G): the hero photo/video is the LCP element.
+
+---
+
+## Quality status (05/12/2026)
+
+Checked on a production build against the real backend:
+
+| Check | Result |
+| --- | --- |
+| `npx tsc --noEmit` · `npm run lint` · `npm audit` | 0 errors · 0 warnings · 0 vulnerabilities |
+| `npm run build` | no warnings (only the expected "NEXT_PUBLIC_SITE_URL not set" notice locally) |
+| Browser console (13 public pages × 2 widths, 12 admin pages) | no warnings / errors (besides images the test sandbox cannot reach) |
+| Lighthouse desktop (/, /phanbon, product, /lopxe, /tin-tuc) | Performance 96–99 · Accessibility 98–100 · Best practices 96–100 · SEO 100 |
+| Lighthouse mobile | Performance 65–86 · Accessibility 98–100 · SEO 100 · CLS 0 |
+| Layout | no horizontal overflow at 360 / 768 / 1024 px |
+| Security | headers (CSP baseline, HSTS, nosniff, frame-ancestors), no secrets in the repo, rich text sanitized twice, postMessage origin + source checked, login redirect restricted to `/admin…` |
+
+### Checklist – still to do
+
+| # | Item | Who |
+| --- | --- | --- |
+| 1 | Set `NEXT_PUBLIC_SITE_URL` on Vercel (canonical, sitemap) | Dev / deploy |
+| 2 | Generic image upload API → upload photos from the computer into news bodies (today: by link) | Backend |
+| 3 | Public or long-lived image URLs (instead of 16-min presigned) for faster, cacheable photos | Backend |
+| 4 | Fields still missing in the backend (`TODO(BE)`: brand, SKU, featured/new badges, specs, excerpt/author/tags of news…) – list in `docs/BE-GAPS-CHECKLIST.md` | Backend → then un-comment the UI |
+| 5 | Real content: phone numbers, address, Zalo/Facebook, map, products, photos, stories (`TODO(client)` in `src/constants/*`, `lib/verticals.ts`, `lib/content/default-content.ts`) | Client |
+| 6 | Replace stock Unsplash/Mixkit media with real shop photos; host remote videos locally | Client / dev |
+| 7 | Google Search Console token + submit sitemap | Client / dev |
+| 8 | "Dịch vụ" page is hidden (`SHOW_PB_SERVICES`) – decide whether to publish | Client |
+| 9 | Mobile LCP: lighter hero (poster image first, video later) | Dev (optional) |
+| 10 | E-mail/Zalo notification on new contact messages | Backend (optional) |
+| 11 | Change the admin password that was shared for testing | Client |

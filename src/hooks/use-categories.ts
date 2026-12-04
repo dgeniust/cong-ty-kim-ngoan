@@ -19,15 +19,6 @@ export function useCategories(siteType?: SiteType) {
   });
 }
 
-/** `GET /api/v1/categories?tree=true&site_type=` — roots with recursive children. */
-export function useCategoryTree(siteType?: SiteType) {
-  return useQuery({
-    queryKey: queryKeys.categories.tree(siteType),
-    queryFn: ({ signal }) => browserApi.categories.tree({ site_type: siteType }, signal),
-    staleTime: 60_000,
-  });
-}
-
 function useInvalidateCatalog() {
   const qc = useQueryClient();
   return () =>

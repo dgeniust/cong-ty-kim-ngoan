@@ -85,7 +85,3 @@ export const CROPS: Crop[] = [
   },
 ];
 
-/** Whether month m falls inside the stage (handles stages that wrap into the new year). */
-export function inStage(s: Pick<CropStage, "from" | "to">, m: number) {
-  return s.from <= s.to ? m >= s.from && m <= s.to : m >= s.from || m <= s.to;
-}

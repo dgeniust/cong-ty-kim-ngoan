@@ -37,7 +37,7 @@
     return splitTop(s, " ").filter(Boolean);
   }
 
-  function parseGradient(str, w, h) {
+  function parseGradient(str, _w, _h) {
     const m = /^(repeating-)?(linear|radial)-gradient\((.*)\)$/s.exec(str.trim());
     if (!m || m[1]) return null;
     const parts = splitTop(m[3]);
@@ -53,7 +53,7 @@
       if (!/(oklab|oklch|rgb|#|hsl|color|transparent)/.test(parts[0].split(" ")[0])) parts.shift();
     }
     const stops = [];
-    parts.forEach((p, i) => {
+    parts.forEach((p) => {
       const toks = splitSpace(p);
       const c = color(toks[0]);
       let pos = toks[1] ? (toks[1].endsWith("%") ? parseFloat(toks[1]) / 100 : null) : null;
@@ -192,7 +192,7 @@
     return {
       type: "TEXT", name: segs.map((s) => s.text).join("").slice(0, 40),
       x: r1(x), y: r1(b.y + (b.fh - lh0) / 2), w: r1(w + (multi ? 0 : 1)), h: r1(b.h), multi, align,
-      segs: segs.map(({ href, ...s }) => s),
+      segs: segs.map(({ href: _href, ...s }) => s),
     };
   }
   function looseTextNode(tn, pcs) {

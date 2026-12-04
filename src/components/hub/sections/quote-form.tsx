@@ -2,19 +2,19 @@
 
 import { useState } from "react";
 import { CheckCircle2, ChevronDown, Loader2 } from "lucide-react";
-import { z } from "zod";
+import * as z from "zod/mini";
 import { useNotify } from "@/hooks/use-notify";
 import { cn } from "@/lib/utils";
 import { SlideArrow, bizButton } from "@/components/hub/ui";
 import { ContactHoneypot, useContactSubmit } from "@/components/shared/contact/use-contact-submit";
 import { isVerticalId } from "@/lib/verticals";
-import { contactNameSchema, contactPhoneSchema } from "@/validations/contact.schema";
+import { contactNameSchema, contactPhoneSchema, textSchema } from "@/validations/contact.schema";
 
 const schema = z.object({
   name: contactNameSchema,
   phone: contactPhoneSchema,
-  sector: z.string().refine((v): boolean => isVerticalId(v), "Chọn ngành hàng quan tâm"),
-  message: z.string().trim().max(9000, "Nội dung quá dài"),
+  sector: z.string().check(z.refine((v): boolean => isVerticalId(v), "Chọn ngành hàng quan tâm")),
+  message: textSchema(9000, "Nội dung quá dài"),
 });
 type Values = z.infer<typeof schema>;
 type Errors = Partial<Record<keyof Values, string>>;

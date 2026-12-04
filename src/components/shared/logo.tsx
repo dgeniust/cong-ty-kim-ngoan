@@ -32,7 +32,7 @@ export function Logo({ prefix, name, slogan, logo, inverted, compact, eager, cla
       <div className="leading-none">
         {prefix && (
           <div className={cn("logo-prefix", inverted ? "text-white/70" : "text-brand-700")}>
-            {prefix}
+            {prefix}{" "}
           </div>
         )}
         {/* company name in bold uppercase – matches the hub and every sector site */}

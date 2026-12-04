@@ -7,8 +7,11 @@
  *  - full_name ≤ 160, content ≤ 10 000 characters (the backend limits), never blank.
  * The extra form fields (email, sector, source page) are folded into `content` by `composeContactContent`,
  * because the backend accepts exactly four fields.
+ *
+ * Uses `zod/mini` (same engine, tree-shakable functional API): these schemas run in the browser on
+ * every public page that has a form, and the full `zod` build added ~110 KB of JavaScript there.
  */
-import { z } from "zod";
+import * as z from "zod/mini";
 import type { VerticalId } from "@/lib/verticals";
 
 export const CONTACT_LIMITS = { name: 160, content: 10_000, phone: 32, email: 254, source: 300 } as const;
@@ -16,36 +19,37 @@ export const CONTACT_LIMITS = { name: 160, content: 10_000, phone: 32, email: 25
 /** Digits only (`"0909 123 456"` → `"0909123456"`). */
 export const phoneDigits = (phone: string) => phone.replace(/\D/g, "");
 
-export const contactPhoneSchema = z
-  .string()
-  .trim()
-  .max(CONTACT_LIMITS.phone, "Số điện thoại quá dài")
-  .regex(/^(\+84|0)[\d\s().-]+$/, "Số điện thoại không hợp lệ (VD: 0909 123 456)")
-  .refine((v) => {
+const PHONE_INVALID = "Số điện thoại không hợp lệ (VD: 0909 123 456)";
+
+export const contactPhoneSchema = z.string().check(
+  z.trim(),
+  z.maxLength(CONTACT_LIMITS.phone, "Số điện thoại quá dài"),
+  z.regex(/^(\+84|0)[\d\s().-]+$/, PHONE_INVALID),
+  z.refine((v) => {
     const n = phoneDigits(v).replace(/^84/, "0").length;
     return n >= 9 && n <= 11;
-  }, "Số điện thoại không hợp lệ (VD: 0909 123 456)");
+  }, PHONE_INVALID),
+);
 
-export const contactNameSchema = z.string().trim().min(2, "Vui lòng nhập họ tên").max(CONTACT_LIMITS.name, `Họ tên tối đa ${CONTACT_LIMITS.name} ký tự`);
+export const contactNameSchema = z.string().check(z.trim(), z.minLength(2, "Vui lòng nhập họ tên"), z.maxLength(CONTACT_LIMITS.name, `Họ tên tối đa ${CONTACT_LIMITS.name} ký tự`));
 
-export const contactEmailSchema = z.union([z.literal(""), z.string().trim().max(CONTACT_LIMITS.email).email("Email không hợp lệ")]);
+export const contactEmailSchema = z.union([z.literal(""), z.string().check(z.trim(), z.maxLength(CONTACT_LIMITS.email), z.email("Email không hợp lệ"))]);
+
+/** Free text of a form: trimmed, with optional min / max length. */
+export const textSchema = (max: number, maxMessage: string, min?: { length: number; message: string }) =>
+  z.string().check(z.trim(), ...(min ? [z.minLength(min.length, min.message)] : []), z.maxLength(max, maxMessage));
 
 /** Payload the public forms send to `submitContactAction`. */
 export const contactSubmissionSchema = z.object({
-  site: z.enum(["phanbon", "lopxe", "satthep"] satisfies [VerticalId, ...VerticalId[]], { message: "Vui lòng chọn ngành hàng" }),
+  site: z.enum(["phanbon", "lopxe", "satthep"] satisfies [VerticalId, ...VerticalId[]], "Vui lòng chọn ngành hàng"),
   name: contactNameSchema,
   phone: contactPhoneSchema,
-  email: contactEmailSchema.optional().default(""),
-  message: z.string().trim().max(CONTACT_LIMITS.content - 500, "Nội dung quá dài"),
+  email: z._default(z.optional(contactEmailSchema), ""),
+  message: textSchema(CONTACT_LIMITS.content - 500, "Nội dung quá dài"),
   /** Page the visitor sent the form from (shown to the admin). Same-site paths only. */
-  source: z
-    .string()
-    .max(CONTACT_LIMITS.source)
-    .regex(/^\/(?!\/)[^\s]*$/)
-    .optional()
-    .catch(undefined),
+  source: z.catch(z.optional(z.string().check(z.maxLength(CONTACT_LIMITS.source), z.regex(/^\/(?!\/)[^\s]*$/))), undefined),
   /** Honeypot: invisible to humans; bots that fill it are silently dropped. */
-  website: z.string().max(500).optional().default(""),
+  website: z._default(z.optional(z.string().check(z.maxLength(500))), ""),
 });
 
 export type ContactSubmission = z.input<typeof contactSubmissionSchema>;

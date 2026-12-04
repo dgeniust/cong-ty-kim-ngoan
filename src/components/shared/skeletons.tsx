@@ -13,7 +13,7 @@ function Skel({ className }: { className?: string }) {
 /** Loading region: announced to screen readers, decorative blocks hidden. */
 function Loading({ label = "Đang tải nội dung…", className, children }: { label?: string; className?: string; children: React.ReactNode }) {
   return (
-    <div role="status" aria-live="polite" aria-busy="true" className={cn("mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8", className)}>
+    <div role="status" aria-live="polite" aria-busy="true" className={cn("mx-auto min-h-[100svh] w-full max-w-7xl px-4 sm:px-6 lg:px-8", className)}>
       <span className="sr-only">{label}</span>
       {children}
     </div>

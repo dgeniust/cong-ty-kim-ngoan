@@ -56,7 +56,7 @@ export function ContentEditor({ initial }: { initial: SiteContent }) {
           <div className="flex items-center gap-2">
             <Leaf className="size-6 fill-brand-400 text-brand-600" />
             <div className="leading-tight">
-              <p className="font-semibold text-hub-ink">Nội dung trang phân bón</p>
+              <h1 className="font-semibold text-hub-ink">Nội dung trang phân bón</h1>
               <p className="text-xs text-muted-foreground">
                 {user} · <span className="font-semibold text-brand-600">ADMIN</span>
               </p>

@@ -1,5 +1,6 @@
 "use client";
 
+import { isHiddenHref } from "@/constants/hidden-pages";
 import { telHref } from "@/lib/verticals";
 import { useCallback, useState } from "react";
 import Link from "next/link";
@@ -23,7 +24,8 @@ export function PbHeader({ site, nav }: Pick<SiteContent, "site" | "nav">) {
 
   useModalMenu(open, close);
 
-  const links = nav.map((item) => ({ ...item, href: resolveHref(item.href) }));
+  // links to temporarily hidden pages (constants/hidden-pages.ts) are dropped even if saved in the content
+  const links = nav.filter((item) => !isHiddenHref(item.href)).map((item) => ({ ...item, href: resolveHref(item.href) }));
   const isActive = (href: string) => (href === "/phanbon" ? pathname === "/phanbon" : !href.includes("#") && pathname.startsWith(href));
 
   // Scrolling down slides the header away; scrolling up brings it back (always shown while the menu is open)
@@ -45,7 +47,7 @@ export function PbHeader({ site, nav }: Pick<SiteContent, "site" | "nav">) {
         <div className="px-4 sm:px-6 lg:pl-6 lg:pr-8 2xl:pl-8">
           <div className="flex h-16 items-center justify-between gap-2 sm:gap-4 md:h-[72px] lg:gap-3 xl:gap-4">
             {/* brand → company home page (the "Trang chủ" menu item covers the fertilizer home) */}
-            <Link href="/" aria-label={`${site.companyPrefix} ${site.companyName} – Trang chủ`} className="shrink-0 rounded-lg">
+            <Link href="/" className="shrink-0 rounded-lg">
               <Logo
                 prefix={site.companyPrefix}
                 name={site.companyName}
@@ -54,6 +56,7 @@ export function PbHeader({ site, nav }: Pick<SiteContent, "site" | "nav">) {
                 compact
                 eager
               />
+              <span className="sr-only"> – Trang chủ</span>
             </Link>
 
             <nav className="hidden items-center gap-0.5 lg:flex" aria-label="Điều hướng chính">

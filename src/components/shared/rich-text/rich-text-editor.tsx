@@ -158,7 +158,7 @@ export function RichTextEditor({
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-lg border bg-white transition-shadow focus-within:shadow-[0_0_0_1px_var(--color-hub-blue),0_0_0_4px_var(--color-hub-blue-tint)]",
+        "overflow-clip rounded-lg border bg-white transition-shadow focus-within:shadow-[0_0_0_1px_var(--color-hub-blue),0_0_0_4px_var(--color-hub-blue-tint)]",
         invalid ? "border-[#d1242f]" : "border-hub-line",
         className,
       )}
@@ -438,9 +438,9 @@ function ImageForm({ editor, onDone }: { editor: Editor; onDone: () => void }) {
       <label htmlFor={`${id}-src`} className="sr-only">Link ảnh</label>
       <input id={`${id}-src`} autoFocus value={src} onChange={(e) => { setSrc(e.target.value); setError(""); }} placeholder="Link ảnh: https://… hoặc /images/…" className={cn(FIELD, "sm:col-span-2")} aria-invalid={!!error || undefined} />
       <label htmlFor={`${id}-alt`} className="sr-only">Mô tả ảnh</label>
-      <input id={`${id}-alt`} value={alt} onChange={(e) => setAlt(e.target.value)} placeholder="Mô tả ảnh (cho Google & người khiếm thị)" className={FIELD} />
+      <input id={`${id}-alt`} value={alt} onChange={(e) => setAlt(e.target.value)} placeholder="Mô tả ảnh (alt – cho Google)" className={FIELD} />
       <label htmlFor={`${id}-cap`} className="sr-only">Chú thích</label>
-      <input id={`${id}-cap`} value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="Chú thích dưới ảnh (tuỳ chọn)" className={FIELD} />
+      <input id={`${id}-cap`} value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="Chú thích (tuỳ chọn)" className={FIELD} />
       <div className="flex flex-wrap items-center gap-1 sm:col-span-2">
         <span className="mr-1 text-[12px] text-hub-ink/60">Kích thước:</span>
         {IMAGE_SIZES.map((v) => (

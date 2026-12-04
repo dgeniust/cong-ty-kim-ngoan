@@ -29,7 +29,8 @@ export default async function HubNews({ searchParams }: { searchParams: Promise<
   const chips = [{ id: undefined, label: "Tất cả" }, ...VERTICAL_LIST.map((v) => ({ id: v.id, label: v.short }))];
 
   return (
-    <div className="mx-auto max-w-[1400px] px-4 py-12 sm:px-6 md:py-20 lg:px-10">
+    // min-height = the loading skeleton's, so the footer does not jump when the list streams in (CLS)
+    <div className="mx-auto min-h-[100svh] max-w-[1400px] px-4 py-12 sm:px-6 md:py-20 lg:px-10">
       <p className="text-small text-hub-ink-soft">Tin tức</p>
       <h1 className="text-h1 animate-rise mt-2 font-semibold text-hub-ink">Mới nhất từ <BrandText text="Kim Ngoan" /></h1>
       <nav aria-label="Lọc theo lĩnh vực" className="mt-8 flex flex-wrap gap-2">
@@ -44,11 +45,23 @@ export default async function HubNews({ searchParams }: { searchParams: Promise<
           </Link>
         ))}
       </nav>
-      <div className="mt-12 grid gap-x-6 gap-y-12 md:grid-cols-2 lg:grid-cols-3">
-        {news.map((n, i) => (
-          <Reveal key={n.href} delay={(i % 3) * 70}><HubNewsCard item={n} headingLevel="h2" /></Reveal>
-        ))}
-      </div>
+      {news.length ? (
+        <div className="mt-12 grid gap-x-6 gap-y-12 md:grid-cols-2 lg:grid-cols-3">
+          {news.map((n, i) => (
+            <Reveal key={n.href} delay={(i % 3) * 70}><HubNewsCard item={n} headingLevel="h2" /></Reveal>
+          ))}
+        </div>
+      ) : (
+        <div className="mt-12 rounded-2xl border border-dashed border-hub-line px-6 py-16 text-center">
+          <p className="text-title font-semibold text-hub-ink">{site ? "Lĩnh vực này chưa có tin" : "Chưa có tin tức"}</p>
+          <p className="mx-auto mt-2 max-w-md text-small text-hub-ink-soft">Tin mới sẽ sớm được đăng. Bạn có thể xem sản phẩm hoặc liên hệ Kim Ngoan để được tư vấn.</p>
+          {site && (
+            <Link href="/tin-tuc" className="mt-6 inline-flex h-10 items-center rounded-lg bg-hub-blue px-4 text-small font-medium text-white hover:bg-hub-blue-hover">
+              Xem tất cả tin
+            </Link>
+          )}
+        </div>
+      )}
     </div>
   );
 }

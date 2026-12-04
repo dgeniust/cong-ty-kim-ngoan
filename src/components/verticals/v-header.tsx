@@ -51,11 +51,11 @@ export function VHeader({ vertical, company: COMPANY }: { vertical: Vertical; co
           <div className="flex h-16 items-center justify-between gap-2 sm:gap-4 md:h-[72px] lg:h-[76px]">
             {/* brand (as on the hub): lotus mark + company name → company home page; the sector tag links to this site's home */}
             <div className="flex shrink-0 items-center gap-2.5">
-              <Link href="/" aria-label={`${COMPANY.prefix} ${COMPANY.name} – Trang chủ`} className="group flex items-center gap-2.5 rounded-md text-v-fg min-[375px]:gap-3 lg:gap-3.5">
+              <Link href="/" className="group flex items-center gap-2.5 rounded-md text-v-fg min-[375px]:gap-3 lg:gap-3.5">
                 <BrandMark eager className="h-9 min-[375px]:h-10 lg:h-12" />
                 <span className="flex flex-col gap-1.5">
-                  <span className="block logo-prefix text-v-mute">{COMPANY.prefix}</span>
-                  <span className="block text-[1.2rem] font-extrabold uppercase leading-none tracking-[0.01em] min-[375px]:text-[1.375rem] transition-transform duration-300 group-hover:-translate-y-px lg:text-[1.75rem]">{COMPANY.name}</span>
+                  <span className="block logo-prefix text-v-mute">{COMPANY.prefix} </span>
+                  <span className="block text-[1.2rem] font-extrabold uppercase leading-none tracking-[0.01em] min-[375px]:text-[1.375rem] transition-transform duration-300 group-hover:-translate-y-px lg:text-[1.75rem]">{COMPANY.name}<span className="sr-only"> – Trang chủ</span></span>
                 </span>
               </Link>
               <Link href={vertical.base} className="hidden self-end rounded-[4px] bg-v-pill px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-v-on-pill transition-opacity hover:opacity-80 sm:inline lg:mb-0.5">{vertical.short}</Link>
@@ -86,11 +86,11 @@ export function VHeader({ vertical, company: COMPANY }: { vertical: Vertical; co
               </Link>
               {phones.length > 1 ? (
                 // two lines (tyres): both numbers stacked inside one call button, each its own tel: link
-                <div className="hidden h-11 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-md bg-v-accent pl-4 pr-3 text-v-on-accent lg:inline-flex">
+                <div className="hidden h-12 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-md bg-v-accent pl-4 pr-3 text-v-on-accent lg:inline-flex">
                   <Phone className="size-4 shrink-0" aria-hidden />
                   <span className="flex flex-col">
                     {phones.map((p) => (
-                      <a key={p} href={telHref(p)} aria-label={`Gọi ${p}`} className="text-[13px] font-semibold leading-[1.3] tabular-nums hover:underline">
+                      <a key={p} href={telHref(p)} aria-label={`Gọi ${p}`} className="flex h-6 items-center text-[13px] font-semibold tabular-nums hover:underline">
                         {p}
                       </a>
                     ))}

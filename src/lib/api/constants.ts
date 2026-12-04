@@ -13,10 +13,13 @@ export const UPLOAD_TIMEOUT_MS = 120_000;
 
 /** Pagination limits enforced by the backend (§1.6). */
 export const MAX_PER_PAGE = 100;
-export const DEFAULT_PER_PAGE = 20;
 
 /** Upload limits (§5.1). */
 export const MAX_IMAGE_BYTES = 5_000_000;
+/** Largest photo the admin may PICK: JPEG/PNG/WebP above ~1.5 MB or 2000 px are shrunk to WebP in the browser
+ *  before upload (services/upload.service.ts optimizeImage), so a 12 MB phone photo still fits MAX_IMAGE_BYTES. */
+export const MAX_SOURCE_IMAGE_BYTES = 25_000_000;
+export const SHRINKABLE_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 export const MAX_PRODUCT_IMAGES = 10;
 export const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp", "image/avif"] as const;
 

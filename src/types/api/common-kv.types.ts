@@ -10,9 +10,6 @@
  */
 import type { IsoDateTime, Paginated } from "./common.types";
 
-/** Key: ASCII letters, digits, `_`, `.`, `-`; 1–160 characters. */
-export const COMMON_KEY_PATTERN = /^[A-Za-z0-9_.-]{1,160}$/;
-
 export interface CommonItem<V = unknown> {
   id: number;
   key: string;

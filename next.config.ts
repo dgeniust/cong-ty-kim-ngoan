@@ -10,7 +10,7 @@ const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), browsing-topics=()" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
   {
@@ -48,7 +48,7 @@ const nextConfig: NextConfig = {
     // times slower than WebP – it made product photos appear 2–3 s after a click (tester report). WebP is
     // supported by every current browser and is still far smaller than the JPEG/PNG originals.
     formats: ["image/webp"],
-    qualities: [75, 90],
+    qualities: [75, 82],
     minimumCacheTTL: 60 * 60 * 24 * 30,
     // Presigned bucket URLs change their signature every ~15 min, and each new URL is a new cache entry.
     // Least-recently-used entries are evicted above this size (default would be 50 % of the free disk).
@@ -85,6 +85,11 @@ const nextConfig: NextConfig = {
         // background videos: cached a week (file names are not hashed – rename the file when the edit changes)
         source: "/videos/:path(.*)",
         headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }],
+      },
+      {
+        // photos / logos / decorations in /public (not hashed): 1 day fresh, then served while refreshed for a week
+        source: "/:path((?:brand|decor|garden|logo|photos)/.+|[^/]+\\.(?:jpg|jpeg|png|webp|avif|svg|ico))",
+        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
       },
     ];
   },

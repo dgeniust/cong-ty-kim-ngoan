@@ -200,7 +200,7 @@ export default async function HomePage() {
           <ul className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {FIELD_CROPS.map((c, i) => (
               <Reveal as="li" key={c.crop} delay={i * 70} className="group relative aspect-[4/5] overflow-hidden rounded-2xl bg-white/5 ring-1 ring-white/10">
-                <SmartImage src={c.src} alt={c.alt} fill sizes="(min-width: 1024px) 22vw, 46vw" quality={90} className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04] motion-reduce:transition-none" />
+                <SmartImage src={c.src} alt={c.alt} fill sizes="(min-width: 1024px) 22vw, 46vw" quality={82} className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04] motion-reduce:transition-none" />
                 <div aria-hidden className="absolute inset-0 bg-[linear-gradient(180deg,rgba(13,40,26,0)_45%,rgba(13,40,26,0.88)_100%)]" />
                 <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5">
                   <p className="text-title font-semibold text-white">{c.crop}</p>
@@ -225,7 +225,7 @@ export default async function HomePage() {
           <Reveal className="lg:col-span-6">
             <figure className="lg:sticky lg:top-28">
               <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-brand-800 lg:aspect-[5/6]">
-                <SmartImage src={about.image} alt="Vườn cây của bà con trong vùng" fill sizes="(min-width: 1024px) 45vw, 100vw" quality={90} className="object-cover" />
+                <SmartImage src={about.image} alt="Vườn cây của bà con trong vùng" fill sizes="(min-width: 1024px) 45vw, 100vw" quality={82} className="object-cover" />
               </div>
               <figcaption className="mt-3 flex justify-between gap-4 text-caption text-white/70">
                 <span>Vườn cây trong vùng {COMPANY.area}</span>

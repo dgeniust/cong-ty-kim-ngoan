@@ -1,5 +1,6 @@
 "use client";
 
+import { sanitizeRichTextClient } from "@/lib/rich-text/sanitize.client";
 import { PbArticleCallCard, PbArticleView, type PbArticleViewData } from "@/components/phanbon/catalog/pb-article-view";
 import { VArticleView, type VArticleViewData } from "@/components/verticals/v-article-view";
 import type { Vertical } from "@/lib/verticals";
@@ -31,7 +32,7 @@ export function ArticlePreviewFrame() {
       {data.site === "phanbon" ? (
         <div className="theme-pb">
           <PbArticleView
-            article={data.article}
+            article={cleanHtml(data.article)}
             sectionTitle={data.sectionTitle}
             markBlocks
             aside={
@@ -47,9 +48,14 @@ export function ArticlePreviewFrame() {
         </div>
       ) : (
         <div className={`theme-${data.site} min-h-screen bg-v-bg text-v-fg`}>
-          <VArticleView vertical={data.vertical} item={data.article} markBlocks />
+          <VArticleView vertical={data.vertical} item={cleanHtml(data.article)} markBlocks />
         </div>
       )}
     </div>
   );
+}
+
+/** The frame never renders HTML it has not sanitized itself (as the product preview does). */
+function cleanHtml<T extends { html?: string }>(a: T): T {
+  return { ...a, html: a.html ? sanitizeRichTextClient(a.html, "article") : undefined };
 }

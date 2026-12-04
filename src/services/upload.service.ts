@@ -9,50 +9,16 @@
  *    the literal strings "undefined"/"null" and overwrite data).
  *  - `image_plan` is appended as `JSON.stringify(plan)`, never as an array.
  *  - Content-Type is left to fetch so the multipart boundary is generated correctly.
- *  - Client-side pre-validation (type/size/count) mirrors the backend limits; the backend still decides.
+ *  - Type/size checks happen when the admin picks a file (components/admin/notion-ui.tsx) and before upload
+ *    (lib/admin/backend-writes.ts); the backend still decides.
  */
-import { ACCEPTED_IMAGE_TYPES, MAX_IMAGE_BYTES, MAX_PRODUCT_IMAGES } from "@/lib/api/constants";
-import type { ImagePlanItem, NewsWriteInput, ProductCreateInput, ProductUpdateInput } from "@/types/api";
+import type { NewsWriteInput, ProductCreateInput, ProductUpdateInput } from "@/types/api";
 
 type Primitive = string | number | boolean;
 
 function appendIfDefined(form: FormData, key: string, value: Primitive | null | undefined) {
   if (value === undefined || value === null) return;
   form.append(key, String(value));
-}
-
-/** Validate one image file against backend limits. Returns a Vietnamese error or `null`. */
-export function validateImageFile(file: File): string | null {
-  if (!(ACCEPTED_IMAGE_TYPES as readonly string[]).includes(file.type)) {
-    return `"${file.name}" không đúng định dạng (chỉ JPEG, PNG, GIF, WebP, AVIF).`;
-  }
-  if (file.size > MAX_IMAGE_BYTES) return `"${file.name}" vượt quá 5 MB.`;
-  if (file.size === 0) return `"${file.name}" rỗng.`;
-  return null;
-}
-
-/**
- * Validate an `image_plan` against the current product images and the appended files (§5.3):
- * ids must belong to the product and be unique, every `file_index` must be in range and every
- * uploaded file must be referenced exactly once, final count <= 10.
- */
-export function validateImagePlan(plan: ImagePlanItem[], existingIds: number[], fileCount: number): string | null {
-  if (plan.length > MAX_PRODUCT_IMAGES) return `Tối đa ${MAX_PRODUCT_IMAGES} ảnh cho mỗi sản phẩm.`;
-  const ids = new Set<number>();
-  const files = new Set<number>();
-  for (const item of plan) {
-    if ("image_id" in item) {
-      if (!existingIds.includes(item.image_id)) return "Ảnh không thuộc sản phẩm đang sửa.";
-      if (ids.has(item.image_id)) return "Một ảnh bị lặp trong danh sách.";
-      ids.add(item.image_id);
-    } else {
-      if (!Number.isInteger(item.file_index) || item.file_index < 0 || item.file_index >= fileCount) return "Chỉ số file ảnh không hợp lệ.";
-      if (files.has(item.file_index)) return "Một file ảnh bị lặp trong danh sách.";
-      files.add(item.file_index);
-    }
-  }
-  if (files.size !== fileCount) return "Mọi file ảnh mới phải xuất hiện đúng một lần trong danh sách.";
-  return null;
 }
 
 /** Build the multipart body of `POST /api/v1/admin/products` (§7.4). */

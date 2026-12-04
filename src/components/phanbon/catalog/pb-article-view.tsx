@@ -5,6 +5,7 @@ import { telHref } from "@/lib/verticals";
 import { Container } from "@/components/shared/container";
 import { SmartImage } from "@/components/shared/smart-image";
 import { formatDate } from "@/lib/format";
+import { isHiddenHref } from "@/constants/hidden-pages";
 import { RichTextHtml } from "@/components/shared/rich-text/rich-text-html";
 import type { ArticleBlock, ArticleSection } from "@/types/phanbon";
 import { Breadcrumbs } from "./breadcrumbs";
@@ -80,15 +81,20 @@ export function PbArticleCallCard({ phone }: { phone: string }) {
 /** Article head, cover and body (+ the side column passed in as `aside`). */
 export function PbArticleView({ article, sectionTitle, aside, markBlocks }: { article: PbArticleViewData; sectionTitle: string; aside?: React.ReactNode; markBlocks?: boolean }) {
   const { section } = article;
+  const hiddenSection = isHiddenHref(`/phanbon/${section}`); // e.g. "Dịch vụ" while hidden – no link to a 404
   return (
     <article>
       <header className="bg-paper pb-20 pt-8 md:pb-28 md:pt-10">
         <Container className="max-w-6xl">
-          <Breadcrumbs items={[{ label: sectionTitle, href: `/phanbon/${section}` }, { label: article.title }]} />
+          <Breadcrumbs items={[{ label: sectionTitle, href: hiddenSection ? undefined : `/phanbon/${section}` }, { label: article.title }]} />
           <div className="mt-10 max-w-3xl">
-            <Link href={`/phanbon/${section}`} className="text-small font-medium text-brand-600 hover:text-brand-800">
-              {sectionTitle}
-            </Link>
+            {hiddenSection ? (
+              <span className="text-small font-medium text-brand-600">{sectionTitle}</span>
+            ) : (
+              <Link href={`/phanbon/${section}`} className="text-small font-medium text-brand-600 hover:text-brand-800">
+                {sectionTitle}
+              </Link>
+            )}
             <h1 className="text-h1 mt-3 text-balance font-bold text-brand-900 max-sm:text-h2">{article.title}</h1>
             {/* TODO(BE): <p className="mt-5 text-lead text-ink-muted">{article.excerpt}</p> */}
             <p className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-1 text-small text-ink-subtle">

@@ -1,5 +1,6 @@
 "use client";
 
+import { MAX_PRODUCT_IMAGES } from "@/lib/api/constants";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight, Columns2, Eye, Loader2, Monitor, Package, PencilLine, Plus, Search, Smartphone, Trash2, X } from "lucide-react";
@@ -593,7 +594,7 @@ function ProductPeek({ site, original, initial, categories, brands: _brands /* T
             */}
 
             <div data-tour="peek-images">
-            <ImagesField upload max={10} label={site === "phanbon" ? "Ảnh sản phẩm" : "Ảnh chụp thật (tuỳ chọn)"} value={p.images ?? []} onChange={set("images")} error={err("images")} />
+            <ImagesField upload max={MAX_PRODUCT_IMAGES} label={site === "phanbon" ? "Ảnh sản phẩm" : "Ảnh chụp thật (tuỳ chọn)"} value={p.images ?? []} onChange={set("images")} error={err("images")} />
             </div>
 
             {/* TODO(BE): specs, highlights (tyres/steel) and ingredients, packing, uses, usage, crops (fertilizer)

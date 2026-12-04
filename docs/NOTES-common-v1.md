@@ -182,3 +182,24 @@ Sản phẩm, danh mục, tin tức và lời nhắn liên hệ vẫn dùng API 
   - `smart-image.tsx`: nếu ảnh backend vẫn lỗi, trang tự lấy lại dữ liệu mới (`router.refresh`, tối đa 30 giây/lần) – không cần khách bấm reload.
 - Đề xuất phía backend: link ảnh công khai cố định hoặc chữ ký sống lâu hơn (vd 24 giờ) – khi đó ảnh sẽ được cache lâu và luôn nhanh.
 - Lưu ý: sau khi sửa tin/sản phẩm trong admin, website vẫn cập nhật ngay (admin gọi làm mới cache); 420 giây chỉ áp dụng khi sửa thẳng ở backend.
+
+## 8. Rà soát 05/12/2026: clean code, hiệu năng, UI/UX, bảo mật, warning
+
+- Warning: lint 0, tsc 0, `npm audit` 0, build sạch; bỏ `browsing-topics` khỏi Permissions-Policy (Chrome báo lỗi header).
+- Clean code: xoá 3 file không dùng (`ui/badge`, `ui/table`, `rich-text-content`), gói `@base-ui/react`, ~15 hàm/hằng không dùng
+  (knip), 5 ảnh không dùng trong `public/` (có 1 ảnh 2,5 MB).
+- Hiệu năng:
+  - ảnh admin chọn được thu nhỏ ≤ 2000 px WebP trước khi tải lên (`optimizeImage`) → tải lên nhanh, ảnh gốc nhỏ, web resize nhanh hơn;
+    cho phép chọn ảnh điện thoại tới 25 MB;
+  - ảnh hero/khối lớn chất lượng 90 → 82 (giảm ~650 KB trên /phanbon mobile, mắt thường không thấy khác);
+  - cache 1 ngày (+ dùng tạm 7 ngày) cho ảnh tĩnh trong `public/`;
+  - form liên hệ dùng `zod/mini` (bớt ~23 KB JS mỗi trang);
+  - `/tin-tuc`: hết nhảy layout (CLS 0,36 → 0) nhờ chiều cao tối thiểu khi tải; skeleton toàn site cũng vậy.
+- UI/UX: `/tin-tuc` có trạng thái trống ("Chưa có tin" + nút "Xem tất cả tin"); thanh công cụ trình soạn thảo dính trên đầu
+  khi cuộn bài dài; placeholder form chèn ảnh gọn lại; menu/footer/breadcrumb tự ẩn link tới trang đang ẩn (Dịch vụ) – không còn link 404.
+- Accessibility (Lighthouse 98–100): tên link logo khớp chữ hiển thị; tương phản màu cam lốp xe và nhãn trang sản phẩm đạt 4,5:1;
+  2 số điện thoại trên header lốp xe đủ vùng bấm 24 px; tiêu đề trong mô tả/bài viết không nhảy cấp (h2 → h4 tự thành h3);
+  trang Nội dung phân bón có `h1`.
+- Bảo mật: khung xem trước bài viết tự làm sạch HTML lần nữa (như sản phẩm); không có mật khẩu/secret trong repo;
+  các điểm khác đã đạt (xem README › Quality status).
+- Checklist việc còn lại: README › *Checklist – still to do*.
