@@ -3,7 +3,8 @@
 /**
  * Contact-message queries & mutations for the admin inbox (browser → backend, bearer token).
  *
- * - List: `GET /api/v1/admin/contact-messages` (newest first), polled every 60 s while the tab is open.
+ * - List: `GET /api/v1/admin/contact-messages` (newest first), polled every 60 s ONLY while the inbox page
+ *   (/admin/lien-he) is open – no other admin page calls the contact API in a loop.
  * - Read state: `PATCH …/{id} { is_read }`, applied optimistically to every cached list.
  * - Delete: `DELETE …/{id}`, removed optimistically and rolled back on error.
  * Every change also fires `CONTACT_CHANGED_EVENT`, so the sidebar's unread badge refreshes at once.
@@ -20,9 +21,14 @@ const announce = () => window.dispatchEvent(new Event(CONTACT_CHANGED_EVENT));
 export function useContactMessages(query: ContactMessageListQuery) {
   return useQuery({
     queryKey: queryKeys.contact.list(query),
-    queryFn: ({ signal }) => browserApi.contact.adminList(query, signal),
+    queryFn: async ({ signal }) => {
+      const page = await browserApi.contact.adminList(query, signal);
+      announce(); // keep the sidebar badge in step with what the inbox just loaded
+      return page;
+    },
     placeholderData: keepPreviousData,
     refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
     staleTime: 15_000,
   });
 }

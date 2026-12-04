@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ART_KINDS } from "@/lib/products/schema";
+import { RICH_TEXT_MAX_LENGTH, isRichTextEmpty, richTextToPlain } from "@/lib/rich-text/format";
 
 const text = z.string().trim();
 const imagePath = text.refine((v) => v.startsWith("/") || /^https?:\/\//.test(v), "Ảnh phải là /đường-dẫn hoặc https://");
@@ -42,13 +43,21 @@ export const articleSchema = z
     author: text.default(""),
     readingMinutes: z.number().int().min(1).default(1),
     tags: z.array(text.min(1)).max(6, "Tối đa 6 thẻ").default([]),
-    content: z.array(articleBlockSchema).min(1, "Bài viết cần ít nhất 1 khối nội dung"),
+    /** Block content – local sections (Giới thiệu, Dịch vụ). */
+    content: z.array(articleBlockSchema).default([]),
+    /** Rich-text HTML – news ("tin-tuc"), written with the article editor (sanitized "article" profile). */
+    html: z.string().max(RICH_TEXT_MAX_LENGTH * 2, "Nội dung quá dài").optional(),
     /** Draft: saved but not shown on the website. */
     draft: z.boolean().optional(),
   })
   .superRefine((a, ctx) => {
     if (!SECTIONS_BY_SITE[a.site].includes(a.section)) ctx.addIssue({ code: "custom", path: ["section"], message: "Chuyên mục không thuộc chuyên trang này" });
-    if (a.section === "tin-tuc") return; // backend article: only title/slug/content/cover/draft matter
+    if (a.section === "tin-tuc") {
+      // backend article: only title/slug/body/cover/draft matter
+      if (isRichTextEmpty(a.html) && a.content.length === 0) ctx.addIssue({ code: "custom", path: ["html"], message: "Bài viết cần có nội dung" });
+      return;
+    }
+    if (a.content.length === 0) ctx.addIssue({ code: "custom", path: ["content"], message: "Bài viết cần ít nhất 1 khối nội dung" });
     // local sections are stored by the website, which keeps no files: their images are links only
     if (a.cover?.startsWith("blob:")) ctx.addIssue({ code: "custom", path: ["cover"], message: "Mục này chỉ nhận đường dẫn ảnh (https://… hoặc /images/…)" });
     // local sections (Giới thiệu, Dịch vụ) keep their original rules
@@ -60,11 +69,10 @@ export const articleSchema = z
 
 export type StoredArticle = z.infer<typeof articleSchema>;
 
-/** ~200 words per minute, never less than 1. */
-export function readingMinutes(content: StoredArticle["content"]) {
-  const words = content
-    .map((b) => (b.type === "ul" ? b.items.join(" ") : b.type === "img" ? (b.caption ?? "") : b.text))
-    .join(" ")
+/** ~200 words per minute, never less than 1. `html` (news) is counted when given. */
+export function readingMinutes(content: StoredArticle["content"], html?: string) {
+  const text = html ? richTextToPlain(html) : content.map((b) => (b.type === "ul" ? b.items.join(" ") : b.type === "img" ? (b.caption ?? "") : b.text)).join(" ");
+  const words = text
     .split(/\s+/)
     .filter(Boolean).length;
   return Math.max(1, Math.round(words / 200));

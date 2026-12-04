@@ -8,6 +8,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { deleteNews, loadAdminNews, saveNews, type WriteResult } from "@/lib/admin/backend-writes";
 import { getErrorMessage } from "@/lib/api/errors";
 import { readingMinutes } from "@/lib/articles/schema";
+import { blocksToHtml } from "@/lib/rich-text/blocks";
+import { isRichTextEmpty, richTextToPlain } from "@/lib/rich-text/format";
+import { sanitizeRichTextClient } from "@/lib/rich-text/sanitize.client";
 import { useNotify } from "@/hooks/use-notify";
 import { failure } from "./notify-helpers";
 import { ProductArt } from "@/components/shared/product-art";
@@ -21,12 +24,13 @@ import type { PreviewMessage } from "./article-preview-frame";
 import { DevicePreview, Segmented, useWide, WIDE, type PreviewDevice, type PreviewMode } from "./preview/live-preview";
 import { cn } from "@/lib/utils";
 import { useSlugCheck } from "@/hooks/use-slug-check";
-import { BTN_DANGER, BTN_PRIMARY, BTN_TEXT, ImagesField, PageHeader, SlugHint, TextField, Toggle } from "./notion-ui";
+import { BTN_DANGER, BTN_PRIMARY, BTN_TEXT, ImagesField, PageHeader, RichTextField, SlugHint, TextField, Toggle } from "./notion-ui";
 
 type Section = StoredArticle["section"];
 /** Article as edited in the admin – blocks carry a client-only key so React keeps their inputs stable. */
 type Keyed = ArticleBlock & { _k: string };
-type Draft = Omit<StoredArticle, "content" | "site"> & { content: Keyed[] };
+/** `html` = news body (rich editor); `content` = blocks of the local sections. Both are kept so switching section loses nothing. */
+type Draft = Omit<StoredArticle, "content" | "site" | "html"> & { content: Keyed[]; html: string };
 /** Extra data the live preview needs: the fertilizer call-card number, or the tyre/steel site (header, colours). */
 export type PreviewContext = { phone: string; vertical?: Vertical };
 
@@ -53,7 +57,17 @@ function slugify(s: string) {
   return s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);
 }
 
-const toDraft = (a: StoredArticle): Draft => ({ ...a, content: a.content.map((b) => ({ ...b, _k: key() }) as Keyed) });
+const toDraft = (a: StoredArticle): Draft => ({
+  ...a,
+  html: a.html ?? (a.section === "tin-tuc" ? blocksToHtml(a.content) : ""),
+  content: a.content.length ? a.content.map((b) => ({ ...b, _k: key() }) as Keyed) : [{ type: "p", text: "", _k: key() }],
+});
+
+/** Words of the body the editor shows: rich html for news, blocks otherwise. */
+const draftWords = (d: Draft) =>
+  (d.section === "tin-tuc" ? richTextToPlain(d.html) : d.content.map((b) => (b.type === "ul" ? b.items.join(" ") : b.type === "img" ? (b.caption ?? "") : b.text)).join(" "))
+    .split(/\s+/)
+    .filter(Boolean).length;
 
 const blank = (site: ArticleSite): Draft => ({
   section: "tin-tuc",
@@ -67,11 +81,13 @@ const blank = (site: ArticleSite): Draft => ({
   readingMinutes: 1,
   tags: [],
   content: [{ type: "p", text: "", _k: key() }],
+  html: "",
   draft: false,
 });
 
 /** Strips client-only keys and empty optionals before validating / submitting. */
 function payload(site: ArticleSite, d: Draft) {
+  const news = d.section === "tin-tuc";
   return {
     site,
     section: d.section,
@@ -84,10 +100,13 @@ function payload(site: ArticleSite, d: Draft) {
     author: d.author,
     readingMinutes: d.readingMinutes,
     tags: d.tags,
-    content: d.content.map(({ _k, ...b }) => {
-      void _k;
-      return b.type === "img" ? { ...b, caption: b.caption?.trim() || undefined } : b;
-    }),
+    content: news
+      ? []
+      : d.content.map(({ _k, ...b }) => {
+          void _k;
+          return b.type === "img" ? { ...b, caption: b.caption?.trim() || undefined } : b;
+        }),
+    html: news ? (isRichTextEmpty(d.html) ? "" : d.html) : undefined,
     draft: d.draft || undefined,
   };
 }
@@ -118,7 +137,7 @@ async function upsertArticle(site: ArticleSite, input: ReturnType<typeof payload
   if (original && original.section !== "tin-tuc") return { ok: false, error: "Không thể chuyển bài từ chuyên mục khác sang Tin tức – hãy tạo bài mới" };
   const parsed = articleSchema.safeParse({ ...input, site });
   if (!parsed.success) return { ok: false, error: "Vui lòng kiểm tra các ô được đánh dấu", fieldErrors: issuesToFields(parsed.error.issues) };
-  return saveNews(site, { ...parsed.data, readingMinutes: readingMinutes(parsed.data.content) }, original?.slug ?? null);
+  return saveNews(site, { ...parsed.data, readingMinutes: readingMinutes(parsed.data.content, parsed.data.html) }, original?.slug ?? null);
 }
 
 function deleteArticle(site: ArticleSite, a: StoredArticle): Promise<WriteResult> {
@@ -471,7 +490,7 @@ function ArticlePeek({ site, original, initial, preview, onClose, onDelete, onSa
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  const words = d.content.map((b) => (b.type === "ul" ? b.items.join(" ") : b.type === "img" ? (b.caption ?? "") : b.text)).join(" ").split(/\s+/).filter(Boolean).length;
+  const words = draftWords(d);
 
   return (
     <div className="fixed inset-0 z-50">
@@ -632,6 +651,19 @@ function ArticlePeek({ site, original, initial, preview, onClose, onDelete, onSa
                 <h3 id="body-label" className="text-[13px] font-medium text-hub-ink/75">Nội dung bài viết <span className="text-[#d1242f]">*</span></h3>
                 <span className="text-[12px] tabular-nums text-hub-ink/40">{words} chữ · ~{Math.max(1, Math.round(words / 200))} phút đọc</span>
               </div>
+              {d.section === "tin-tuc" ? (
+                <RichTextField
+                  label="Nội dung bài viết"
+                  profile="article"
+                  minHeight="24rem"
+                  value={d.html}
+                  onChange={set("html")}
+                  placeholder="Viết nội dung… Dùng thanh công cụ để thêm tiêu đề mục, ảnh, video YouTube, bảng, căn lề."
+                  error={err("html")}
+                  hint="Ảnh trong bài: bấm nút Chèn ảnh và dán link ảnh (https://…). Bấm vào ảnh để đổi kích thước."
+                />
+              ) : (
+              <>
               {err("content") && <p className="mb-2 text-[13px] text-[#d1242f]">{err("content")}</p>}
               <ol
                 className="space-y-2"
@@ -669,6 +701,8 @@ function ArticlePeek({ site, original, initial, preview, onClose, onDelete, onSa
                   </button>
                 ))}
               </div>
+              </>
+              )}
             </section>
           </div>
         </div>
@@ -767,7 +801,8 @@ function previewMessage(site: ArticleSite, d: Draft, ctx: PreviewContext): Previ
       return b as ArticleBlock;
     })
     .filter((b) => (b.type === "ul" ? b.items.length > 0 : b.type === "img" ? !!b.src : b.text.trim()));
-  const words = content.map((b) => (b.type === "ul" ? b.items.join(" ") : b.type === "img" ? (b.caption ?? "") : b.text)).join(" ").split(/\s+/).filter(Boolean).length;
+  const words = draftWords(d);
+  const news = d.section === "tin-tuc";
   const common = {
     title: d.title.trim() || "Tiêu đề bài viết",
     excerpt: d.excerpt.trim() || "Tóm tắt bài viết sẽ hiện ở đây.",
@@ -775,7 +810,9 @@ function previewMessage(site: ArticleSite, d: Draft, ctx: PreviewContext): Previ
     date: d.date || today(),
     readingMinutes: Math.max(1, Math.round(words / 200)),
     tags: d.tags,
-    content,
+    content: news ? [] : content,
+    // cleaned with the same allowlist the public page uses, so the preview shows exactly what will be published
+    html: news ? sanitizeRichTextClient(isRichTextEmpty(d.html) ? "<p>Nội dung bài viết sẽ hiện ở đây.</p>" : d.html, "article") : undefined,
   };
   if (site === "phanbon") return { type: "kn-preview-data", site, sectionTitle: SECTION_LABEL[d.section], phone: ctx.phone, article: { ...common, section: d.section, cover: d.cover ?? "" } };
   return { type: "kn-preview-data", site, vertical: ctx.vertical!, article: { ...common, cover: d.cover, art: d.art } };

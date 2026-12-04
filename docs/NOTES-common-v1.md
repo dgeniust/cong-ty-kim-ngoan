@@ -140,3 +140,45 @@ Sản phẩm, danh mục, tin tức và lời nhắn liên hệ vẫn dùng API 
 - Phần menu giờ tự cuộn riêng.
 - "Hướng dẫn sử dụng", "Xem website" và "Đăng xuất" luôn ghim ở đáy.
 - Đã kiểm tra ở khổ 1366×600 và trên điện thoại 390×640 (menu mở): 2 nút luôn nhìn thấy, mục cuối của menu cuộn tới được.
+
+## 7. Bổ sung 04/12/2026 (khuya): trình soạn thảo tin tức, polling liên hệ, ảnh tải chậm lần đầu
+
+**Trình soạn thảo tin tức nâng cao** (Admin → Bài viết → chuyên mục "Tin tức"):
+- Thay khung soạn theo khối cũ bằng trình soạn thảo rich-text (Tiptap), chế độ `profile="article"`:
+  - kiểu chữ: Đoạn văn / Tiêu đề mục (H2) / Tiêu đề phụ (H3) / Tiêu đề nhỏ (H4);
+  - đậm, nghiêng, gạch chân, gạch ngang, **tô nổi bật**, chỉ số dưới (K₂O) / chỉ số trên (m²);
+  - căn trái / giữa / phải / đều hai bên;
+  - danh sách chấm / số, trích dẫn, đường kẻ, liên kết, bảng;
+  - **Chèn ảnh**: dán link ảnh + mô tả (alt) + chú thích, chọn cỡ Nhỏ / Vừa / Rộng hết khung; bấm vào ảnh trong bài để đổi cỡ hoặc xoá;
+  - **Chèn video YouTube** (link watch / youtu.be / shorts), nhúng qua youtube-nocookie.
+- Giới hạn: ảnh trong bài chỉ chèn **bằng link** (https://… hoặc /… trên website). Backend chưa có API tải ảnh dùng chung,
+  nên chưa tải ảnh từ máy vào giữa bài được (ảnh bìa vẫn tải từ máy như cũ). Khi backend có API upload, chỉ cần nối vào `ImageForm`.
+- Lưu trữ: nội dung tin lưu thành HTML trong `News.content`. Bài cũ (dạng khối) tự chuyển sang HTML khi mở, không mất gì.
+- An toàn: HTML được làm sạch 2 lần với cùng một danh sách cho phép ("article"):
+  khi lưu (`sanitize.client.ts`, DOMPurify) và khi hiển thị (`sanitize.server.ts`, sanitize-html).
+  Chặn `javascript:`, script, iframe khác YouTube, ảnh không phải https; style chỉ cho `text-align`.
+- File: `src/components/shared/rich-text/rich-text-editor.tsx`, `src/lib/rich-text/{format,blocks,sanitize.server,sanitize.client}.ts`,
+  `src/components/admin/article-manager.tsx`, `src/lib/articles/schema.ts`, `src/lib/backend/news-mapper.ts`, `src/lib/admin/backend-writes.ts`,
+  `src/lib/articles/server.ts`, 2 view bài viết, `globals.css` (`.rich-text` h2, mark, img[data-size], video 16:9).
+- Sửa kèm: link không hợp lệ đứng trước một link hợp lệ làm sinh thẻ `</span>` lạc (lỗi cũ của mô tả sản phẩm) – đã sửa.
+- Đã kiểm tra trên **backend thật**: tạo tin có H2 căn giữa, chữ tô nổi bật, ảnh cỡ Vừa + chú thích, video YouTube
+  → xem trước đúng → backend lưu HTML sạch → trang `/phanbon/tin-tuc/{slug}` hiện đủ → mở lại sửa vẫn đủ → xoá (404). Bài thử đã xoá.
+
+**Contact message gọi API liên tục khi đang sửa sản phẩm:** đúng.
+- Nguyên nhân: badge số tin chưa đọc ở sidebar hỏi `GET /admin/contact-messages` mỗi 60 giây trên MỌI trang admin.
+- Đã sửa:
+  - `contact-unread-badge.tsx`: chỉ tải 1 lần khi mở admin; quay lại tab sau hơn 5 phút mới tải lại;
+  - `use-contact-messages.ts`: chỉ trang **Liên hệ** (`/admin/lien-he`) tự làm mới 60 giây (và chỉ khi tab đang mở); badge cập nhật theo trang đó.
+- Đo lại khi sửa sản phẩm 63 giây: **0 request** contact (trước: cứ 60 giây 1 request).
+
+**Ảnh lần đầu tải chậm / phải reload mới thấy:**
+- Nguyên nhân chính:
+  - link ảnh của backend là link có chữ ký, **hết hạn sau 16 phút** (`X-Amz-Expires=960`);
+  - Next.js/Vercel mặc định được phép phát lại trang cũ (stale) tới **1 năm** → khách vào sau một lúc vắng sẽ nhận trang cũ chứa link ảnh đã hết hạn → ảnh lỗi, reload (lúc trang đã dựng lại) mới thấy;
+  - trang dựng lại mỗi 60 giây làm đổi chữ ký ảnh liên tục → máy chủ ảnh phải resize lại → lần đầu chậm.
+- Đã sửa:
+  - `next.config.ts`: `expireTime: 780` → trang cũ không bao giờ được phát quá 13 phút (header: `s-maxage=300, stale-while-revalidate=480`);
+  - `lib/api/cache.ts`: sản phẩm / tin tức dựng lại mỗi 420 giây (thay vì 60) → ít đổi link, cache ảnh dùng lại được lâu hơn;
+  - `smart-image.tsx`: nếu ảnh backend vẫn lỗi, trang tự lấy lại dữ liệu mới (`router.refresh`, tối đa 30 giây/lần) – không cần khách bấm reload.
+- Đề xuất phía backend: link ảnh công khai cố định hoặc chữ ký sống lâu hơn (vd 24 giờ) – khi đó ảnh sẽ được cache lâu và luôn nhanh.
+- Lưu ý: sau khi sửa tin/sản phẩm trong admin, website vẫn cập nhật ngay (admin gọi làm mới cache); 420 giây chỉ áp dụng khi sửa thẳng ở backend.

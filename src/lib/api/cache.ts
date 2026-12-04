@@ -23,9 +23,15 @@ export type CacheTag = (typeof CACHE_TAGS)[keyof typeof CACHE_TAGS];
 export const REVALIDATE = {
   /** No image URLs inside — safe to cache longer. */
   categories: 600,
-  /** Contains presigned image URLs — must stay well below their lifetime. */
-  products: 60,
-  news: 60,
+  /**
+   * Contains presigned image URLs (valid 960 s). Every refresh re-signs them, and a re-signed URL is a NEW
+   * entry for the image optimizer (which must download + resize the photo again → slow first image load).
+   * 420 s keeps the same URLs – hence warm, already-resized images – for 7 min, while `expireTime` (780 s,
+   * next.config.ts) guarantees no page is ever served with links older than 13 min (< 16 min validity).
+   * Admin saves still update the site immediately (tag invalidation).
+   */
+  products: 420,
+  news: 420,
   /** Text/links only; expired at once after every admin save, so it can be cached longer. */
   common: 300,
 } as const;

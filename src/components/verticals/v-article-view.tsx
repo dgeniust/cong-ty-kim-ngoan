@@ -5,6 +5,7 @@ import { VPageHead } from "@/components/verticals/v-page-head";
 import { formatDate } from "@/lib/format";
 import type { Vertical } from "@/lib/verticals";
 import type { ArtKind } from "@/types/catalog";
+import { RichTextHtml } from "@/components/shared/rich-text/rich-text-html";
 import type { ArticleBlock } from "@/types/phanbon";
 
 /** What the tyre / steel article page shows – shared by the live page and the admin preview so both always match. */
@@ -18,6 +19,8 @@ export type VArticleViewData = {
   art?: ArtKind;
   tags: string[];
   content: ArticleBlock[];
+  /** News body, ALREADY sanitized ("article" profile). Rendered instead of `content` when present. */
+  html?: string;
 };
 
 /** One content block. `index` marks the element so the admin preview can scroll to the block being edited. */
@@ -82,7 +85,7 @@ export function VArticleView({ vertical, item, markBlocks }: { vertical: Vertica
           </div>
           {/* TODO(BE): <p className="text-h4 font-medium leading-relaxed text-v-fg">{item.excerpt}</p> */}
           <div className="text-lead leading-[1.8] text-v-mute [&_li]:text-v-fg/90">
-            {item.content.map((b, i) => <VArticleBlock key={i} block={b} index={markBlocks ? i : undefined} />)}
+            {item.html ? <RichTextHtml safeHtml={item.html} className="text-v-fg/90" /> : item.content.map((b, i) => <VArticleBlock key={i} block={b} index={markBlocks ? i : undefined} />)}
           </div>
           {/* TODO(BE): not in the backend yet
           <ul className="mt-10 flex flex-wrap gap-2">

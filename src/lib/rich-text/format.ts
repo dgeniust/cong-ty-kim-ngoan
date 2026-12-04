@@ -23,13 +23,29 @@ export const RICH_ALLOWED_TAGS = [
   "table", "thead", "tbody", "tr", "th", "td",
 ] as const;
 
+/**
+ * "article" profile (news): everything above, plus what a flexible article needs –
+ * section headings (h2), highlight, sub/superscript (K₂O, P₂O₅, m²), text alignment, images (by link) and
+ * YouTube videos. Products keep the small "product" profile.
+ */
+export type RichProfile = "product" | "article";
+export const ARTICLE_HEADING_LEVELS = [2, 3, 4] as const;
+export const ARTICLE_EXTRA_TAGS = ["h2", "mark", "sub", "sup", "img", "iframe", "div"] as const;
+/** Image widths offered in the editor (stored as `data-size`). */
+export const IMAGE_SIZES = ["small", "medium", "full"] as const;
+/** Only these hosts may be embedded as a video (iframe). */
+export const VIDEO_EMBED = /^https:\/\/(www\.)?(youtube\.com|youtube-nocookie\.com)\/embed\/[\w-]{6,}(\?[\w=&-]*)?$/;
+/** Image `src` accepted in articles: https links and files of this website (`/…`). */
+export const IMAGE_SRC = /^(https:\/\/[^\s"'<>]+|\/(?!\/)[^\s"'<>]*)$/;
+export const TEXT_ALIGNS = ["left", "center", "right", "justify"] as const;
+
 /** Link schemes allowed in `href` (no `javascript:`, `data:`…). */
 export const RICH_LINK_SCHEMES = ["http", "https", "mailto", "tel"] as const;
 
 /** Upper bound for a stored rich-text value (characters of HTML). Plenty for a long product description. */
 export const RICH_TEXT_MAX_LENGTH = 100_000;
 
-const HTML_TAG = /<\/?(p|br|h[1-6]|ul|ol|li|strong|b|em|i|u|s|a|blockquote|hr|table|thead|tbody|tr|th|td|div|span)\b[^>]*>/i;
+const HTML_TAG = /<\/?(p|br|h[1-6]|ul|ol|li|strong|b|em|i|u|s|a|blockquote|hr|table|thead|tbody|tr|th|td|div|span|img|iframe|mark|sub|sup|figure)\b[^>]*>/i;
 
 /** `true` when `value` already contains HTML markup (rather than legacy plain text). */
 export function isRichHtml(value: string): boolean {
@@ -82,5 +98,5 @@ export function richTextToPlain(value: string | null | undefined): string {
 
 /** `true` when the value has no visible text (e.g. the editor's empty `<p></p>`). */
 export function isRichTextEmpty(value: string | null | undefined): boolean {
-  return richTextToPlain(value).length === 0 && !/<(hr|table)\b/i.test(value ?? "");
+  return richTextToPlain(value).length === 0 && !/<(hr|table|img|iframe)\b/i.test(value ?? "");
 }

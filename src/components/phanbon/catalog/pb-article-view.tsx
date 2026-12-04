@@ -5,6 +5,7 @@ import { telHref } from "@/lib/verticals";
 import { Container } from "@/components/shared/container";
 import { SmartImage } from "@/components/shared/smart-image";
 import { formatDate } from "@/lib/format";
+import { RichTextHtml } from "@/components/shared/rich-text/rich-text-html";
 import type { ArticleBlock, ArticleSection } from "@/types/phanbon";
 import { Breadcrumbs } from "./breadcrumbs";
 import { ShareButtons } from "./share-buttons";
@@ -20,6 +21,8 @@ export type PbArticleViewData = {
   cover: string;
   tags: string[];
   content: ArticleBlock[];
+  /** News body, ALREADY sanitized ("article" profile). Rendered instead of `content` when present. */
+  html?: string;
 };
 
 /** One content block. `index` marks the element so the admin preview can scroll to the block being edited. */
@@ -105,9 +108,11 @@ export function PbArticleView({ article, sectionTitle, aside, markBlocks }: { ar
 
       <Container className="grid max-w-6xl gap-14 py-14 md:py-20 lg:grid-cols-[1fr_300px] lg:gap-16">
         <div className="prose-kn min-w-0">
-          {article.content.map((b, i) => (
-            <PbArticleBlock key={i} block={b} index={markBlocks ? i : undefined} />
-          ))}
+          {article.html ? (
+            <RichTextHtml safeHtml={article.html} />
+          ) : (
+            article.content.map((b, i) => <PbArticleBlock key={i} block={b} index={markBlocks ? i : undefined} />)
+          )}
 
           <footer className="mt-14 flex flex-wrap items-center justify-between gap-5 rounded-2xl bg-surface px-5 py-4">
                         {/* TODO(BE): not in the backend yet (rendered when article.tags.length > 0)

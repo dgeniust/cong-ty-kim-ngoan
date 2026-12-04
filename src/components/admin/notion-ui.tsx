@@ -114,7 +114,7 @@ export function LinesField({ value, onChange, placeholder, ...f }: BaseField & {
  * description. Same label / hint / error layout as the other fields.
  * Input: `value` – stored HTML or legacy plain text; `onChange(html)` – `""` when visually empty.
  */
-export function RichTextField({ value, onChange, placeholder, ...f }: BaseField & { value: string; onChange: (v: string) => void; placeholder?: string }) {
+export function RichTextField({ value, onChange, placeholder, profile, minHeight, ...f }: BaseField & { value: string; onChange: (v: string) => void; placeholder?: string; profile?: "product" | "article"; minHeight?: string }) {
   const id = useId();
   return (
     <div>
@@ -127,6 +127,8 @@ export function RichTextField({ value, onChange, placeholder, ...f }: BaseField 
         value={value}
         onChange={onChange}
         placeholder={placeholder}
+        profile={profile}
+        minHeight={minHeight}
         invalid={!!f.error}
         describedBy={f.error ? `${id}-err` : f.hint ? `${id}-hint` : undefined}
       />

@@ -31,6 +31,6 @@ export async function getNews({ site, limit }: NewsQuery = {}): Promise<NewsItem
 export async function getNewsItem(site: VerticalId, slug: string): Promise<NewsItem | undefined> {
   const a = await getPublishedArticle(site, "tin-tuc", slug);
   if (!a) return undefined;
-  const { site: s, title, excerpt, cover, art, date, author, readingMinutes, tags, content } = a;
-  return { site: s, slug, title, excerpt, cover, art, date, author, readingMinutes, tags, content, href: `${VERTICALS[s].base}/tin-tuc/${slug}` };
+  const { site: s, title, excerpt, cover, art, date, author, readingMinutes, tags, content, html } = a;
+  return { site: s, slug, title, excerpt, cover, art, date, author, readingMinutes, tags, content, html, href: `${VERTICALS[s].base}/tin-tuc/${slug}` };
 }

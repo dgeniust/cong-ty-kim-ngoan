@@ -334,3 +334,8 @@ Notes:
 - Contact, quote and call-back forms are UI only (no e-mail/CRM delivery yet).
 - Product, news and testimonial data are placeholders until the client supplies real content.
 - The tyre and steel sites are quote-only by design – prices change over time, so none are listed.
+- News bodies are rich-text HTML (article editor: H2–H4, alignment, highlight, sub/superscript, tables,
+  links, images, YouTube). Images inside an article are inserted **by link** only – the backend has no
+  general upload API yet (cover images still upload from the computer). See `docs/NOTES-common-v1.md` §7.
+- Backend image links are presigned for 16 min, so ISR pages are never served stale for more than 13 min
+  (`expireTime: 780`, products/news revalidate every 420 s).

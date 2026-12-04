@@ -50,4 +50,6 @@ export type Article = {
   readingMinutes: number;
   tags: string[];
   content: ArticleBlock[];
+  /** News body as rich-text HTML (sanitized before it reaches a page). Takes precedence over `content`. */
+  html?: string;
 };

@@ -33,6 +33,11 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Pages that show backend images are rebuilt in the background (ISR, 420 s – lib/api/cache.ts). By default
+  // Next.js / the CDN may serve such a page STALE for up to a year after it was built – but the image links inside
+  // it are presigned and EXPIRE after 16 min (X-Amz-Expires=960). A visitor arriving after a quiet period then got
+  // a page whose photos no longer load until they reload (tester report). Max 13 min keeps every served link valid.
+  expireTime: 780,
   // The browser calls the backend directly (admin + contact form). Public URL, not a secret.
   env: { NEXT_PUBLIC_API_ORIGIN: API_ORIGIN },
   experimental: {

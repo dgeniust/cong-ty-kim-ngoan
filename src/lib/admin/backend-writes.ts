@@ -210,7 +210,9 @@ export function saveNews(site: ArticleSite, article: StoredArticle, originalSlug
       site_type: SITE_TYPE_OF[site],
       title: article.title,
       slug: article.slug,
-      content: encodeBlocks(article.content),
+      // news body = rich-text HTML (article editor), cleaned with the same "article" allowlist the pages use;
+      // older block content (no html) is still encoded with the text codec.
+      content: article.html !== undefined ? sanitizeRichTextClient(article.html, "article") : encodeBlocks(article.content),
       // Always send the publish state – omitting it would unpublish.
       is_published: !article.draft,
       thumbnail: cover && !keepCover ? await toFile(cover, "cover") : undefined,

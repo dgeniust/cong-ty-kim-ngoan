@@ -2,22 +2,27 @@
 
 /**
  * Unread counter next to "Lời nhắn liên hệ" in the admin sidebar.
- * Reads `GET /api/v1/admin/contact-messages?is_read=false&per_page=1` → `total`, every 60 s, when the tab
- * regains focus, and right after the inbox changes something (`CONTACT_CHANGED_EVENT`). Errors are
- * silent: the badge simply hides (the inbox itself shows the error).
+ * Reads `GET /api/v1/admin/contact-messages?is_read=false&per_page=1` → `total`:
+ *  - ONCE when the admin opens (no polling while the admin works on products, articles…);
+ *  - when the admin comes back to the tab, at most once every 5 minutes;
+ *  - when the inbox (/admin/lien-he, the only page that polls – every 60 s) loads or changes something
+ *    (`CONTACT_CHANGED_EVENT`).
+ * Errors are silent: the badge simply hides (the inbox itself shows the error).
  */
 import { useEffect, useState } from "react";
 import { browserApi } from "@/lib/api/browser";
 import { CONTACT_CHANGED_EVENT } from "@/hooks/use-contact-messages";
 
-/** Unread count, polled once per admin shell (the sidebar is rendered twice: desktop + mobile drawer). */
+/** Unread count for the sidebar badge (one instance per admin shell). */
 export function useContactUnread() {
   const [count, setCount] = useState(0);
 
   useEffect(() => {
     let alive = true;
     let ctrl: AbortController | null = null;
+    let last = 0;
     const load = async () => {
+      last = Date.now();
       ctrl?.abort();
       ctrl = new AbortController();
       try {
@@ -28,14 +33,12 @@ export function useContactUnread() {
       }
     };
     void load();
-    const timer = window.setInterval(load, 60_000);
-    const onFocus = () => document.visibilityState === "visible" && load();
+    const onFocus = () => document.visibilityState === "visible" && Date.now() - last > 5 * 60_000 && load();
     window.addEventListener(CONTACT_CHANGED_EVENT, load);
     document.addEventListener("visibilitychange", onFocus);
     return () => {
       alive = false;
       ctrl?.abort();
-      window.clearInterval(timer);
       window.removeEventListener(CONTACT_CHANGED_EVENT, load);
       document.removeEventListener("visibilitychange", onFocus);
     };

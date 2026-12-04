@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image, { type ImageProps } from "next/image";
+import { useRouter } from "next/navigation";
 import { isOptimizedRemote } from "@/lib/image-hosts";
 import { BrandMark } from "./brand-mark";
 
@@ -22,10 +23,15 @@ import { BrandMark } from "./brand-mark";
  *    served as-is (`unoptimized`), since the optimizer only fetches from configured hosts.
  *  - any image that FAILS to load (expired presigned URL, bucket outage, deleted file) → the same
  *    placeholder instead of the browser's broken-image icon. Client component for that reason.
+ *  - a BACKEND image that fails is most often an expired presigned link (the page stayed open, or was
+ *    served from cache): the page data is refreshed once (`router.refresh()`, at most every 30 s per tab),
+ *    which brings freshly signed links – the photo appears without the visitor reloading.
  */
+let lastRefresh = 0;
 export function SmartImage({ src, alt, onError, ...props }: Omit<ImageProps, "src"> & { src: string | null | undefined }) {
   // remembers WHICH src failed, so a new src (e.g. another gallery photo) is tried again
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const router = useRouter();
   if (!src || failedSrc === src) {
     return (
       <div className="grid size-full place-items-center bg-brand-100" aria-hidden>
@@ -42,6 +48,10 @@ export function SmartImage({ src, alt, onError, ...props }: Omit<ImageProps, "sr
       unoptimized={unoptimized}
       onError={(e) => {
         setFailedSrc(src);
+        if (isOptimizedRemote(src) && Date.now() - lastRefresh > 30_000) {
+          lastRefresh = Date.now();
+          router.refresh();
+        }
         onError?.(e);
       }}
       {...props}

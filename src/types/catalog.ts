@@ -68,6 +68,8 @@ export type NewsItem = {
   readingMinutes: number;
   tags: string[];
   content: ArticleBlock[];
+  /** News body as sanitized rich-text HTML (detail only). */
+  html?: string;
   /** Detail URL inside the matching sector site. */
   href: string;
 };

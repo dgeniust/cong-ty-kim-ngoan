@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { getWebContent } from "@/lib/common/server";
+import { sanitizeRichText } from "@/lib/rich-text/sanitize.server";
 import { fetchPublishedNews, fetchPublishedNewsItem, toArticle, type BeArticle } from "@/lib/backend/news.server";
 import type { Article, ArticleSection } from "@/types/phanbon";
 import type { ArticleSite, StoredArticle } from "./schema";
@@ -49,7 +50,10 @@ export async function getPublishedArticles(site: ArticleSite, section?: ArticleS
 export async function getPublishedArticle(site: ArticleSite, section: ArticleSection, slug: string): Promise<BeArticle | undefined> {
   if (section === "tin-tuc") {
     const be = await fetchPublishedNewsItem(site, slug);
-    return be ? toArticle(site, be) : undefined;
+    if (!be) return undefined;
+    const article = toArticle(site, be);
+    // the backend stores the body as-is: sanitize with the "article" allowlist before any page renders it
+    return { ...article, html: sanitizeRichText(article.html, "article") };
   }
   return (await getLocalArticles(site)).find((a) => !a.draft && a.section === section && a.slug === slug);
 }
