@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { ArrowUpRight, Columns2, Eye, Loader2, Monitor, Package, PencilLine, Plus, Search, Smartphone, Trash2, X } from "lucide-react";
 import { Segmented, useWide, WIDE, type PreviewDevice, type PreviewMode } from "./preview/live-preview";
 import { ProductPreviewPane, type ProductPreviewData } from "./product-preview-pane";
-import { deleteProductAction, loadProductForEditAction, upsertProductAction, type FieldErrors } from "@/app/admin/actions";
+import type { FieldErrors } from "@/app/admin/actions";
+import { deleteProduct, loadProductForEdit, saveProduct, type ProductCore } from "@/lib/admin/backend-writes";
 import { useNotify } from "@/hooks/use-notify";
 import { failure } from "./notify-helpers";
 import { ProductArt } from "@/components/shared/product-art";
@@ -141,9 +142,9 @@ export function ProductManager({ site, products, categories, brands, preview }: 
     if (opening) return;
     setOpening(p.slug);
     try {
-      const res = await loadProductForEditAction(site, p.slug);
-      if (res.ok && res.product) setEditing({ original: p.slug, data: { ...structuredClone(p), ...res.product } });
-      else n.error("Chưa mở được sản phẩm", { description: res.ok ? "Backend không trả dữ liệu sản phẩm." : res.error, record: false });
+      const res = await loadProductForEdit(site, p.slug);
+      if (res.ok) setEditing({ original: p.slug, data: { ...structuredClone(p), ...res.product } });
+      else n.error("Chưa mở được sản phẩm", { description: res.error, record: false });
     } catch {
       n.error("Chưa mở được sản phẩm", { description: "Mất kết nối tới máy chủ. Kiểm tra mạng rồi thử lại.", record: false });
     } finally {
@@ -157,7 +158,7 @@ export function ProductManager({ site, products, categories, brands, preview }: 
     startDelete(async () => {
       // No "undo": the backend deletes the product together with its images in the bucket (doc §4 DELETE),
       // so a re-created product could neither get its images nor (from the list) its long description back.
-      const res = await n.promise(deleteProductAction(site, target.slug), {
+      const res = await n.promise(deleteProduct(site, target.slug), {
         loading: { title: "Đang xoá sản phẩm…", description: target.name },
         success: { title: "Đã xoá sản phẩm", description: `“${target.name}” đã gỡ khỏi chuyên trang ${meta.title}` },
         error: failure("Chưa xoá được sản phẩm"),
@@ -389,7 +390,7 @@ function ProductPeek({ site, original, initial, categories, brands: _brands /* T
       return;
     }
     start(async () => {
-      const res = await n.promise(upsertProductAction(site, payload(site, p), original), {
+      const res = await n.promise(saveProduct(site, payload(site, p) as ProductCore, original), {
         loading: { title: original ? "Đang lưu thay đổi…" : "Đang thêm sản phẩm…", description: p.name },
         success: {
           title: original ? "Đã lưu thay đổi" : "Đã thêm sản phẩm mới",
@@ -592,7 +593,7 @@ function ProductPeek({ site, original, initial, categories, brands: _brands /* T
             */}
 
             <div data-tour="peek-images">
-            <ImagesField max={10} label={site === "phanbon" ? "Ảnh sản phẩm" : "Ảnh chụp thật (tuỳ chọn)"} value={p.images ?? []} onChange={set("images")} error={err("images")} />
+            <ImagesField upload max={10} label={site === "phanbon" ? "Ảnh sản phẩm" : "Ảnh chụp thật (tuỳ chọn)"} value={p.images ?? []} onChange={set("images")} error={err("images")} />
             </div>
 
             {/* TODO(BE): specs, highlights (tyres/steel) and ingredients, packing, uses, usage, crops (fertilizer)

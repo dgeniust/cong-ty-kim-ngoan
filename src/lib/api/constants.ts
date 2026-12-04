@@ -1,16 +1,10 @@
 /**
  * Isomorphic API constants (safe for both server and browser bundles).
- * Secrets and the backend origin live in `config.server.ts`, which is `server-only`.
+ * The backend origin is configured once in API_ORIGIN (server: lib/env.ts; browser: NEXT_PUBLIC_API_ORIGIN,
+ * inlined by next.config.ts).
  */
 /** Business prefix already included in every endpoint path (§1.1). Never duplicate it. */
 export const API_PREFIX = "/api/v1";
-
-/** Same-origin BFF mount point that forwards to `${API_ORIGIN}${API_PREFIX}` with the admin token. */
-export const BFF_PREFIX = "/api/bff";
-
-/** Header the browser client must send to the BFF (forces a CORS preflight cross-origin → CSRF guard). */
-export const CSRF_HEADER = "x-kn-csrf";
-export const CSRF_HEADER_VALUE = "1";
 
 /** Default request timeout. */
 export const DEFAULT_TIMEOUT_MS = 15_000;

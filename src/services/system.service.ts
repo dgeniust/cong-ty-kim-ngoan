@@ -1,7 +1,7 @@
 /**
  * System endpoints (FRONTEND_API_INTEGRATION.md §4 "GET /health").
  * `/health` lives outside `/api/v1`, only confirms the Flask process is up (no DB/bucket check)
- * and is exempt from rate limiting. Server-side only (the BFF only proxies `/api/v1/*`).
+ * and is exempt from rate limiting. Called server-side (admin overview).
  */
 import type { ApiTransport } from "@/lib/api/http";
 import type { HealthResponse } from "@/types/api";

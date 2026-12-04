@@ -4,7 +4,7 @@
  * Admin inbox for the public contact forms ("Lời nhắn liên hệ").
  *
  * Backend: GET /api/v1/admin/contact-messages (filters: site_id, is_read, period, phone_number — exact),
- *          PATCH …/{id} { is_read }, DELETE …/{id}; all through the BFF (bearer injected server-side).
+ *          PATCH …/{id} { is_read }, DELETE …/{id}; called by the browser with the bearer token.
  *
  * Layout: filters on top; list (left) + reading pane (right) on wide screens, list then a full-width
  * reading sheet on phones. Opening an unread message marks it as read (the backend GET never does);

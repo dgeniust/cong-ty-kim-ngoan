@@ -7,6 +7,9 @@ import { DATA_DIR } from "@/lib/store/json-file";
 import { defaultContent } from "./default-content";
 import { siteContentSchema, type SiteContent } from "./schema";
 import { isHiddenHref } from "@/constants/hidden-pages";
+import { logger } from "@/lib/logger";
+
+const log = logger("Nội dung");
 
 /**
  * File-based content store (data/content.json).
@@ -22,7 +25,7 @@ export async function getRawContent(): Promise<SiteContent> {
     const raw = await fs.readFile(CONTENT_FILE, "utf8");
     const parsed = siteContentSchema.safeParse(JSON.parse(raw));
     if (parsed.success) return parsed.data;
-    console.warn("[content] invalid content.json, falling back to defaults", parsed.error.issues);
+    log.warn("Nội dung trang phân bón (content.json) không hợp lệ – đang dùng nội dung mặc định", parsed.error.issues);
   } catch {
     // file missing -> defaults
   }

@@ -1,8 +1,7 @@
 "use client";
 
-import { createElement, useId, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, ImageUp, Loader2, Plus, Trash2 } from "lucide-react";
-import { notify } from "@/hooks/use-notify";
+import { createElement, useId } from "react";
+import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -78,29 +77,12 @@ export function IconSelect({ value, onChange }: { value: string; onChange: (v: s
   );
 }
 
+/**
+ * Image by link. The backend has no generic upload API yet (TODO(BE)), so logos / banners / section images
+ * are given as a link: an image already on the website (`/images/…`) or a public https:// URL.
+ */
 export function ImageField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   const id = useId();
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [uploading, setUploading] = useState(false);
-
-  async function upload(file: File) {
-    setUploading(true);
-    try {
-      const body = new FormData();
-      body.append("file", file);
-      const res = await fetch("/api/admin/upload", { method: "POST", body });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Upload thất bại");
-      onChange(json.url);
-      notify.success("Đã tải ảnh lên", { description: "Nhớ bấm Lưu để áp dụng" });
-    } catch (e) {
-      notify.error("Tải ảnh thất bại", { description: e instanceof Error ? e.message : "Kiểm tra định dạng và dung lượng ảnh" });
-    } finally {
-      setUploading(false);
-      if (fileRef.current) fileRef.current.value = "";
-    }
-  }
-
   return (
     <div className="space-y-1.5">
       <Label htmlFor={id}>{label}</Label>
@@ -108,18 +90,9 @@ export function ImageField({ label, value, onChange }: { label: string; value: s
         <div className="relative size-20 shrink-0 overflow-hidden rounded-xl bg-surface">
           {value && <SmartImage src={value} alt="Ảnh đã chọn" fill sizes="80px" className="object-cover" />}
         </div>
-        <div className="flex-1 space-y-2">
-          <Input id={id} value={value} onChange={(e) => onChange(e.target.value)} placeholder="/images/... hoặc https://..." />
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])}
-          />
-          <Button type="button" variant="outline" size="sm" disabled={uploading} onClick={() => fileRef.current?.click()}>
-            {uploading ? <Loader2 className="animate-spin" /> : <ImageUp />} Tải ảnh lên
-          </Button>
+        <div className="flex-1 space-y-1.5">
+          <Input id={id} value={value} onChange={(e) => onChange(e.target.value)} placeholder="https://… hoặc /images/…" inputMode="url" />
+          <p className="text-xs text-muted-foreground">Dán đường dẫn ảnh (ảnh có sẵn trên website hoặc link ảnh công khai).</p>
         </div>
       </div>
     </div>

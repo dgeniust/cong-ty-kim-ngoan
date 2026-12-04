@@ -1,54 +1,91 @@
 /**
- * Browser transport: talks ONLY to the same-origin BFF (`/api/bff/*`), never to the backend.
+ * Browser transport: calls the Backend Phan Bon API DIRECTLY (no proxy on the website).
  *
- * Execution flow:
- *  1. Rewrite `/api/v1/<rest>` → `/api/bff/<rest>` (the BFF re-adds the prefix server-side).
- *  2. Send `x-kn-csrf: 1` + `credentials: "same-origin"`; the HttpOnly session cookie is attached
- *     by the browser automatically, JavaScript never sees a token.
- *  3. Honour the caller's AbortSignal (React Query passes one per query → cancelled on unmount or
- *     when filters change), apply a timeout, retry idempotent GETs on transient failures.
- *  4. If the BFF reports `401 SESSION_EXPIRED` (refresh failed server-side), perform ONE redirect to
- *     the login page no matter how many requests failed concurrently.
+ * Flow per request:
+ *  1. URL = `${NEXT_PUBLIC_API_ORIGIN}${path}` (the backend's CORS allows this site's origin).
+ *  2. `auth: true` → `Authorization: Bearer <access>` from lib/auth/admin-auth.ts (renewed in advance).
+ *     `credentials: "omit"`: no cookie is ever sent, so cross-site request forgery has nothing to ride on.
+ *  3. Honour the caller's AbortSignal, apply a timeout, retry idempotent GETs on transient failures.
+ *  4. 401 on an authenticated call → renew the access token ONCE and replay; if renewal fails the
+ *     session is over → ONE redirect to the login page however many calls failed at the same time.
+ *  5. After a successful admin write to products / categories / news, ask the website to refresh its
+ *     public pages (lib/admin/public-cache.ts) so visitors see the change at once.
  */
-import { API_PREFIX, BFF_PREFIX, CSRF_HEADER, CSRF_HEADER_VALUE, UPLOAD_TIMEOUT_MS } from "./constants";
+import { BROWSER_API_ORIGIN, getAccessToken } from "@/lib/auth/admin-auth";
+import { logger } from "@/lib/logger";
+import { UPLOAD_TIMEOUT_MS } from "./constants";
 import { ApiError } from "./errors";
 import { buildUrl, encodeBody, fetchWithTimeout, isFormData, parseResponse, retryBudget, type ApiRequest, type ApiTransport } from "./http";
 import { withRetry } from "./retry";
 
+const log = logger("Kết nối");
 let redirecting = false;
 
-/** Single-flight redirect to the login page after the server failed to refresh the session. */
-function redirectToLogin() {
+/** Single-flight full navigation to the login page (drops every in-memory cache of the old session). */
+export function redirectToLogin(reason: "expired" | "required" = "expired") {
   if (redirecting || typeof window === "undefined") return;
+  if (window.location.pathname.startsWith("/admin/login")) return;
   redirecting = true;
   const next = window.location.pathname + window.location.search;
-  // A full navigation (not router.push) is intentional: it drops all in-memory client state/caches
-  // of the expired session. This module is not a React component, so no router is available.
+  // A full navigation (not router.push) is intentional: it drops every in-memory cache of the old session.
   // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-  window.location.assign(`/admin/login?next=${encodeURIComponent(next)}&reason=expired`);
+  window.location.assign(`/admin/login?next=${encodeURIComponent(next)}&reason=${reason}`);
 }
 
-function toBffPath(path: string): string {
-  if (!path.startsWith(`${API_PREFIX}/`)) {
-    throw new ApiError({ status: 0, code: "BAD_REQUEST", message: `Đường dẫn không được hỗ trợ qua BFF: ${path}` });
-  }
-  return BFF_PREFIX + path.slice(API_PREFIX.length);
+/** Resource whose public pages change after a successful admin write (`null` = nothing public). */
+function writtenResource(req: ApiRequest): "products" | "categories" | "news" | null {
+  if ((req.method ?? "GET") === "GET") return null;
+  const m = req.path.match(/^\/api\/v1\/admin\/(products|categories|news)\b/);
+  return m ? (m[1] as "products" | "categories" | "news") : null;
 }
 
-async function send<T>(req: ApiRequest): Promise<T> {
-  const headers = new Headers({ Accept: "application/json", [CSRF_HEADER]: CSRF_HEADER_VALUE });
+/** Hook set by the admin shell (avoids importing Server Actions into this isomorphic module). */
+let afterWrite: ((resource: "products" | "categories" | "news") => Promise<void>) | null = null;
+export function setAfterAdminWrite(fn: typeof afterWrite) {
+  afterWrite = fn;
+}
+
+async function send<T>(req: ApiRequest, token?: string): Promise<T> {
+  if (!BROWSER_API_ORIGIN) throw new ApiError({ status: 0, code: "NETWORK_ERROR", message: "Website chưa được kết nối với hệ thống dữ liệu. Vui lòng báo bộ phận kỹ thuật." });
+  const headers = new Headers({ Accept: "application/json" });
+  if (token) headers.set("Authorization", `Bearer ${token}`);
   const body = encodeBody(req.body, headers);
   const timeoutMs = req.timeoutMs ?? (isFormData(req.body) ? UPLOAD_TIMEOUT_MS : undefined);
   const res = await fetchWithTimeout(
-    buildUrl("", toBffPath(req.path), req.query),
-    { method: req.method ?? "GET", headers, body, credentials: "same-origin", cache: "no-store" },
-    { timeoutMs, signal: req.signal }
+    buildUrl(BROWSER_API_ORIGIN, req.path, req.query),
+    { method: req.method ?? "GET", headers, body, credentials: "omit", cache: "no-store" },
+    { timeoutMs, signal: req.signal },
   );
+  return parseResponse<T>(res);
+}
+
+async function sendAuthenticated<T>(req: ApiRequest): Promise<T> {
   try {
-    return await parseResponse<T>(res);
+    return await send<T>(req, await getAccessToken());
   } catch (error) {
-    if (error instanceof ApiError && error.status === 401 && (error.code === "SESSION_EXPIRED" || error.code === "AUTH_REQUIRED")) {
-      redirectToLogin();
+    if (error instanceof ApiError && error.status === 401 && error.code !== "SESSION_EXPIRED") {
+      // token rejected (expired early / server restarted): renew once and replay
+      return send<T>(req, await getAccessToken(true));
+    }
+    throw error;
+  }
+}
+
+async function run<T>(req: ApiRequest): Promise<T> {
+  try {
+    const result = await (req.auth ? sendAuthenticated<T>(req) : send<T>(req));
+    const resource = writtenResource(req);
+    // awaited (never throws) so a router.refresh() right after the save already sees the new data
+    if (resource && afterWrite) await afterWrite(resource).catch(() => undefined);
+    return result;
+  } catch (error) {
+    if (error instanceof ApiError) {
+      if (req.auth && error.status === 401) redirectToLogin("expired");
+      else if (error.code !== "ABORTED") {
+        const detail = { method: req.method ?? "GET", path: req.path, status: error.status, code: error.code, requestId: error.requestId };
+        if (error.status === 0 || error.status >= 500) log.error(error.message, detail);
+        else log.warn(error.message, detail);
+      }
     }
     throw error;
   }
@@ -57,6 +94,6 @@ async function send<T>(req: ApiRequest): Promise<T> {
 export const browserTransport: ApiTransport = {
   request<T>(req: ApiRequest): Promise<T> {
     const retries = retryBudget(req);
-    return retries > 0 ? withRetry(() => send<T>(req), { retries, signal: req.signal }) : send<T>(req);
+    return retries > 0 ? withRetry(() => run<T>(req), { retries, signal: req.signal }) : run<T>(req);
   },
 };

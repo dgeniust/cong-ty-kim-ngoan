@@ -1,9 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, ArrowUpRight, Columns2, Eye, Heading2, Image as ImageIcon, List, Loader2, Monitor, Newspaper, PencilLine, Pilcrow, Plus, Quote, Search, Smartphone, Trash2, X } from "lucide-react";
-import { deleteArticleAction, upsertArticleAction, type FieldErrors } from "@/app/admin/actions";
+import { deleteArticleAction, loadLocalArticlesAction, upsertArticleAction, type FieldErrors } from "@/app/admin/actions";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { deleteNews, loadAdminNews, saveNews, type WriteResult } from "@/lib/admin/backend-writes";
+import { withAdminToken } from "@/lib/admin/with-token";
+import { getErrorMessage } from "@/lib/api/errors";
+import { readingMinutes } from "@/lib/articles/schema";
 import { useNotify } from "@/hooks/use-notify";
 import { failure } from "./notify-helpers";
 import { ProductArt } from "@/components/shared/product-art";
@@ -104,10 +108,49 @@ function Thumb({ a, className }: { a: Pick<Draft, "cover" | "art" | "title">; cl
   );
 }
 
-export function ArticleManager({ site, articles, preview }: { site: ArticleSite; articles: StoredArticle[]; preview: PreviewContext }) {
+/**
+ * Where each article lives:
+ *  - "tin-tuc" (news) → backend, written by THIS browser with the admin token (lib/admin/backend-writes.ts);
+ *  - "gioi-thieu" / "dich-vu" → website store, through the token-checked Server Actions (app/admin/actions.ts).
+ */
+async function upsertArticle(site: ArticleSite, input: ReturnType<typeof payload> | StoredArticle, original: { section: string; slug: string } | null, insertAt?: number): Promise<WriteResult> {
+  if (input.section !== "tin-tuc") return withAdminToken((t) => upsertArticleAction(t, site, input, original, insertAt));
+  if (original && original.section !== "tin-tuc") return { ok: false, error: "Không thể chuyển bài từ chuyên mục khác sang Tin tức – hãy tạo bài mới" };
+  const parsed = articleSchema.safeParse({ ...input, site });
+  if (!parsed.success) return { ok: false, error: "Vui lòng kiểm tra các ô được đánh dấu", fieldErrors: issuesToFields(parsed.error.issues) };
+  return saveNews(site, { ...parsed.data, readingMinutes: readingMinutes(parsed.data.content) }, original?.slug ?? null);
+}
+
+function deleteArticle(site: ArticleSite, a: StoredArticle): Promise<WriteResult> {
+  return a.section === "tin-tuc" ? deleteNews(site, a.slug) : withAdminToken((t) => deleteArticleAction(t, site, a.section, a.slug));
+}
+
+function issuesToFields(issues: { path: PropertyKey[]; message: string }[]): FieldErrors {
+  const out: FieldErrors = {};
+  for (const i of issues) out[i.path.map(String).join(".")] ??= i.message;
+  return out;
+}
+
+/** News (incl. drafts, from the backend) + local articles (from the website store), both read with the admin token. */
+function useAdminArticles(site: ArticleSite) {
+  return useQuery({
+    queryKey: ["admin-articles", site],
+    queryFn: async (): Promise<StoredArticle[]> => {
+      const [news, local] = await Promise.all([loadAdminNews(site), withAdminToken((t) => loadLocalArticlesAction(t, site))]);
+      if (!local.ok) throw new Error(local.error);
+      return [...news, ...(local.articles ?? [])];
+    },
+    staleTime: 30_000,
+  });
+}
+
+export function ArticleManager({ site, preview }: { site: ArticleSite; preview: PreviewContext }) {
   const meta = META[site];
   const sections = SECTIONS_BY_SITE[site];
-  const router = useRouter();
+  const qc = useQueryClient();
+  const query = useAdminArticles(site);
+  const articles = useMemo(() => query.data ?? [], [query.data]);
+  const reload = () => qc.invalidateQueries({ queryKey: ["admin-articles", site] });
   const [view, setView] = useState<"all" | "live" | "draft">("all");
   const [q, setQ] = useState("");
   const [sec, setSec] = useState<"" | Section>("");
@@ -130,12 +173,12 @@ export function ArticleManager({ site, articles, preview }: { site: ArticleSite;
   ];
 
   async function undo(a: StoredArticle, at: number) {
-    const res = await n.promise(upsertArticleAction(site, a, null, at), {
+    const res = await n.promise(upsertArticle(site, a, null, at), {
       loading: { title: "Đang khôi phục bài viết…", description: a.title },
       success: { title: "Đã khôi phục bài viết", description: `“${a.title}” đã hiện lại`, link: a.draft ? undefined : { label: "Xem trên web", href: href(site, a.section, a.slug), external: true } },
       error: failure("Không khôi phục được bài viết"),
     });
-    if (res?.ok) router.refresh();
+    if (res?.ok) void reload();
   }
 
   function remove() {
@@ -143,7 +186,7 @@ export function ArticleManager({ site, articles, preview }: { site: ArticleSite;
     const target = confirmDelete;
     const at = articles.findIndex((a) => a.section === target.section && a.slug === target.slug);
     startDelete(async () => {
-      const res = await n.promise(deleteArticleAction(site, target.section, target.slug), {
+      const res = await n.promise(deleteArticle(site, target), {
         loading: { title: "Đang xoá bài viết…", description: target.title },
         // No "undo" for backend news with a cover: the backend deletes the thumbnail with the news (doc §4 DELETE),
         // so the re-created article could not get its image back. Local sections / news without a cover can.
@@ -153,7 +196,7 @@ export function ArticleManager({ site, articles, preview }: { site: ArticleSite;
       setConfirmDelete(null);
       if (res?.ok) {
         setEditing(null);
-        router.refresh();
+        void reload();
       }
     });
   }
@@ -252,7 +295,18 @@ export function ArticleManager({ site, articles, preview }: { site: ArticleSite;
               ))}
             </tbody>
           </table>
-          {rows.length === 0 && (
+          {query.isPending && (
+            <div className="space-y-2 py-4" aria-busy="true">
+              {Array.from({ length: 5 }, (_, i) => <div key={i} className="h-12 animate-pulse rounded-md bg-hub-canvas" />)}
+            </div>
+          )}
+          {query.isError && (
+            <div role="alert" className="my-6 space-y-3 rounded-lg bg-hub-coral-soft px-4 py-3 text-sm text-[#9b2c1f]">
+              <p>Chưa tải được danh sách bài viết. {getErrorMessage(query.error)}</p>
+              <button type="button" className={BTN_TEXT} onClick={() => query.refetch()}>Thử lại</button>
+            </div>
+          )}
+          {!query.isPending && !query.isError && rows.length === 0 && (
             <div className="py-16 text-center">
               <p className="text-[15px] text-hub-ink/60">{articles.length ? "Không có bài viết nào khớp bộ lọc." : "Chưa có bài viết nào."}</p>
               {articles.length > 0 && (
@@ -280,7 +334,7 @@ export function ArticleManager({ site, articles, preview }: { site: ArticleSite;
           onDelete={() => editing.original && setConfirmDelete(articles.find((a) => a.section === editing.original!.section && a.slug === editing.original!.slug) ?? null)}
           onSaved={() => {
             setEditing(null);
-            router.refresh();
+            void reload();
           }}
         />
       )}
@@ -389,7 +443,7 @@ function ArticlePeek({ site, original, initial, preview, onClose, onDelete, onSa
     }
     start(async () => {
       const live = !d.draft;
-      const res = await n.promise(upsertArticleAction(site, payload(site, d), original), {
+      const res = await n.promise(upsertArticle(site, payload(site, d), original), {
         loading: { title: original ? "Đang lưu thay đổi…" : "Đang đăng bài…", description: d.title },
         success: {
           title: d.draft ? "Đã lưu bản nháp" : original ? "Đã lưu thay đổi" : "Đã đăng bài viết",
@@ -555,7 +609,7 @@ function ArticlePeek({ site, original, initial, preview, onClose, onDelete, onSa
             />
             )}
 
-            <ImagesField label={site === "phanbon" && d.section !== "tin-tuc" ? "Ảnh bìa *" : "Ảnh bìa (tuỳ chọn)"} value={d.cover ? [d.cover] : []} onChange={(v) => set("cover")(v[0])} error={err("cover")} max={1} />
+            <ImagesField upload={d.section === "tin-tuc"} label={site === "phanbon" && d.section !== "tin-tuc" ? "Ảnh bìa *" : "Ảnh bìa (tuỳ chọn)"} value={d.cover ? [d.cover] : []} onChange={(v) => set("cover")(v[0])} error={err("cover")} max={1} />
 
             {/* TODO(BE): illustration kind is not stored by the backend (news of tyres/steel)
             {arts.length > 0 && !d.cover && (

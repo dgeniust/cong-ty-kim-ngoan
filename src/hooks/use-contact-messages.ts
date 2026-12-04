@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Contact-message queries & mutations for the admin inbox (browser → BFF → backend).
+ * Contact-message queries & mutations for the admin inbox (browser → backend, bearer token).
  *
  * - List: `GET /api/v1/admin/contact-messages` (newest first), polled every 60 s while the tab is open.
  * - Read state: `PATCH …/{id} { is_read }`, applied optimistically to every cached list.

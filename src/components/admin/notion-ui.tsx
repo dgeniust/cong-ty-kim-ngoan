@@ -6,6 +6,8 @@ import { useNotify } from "@/hooks/use-notify";
 import { SmartImage } from "@/components/shared/smart-image";
 import { cn } from "@/lib/utils";
 import { RichTextEditor } from "@/components/shared/rich-text/rich-text-editor";
+import { MAX_IMAGE_BYTES } from "@/lib/api/constants";
+import { addPendingImage } from "@/lib/admin/pending-images";
 
 /* Form kit for the admin, Notion style: white cards with 12px hairline borders, 8px buttons, one green action colour. */
 
@@ -178,29 +180,39 @@ export function Toggle({ label, checked, onChange, hint }: { label: string; chec
   );
 }
 
-/** Image list: paste a URL or upload (/api/admin/upload). */
-export function ImagesField({ label, value, onChange, error, max = 6 }: { label: string; value: string[]; onChange: (v: string[]) => void; error?: string; max?: number }) {
+/**
+ * Image list.
+ * - `upload` (products, news cover): pick files from the computer; they stay in the browser as previews
+ *   and are uploaded to the BACKEND when the form is saved (lib/admin/pending-images.ts).
+ * - otherwise: paste an image link only (the backend has no generic upload API yet – TODO(BE)).
+ */
+export function ImagesField({ label, value, onChange, error, max = 6, upload = false }: { label: string; value: string[]; onChange: (v: string[]) => void; error?: string; max?: number; upload?: boolean }) {
   const fileRef = useRef<HTMLInputElement>(null);
-  const [uploading, setUploading] = useState(false);
   const [draft, setDraft] = useState("");
   const n = useNotify();
+  const uploading = false;
 
-  async function upload(file: File) {
-    setUploading(true);
-    try {
-      const body = new FormData();
-      body.append("file", file);
-      const res = await fetch("/api/admin/upload", { method: "POST", body });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Tải ảnh thất bại");
-      onChange([...value, json.url]);
-      n.success("Đã tải ảnh lên", { description: `${file.name} – nhớ bấm Lưu để áp dụng` });
-    } catch (e) {
-      n.error("Tải ảnh thất bại", { description: e instanceof Error ? e.message : "Kiểm tra định dạng (JPG, PNG, WEBP) và dung lượng ≤ 5MB" });
-    } finally {
-      setUploading(false);
-      if (fileRef.current) fileRef.current.value = "";
+  function pick(list: FileList) {
+    const room = Math.max(0, max - value.length);
+    const chosen = [...list].slice(0, room);
+    const ok: string[] = [];
+    for (const file of chosen) {
+      if (!file.type.startsWith("image/")) {
+        n.error("Không phải tệp ảnh", { description: `${file.name} – chọn ảnh JPG, PNG, WebP, GIF hoặc AVIF` });
+        continue;
+      }
+      if (file.size > MAX_IMAGE_BYTES) {
+        n.error("Ảnh quá lớn", { description: `${file.name} lớn hơn 5 MB` });
+        continue;
+      }
+      ok.push(addPendingImage(file));
     }
+    if (ok.length) {
+      onChange([...value, ...ok]);
+      n.info(ok.length > 1 ? `Đã chọn ${ok.length} ảnh` : "Đã chọn ảnh", { description: "Ảnh sẽ được tải lên khi bấm Lưu" });
+    }
+    if (list.length > room) n.warning("Đã đủ số ảnh tối đa", { description: `Tối đa ${max} ảnh` });
+    if (fileRef.current) fileRef.current.value = "";
   }
 
   return (
@@ -216,16 +228,16 @@ export function ImagesField({ label, value, onChange, error, max = 6 }: { label:
             </button>
           </div>
         ))}
-        {value.length < max && (
+        {upload && value.length < max && (
           <button type="button" disabled={uploading} onClick={() => fileRef.current?.click()} className="grid size-20 place-items-center rounded-lg border border-dashed border-hub-ink/20 text-hub-ink/45 transition-colors hover:border-hub-blue hover:text-hub-blue">
             {uploading ? <Loader2 className="size-5 animate-spin" /> : <ImageUp className="size-5" />}
             <span className="sr-only">Tải ảnh lên</span>
           </button>
         )}
       </div>
-      <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
+      {upload && <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple={max > 1} className="hidden" onChange={(e) => e.target.files?.length && pick(e.target.files)} />}
       {value.length < max && <div className="mt-2 flex gap-2">
-        <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="hoặc dán đường dẫn ảnh: /images/... hoặc https://..." className={cn(INPUT, "py-1.5 text-sm")} />
+        <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={upload ? "hoặc dán đường dẫn ảnh: /images/..." : "Dán đường dẫn ảnh: https://... hoặc /images/..."} className={cn(INPUT, "py-1.5 text-sm")} />
         <button
           type="button"
           className={BTN_TEXT}

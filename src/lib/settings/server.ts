@@ -3,6 +3,9 @@ import { cache } from "react";
 import { readJson, removeJson, writeJson } from "@/lib/store/json-file";
 import { COMPANY as DEFAULT_COMPANY, VERTICALS as DEFAULT_VERTICALS, type Vertical, type VerticalId } from "@/lib/verticals";
 import { settingsSchema, type SiteSettings } from "./schema";
+import { logger } from "@/lib/logger";
+
+const log = logger("Thông tin chung");
 
 const FILE = "settings.json";
 const IDS: VerticalId[] = ["phanbon", "lopxe", "satthep"];
@@ -23,7 +26,7 @@ export const getRawSettings = cache(async (): Promise<SiteSettings> => {
   if (raw === undefined) return defaultSettings;
   const parsed = settingsSchema.safeParse(raw);
   if (parsed.success) return parsed.data;
-  console.warn("[settings] settings.json không hợp lệ, dùng mặc định", parsed.error.issues);
+  log.warn("Thông tin chung (settings.json) không hợp lệ – đang dùng giá trị mặc định", parsed.error.issues);
   return defaultSettings;
 });
 

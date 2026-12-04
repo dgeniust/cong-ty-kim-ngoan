@@ -63,7 +63,7 @@ export function createNewsService(t: ApiTransport) {
      * `site_type, title(1–240), slug(1–260), content, is_published`.
      * Output: `201 News` (`published_at` set automatically when published).
      * Errors: 401, 409 `NEWS_SLUG_EXISTS`, 413, 415, 422, 500.
-     * Flow: Zod `newsFormSchema` → `buildNewsBody` picks JSON/multipart → bearer → BFF expires tag `news`.
+     * Flow: Zod `newsFormSchema` → `buildNewsBody` picks JSON/multipart → bearer → the browser transport asks the website to refresh tag `news`.
      */
     create(input: NewsWriteInput) {
       return t.request<News>({ method: "POST", path: `${API_PREFIX}/admin/news`, body: buildNewsBody(input), auth: true });

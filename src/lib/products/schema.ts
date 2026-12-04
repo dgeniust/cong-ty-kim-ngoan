@@ -7,7 +7,8 @@ const lines = z.array(text.min(1)).default([]);
 /** Rich-text HTML from the editor (sanitized again on the server before it is sent to the backend). */
 const richText = z.string().max(RICH_TEXT_MAX_LENGTH, "Mô tả chi tiết quá dài").default("");
 const pairs = z.array(z.object({ name: text.min(1, "Thiếu tên"), value: text.min(1, "Thiếu giá trị") })).default([]);
-const imagePath = text.refine((v) => v.startsWith("/") || /^https?:\/\//.test(v), "Ảnh phải là /đường-dẫn hoặc https://");
+/** `blob:` = image picked in the admin, uploaded to the backend on save (lib/admin/pending-images.ts). */
+const imagePath = text.refine((v) => v.startsWith("/") || /^https?:\/\//.test(v) || v.startsWith("blob:"), "Ảnh phải là /đường-dẫn hoặc https://");
 
 /**
  * Fertilizer product (matches types/phanbon.ts → Product).

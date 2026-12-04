@@ -13,7 +13,6 @@ type NewsQuery = { site?: VerticalId; limit?: number };
  * Reads the article store (lib/articles/server.ts → backend `GET /api/v1/news` when API_ORIGIN is set):
  * published "tin-tuc" articles only, drafts are hidden. List items carry no body (`content: []`);
  * use getNewsItem() for the full article.
- * Also exposed through the route handler GET /api/tin-tuc?site=lopxe&limit=3.
  */
 export async function getNews({ site, limit }: NewsQuery = {}): Promise<NewsItem[]> {
   const sites = site ? [site] : ARTICLE_SITES;

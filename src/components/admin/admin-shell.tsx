@@ -17,7 +17,8 @@ import {
   Settings2,
   X,
 } from "lucide-react";
-import { logoutAction } from "@/app/admin/actions";
+import { logout } from "@/lib/auth/admin-auth";
+import { useAdminAuth } from "@/hooks/use-admin-auth";
 import { cn } from "@/lib/utils";
 import { SECTOR_DOT } from "@/lib/verticals";
 import { GuideButton, GuideProvider } from "./guide/guide-provider";
@@ -35,12 +36,10 @@ type AdminNavCounts = {
 
 /** Notion-style admin shell with a sidebar: workspace · pages · product databases. */
 export function AdminShell({
-  user,
   counts,
   articleCounts,
   children,
 }: {
-  user: string;
   counts: AdminNavCounts;
   articleCounts: AdminNavCounts;
   children: React.ReactNode;
@@ -48,6 +47,7 @@ export function AdminShell({
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const unread = useContactUnread();
+  const { username: user } = useAdminAuth();
   // eslint-disable-next-line react-hooks/set-state-in-effect -- close the mobile menu on navigation
   useEffect(() => setOpen(false), [pathname]);
 
@@ -204,7 +204,16 @@ export function AdminShell({
           <ExternalLink className="size-4" strokeWidth={1.8} aria-hidden /> Xem
           website
         </a>
-        <form action={logoutAction}>
+        {/* Logout = forget the tokens of this tab (the backend has no logout endpoint), then a full page load */}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            logout("manual");
+            // full navigation on purpose: clears every in-memory cache (React Query, previews) of the session
+            // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+            window.location.assign("/admin/login");
+          }}
+        >
           <button type="submit" className={cn(item(false), "w-full")}>
             <LogOut className="size-4" strokeWidth={1.8} aria-hidden /> Đăng
             xuất

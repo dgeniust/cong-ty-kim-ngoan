@@ -18,7 +18,7 @@ All visible copy is Vietnamese; code, comments and documentation are English.
 
 ## Tech stack
 
-- **Next.js 16** (App Router, Turbopack, React 19 Server Components, Server Actions, `proxy.ts`)
+- **Next.js 16** (App Router, Turbopack, React 19 Server Components, Server Actions)
 - **TypeScript 5** (strict)
 - **Tailwind CSS v4** (`@theme` tokens in `src/app/globals.css`) + **shadcn/ui** (Base UI / Radix primitives) for the admin
 - **zod 4** – validation of settings, products, content and environment
@@ -37,7 +37,7 @@ Node.js ≥ 20.9 is required (developed on Node 22).
 
 ```bash
 npm install
-cp .env.example .env.local   # optional in development – sane dev defaults exist
+cp .env.example .env.local   # optional – every variable has a default
 npm run dev                  # http://localhost:3000
 ```
 
@@ -50,7 +50,9 @@ npm run dev                  # http://localhost:3000
 | `npx tsc --noEmit` | Type-check only |
 | `npx knip` | Find unused files/exports (config in `knip.json`) |
 
-Admin: open `/admin`, sign in with a **backend admin account** (username + password, `POST /api/v1/admin/auth/login`).
+Admin: open `/admin`, sign in with a **backend admin account** (username + password). The browser calls
+`POST /api/v1/admin/auth/login` directly; the website itself keeps no session and no secret
+(details: [`docs/AUTH-VA-BAO-MAT.md`](./docs/AUTH-VA-BAO-MAT.md)). Vercel set-up: [`docs/DEPLOY-VERCEL.md`](./docs/DEPLOY-VERCEL.md).
 
 ---
 
@@ -63,10 +65,10 @@ validates the configuration at start-up and logs every problem immediately.
 | Variable | Required in prod | Description |
 | --- | :---: | --- |
 | `NEXT_PUBLIC_SITE_URL` | ✓ | Public origin without trailing slash. Drives `metadataBase`, canonical URLs, sitemap, robots, JSON-LD. Fallback in production: `https://kimngoan.com`; in dev: `http://localhost:3000`. |
-| `API_ORIGIN` |  | Backend Phan Bon API origin, server-only. Unset → `https://backend-phanbon-production.up.railway.app`; `off` → integration disabled (local data only). A trailing `/api/v1` is stripped. |
-| `AUTH_SECRET` | ✓ | Key that encrypts the admin session cookie, ≥ 32 characters (`openssl rand -base64 48`). Rotating it signs everyone out. |
-| `BFF_MAX_BODY_BYTES` |  | Max upload body accepted by `/api/bff/*` (default 52 000 000). |
-| `DATA_DIR` |  | Directory for admin data and uploads. Default `data` (relative to the project root). Must be writable and backed up. |
+| `API_ORIGIN` |  | Backend Phan Bon API origin. Used by the server (public pages) **and** inlined at build time for the browser as `NEXT_PUBLIC_API_ORIGIN` (admin + contact form call the backend directly). Unset → `https://backend-phanbon-production.up.railway.app`; `off` → integration disabled. A trailing `/api/v1` is stripped. Public URL, not a secret. |
+| `DATA_DIR` |  | Directory of the content the backend has no resource for yet (settings, page copy, "Giới thiệu"). Default `data`. Read-only on Vercel – see `docs/DEPLOY-VERCEL.md`. |
+
+There is **no secret** to configure: `AUTH_SECRET` and `BFF_MAX_BODY_BYTES` were removed (auth is done by the backend).
 
 Platform-provided: `NODE_ENV`, `NEXT_RUNTIME` (read by Next.js / instrumentation).
 
@@ -86,8 +88,6 @@ src/
 │  ├─ (phanbon)/phanbon/             Fertilizer site under /phanbon       (layout: PbHeader/PbFooter, CMS metadata)
 │  ├─ (verticals)/[site]/            Shared dynamic routes for /lopxe and /satthep (generateStaticParams)
 │  ├─ admin/                         /admin/login + (protected)/ CMS pages, actions.ts (Server Actions)
-│  ├─ api/                           GET /api/tin-tuc, POST /api/admin/upload
-│  └─ uploads/[file]/                Serves uploaded images from DATA_DIR/uploads
 ├─ components/
 │  ├─ hub/                           Landing hub: header, nav/, sections/, footer, ui.tsx
 │  ├─ phanbon/                       Fertilizer site: header, hero, bulletin, plant doctor, catalog/…
@@ -109,8 +109,7 @@ src/
 │  ├─ mock/                          Fertilizer sample data + search
 │  ├─ hub/home.ts                    Builds landing-hub view data on the server
 │  ├─ auth/ · notify/ · crop-store.ts · ui.ts · utils.ts · format.ts
-├─ instrumentation.ts                Env validation on boot
-└─ proxy.ts                          Admin gate for /admin/** and /api/admin/**
+├─ instrumentation.ts                Env validation on boot (logged with lib/logger.ts)
 public/                              Static images (garden/ backdrop set, photos/, decor/…)
 data/                                Runtime CMS data (git-ignored)
 tools/garden-bg/gen.py               Procedural generator for public/garden/* backdrop images
@@ -166,7 +165,7 @@ every write.
 **Single sources of truth.** Company name, hotline, address, opening hours, social links and per-site
 SEO come from admin → *Thông tin chung* (`data/settings.json`, defaults in `lib/verticals.ts`); the
 fertilizer site reads them too. News for every surface comes from `getNews({ site?, limit? })`
-(`lib/data/news.ts`, reading the article store), also exposed as `GET /api/tin-tuc`.
+(`lib/data/news.ts`, reading the article store).
 
 **Articles (admin → *Bài viết*).** Same pattern as products: `lib/articles/schema.ts` (zod),
 `lib/articles/server.ts` (store: `data/articles-{phanbon|lopxe|satthep}.json`, seeded from
@@ -217,17 +216,21 @@ create index articles_public_idx on articles (site, section, published_on desc) 
 order by published_on desc`; `upsertArticleAction` becomes an `insert … on conflict (site, section, slug) do
 update` (or an update by `id`). Tags can move to their own table later if tag pages are needed.
 
-**Authentication (backend).** The login form posts to a Server Action that calls the backend; the access and
-refresh JWTs are sealed into one encrypted cookie (`kn_session`, JWE A256GCM, `HttpOnly; Secure; SameSite=Strict`)
-and never reach JavaScript. `proxy.ts` gates `/admin/**` and `/api/admin/**`, refreshing the access token shortly
-before it expires (single-flight); the protected admin layout re-checks the session on the server, and the backend
-validates every bearer token. Browser-side admin calls (categories, account) go through the same-origin BFF
-`/api/bff/*` (allowlist + CSRF header + Origin check), which injects the token and refreshes on `401`. Admin responses are sent with
+**Authentication (backend only).** The browser logs in directly against the backend
+(`POST /api/v1/admin/auth/login`); the access token stays in memory, the refresh token in this tab's
+`sessionStorage` (`lib/auth/admin-auth.ts`), and every admin call sends `Authorization: Bearer` straight to the
+backend (`lib/api/browser-transport.ts`), renewing the token once on `401`. `AdminAuthGate` hides the admin until the
+backend accepts the token. The few Server Actions left (website-stored content) verify the token **with the
+backend** before writing (`lib/auth/verify-admin.server.ts`). No session cookie, no secret, no proxy. Full
+explanation: [`docs/AUTH-VA-BAO-MAT.md`](./docs/AUTH-VA-BAO-MAT.md). Admin responses are sent with
 `X-Robots-Tag: noindex` and `Cache-Control: no-store`.
 
+**Logging.** Every console message goes through `lib/logger.ts`: `[ INFO ]`, `[ SUCCESS ]`, `[ WARNING ]`,
+`[ ERROR ]` (+ `[ DEBUG ]` in development), a plain-Vietnamese sentence first and technical details folded,
+with tokens/passwords masked. Pages never show configuration names or raw exceptions.
+
 **Caching.** Catalog products, articles and category pages are prerendered (SSG) with
-`generateStaticParams`; items added later render on demand. `next/image` serves AVIF/WebP with a 30-day cache TTL; uploads are served as
-immutable.
+`generateStaticParams`; items added later render on demand. `next/image` serves AVIF/WebP with a 30-day cache TTL.
 
 **Error and loading UI.** Every route group has an `error.tsx` built on `components/shared/error-view.tsx`
 (retry + way home); `global-error.tsx` covers the root layout. List and detail routes have `loading.tsx`
@@ -243,10 +246,10 @@ Products, categories and news come from the **Backend Phan Bon API** (`FRONTEND_
 | Layer | Path | Role |
 | --- | --- | --- |
 | Types | `types/api/*` | Request/response contracts (raw arrays, `Paginated<T>`, error envelope) |
-| HTTP core | `lib/api/*` | Fetch wrapper, timeout/abort, `ApiError`, GET-only retry, server/browser transports, cache tags, BFF allowlist |
+| HTTP core | `lib/api/*` | Fetch wrapper, timeout/abort, `ApiError`, GET-only retry, server transport (public reads) / browser transport (direct backend calls), cache tags |
 | Services | `services/*` | One typed function per endpoint, transport-agnostic |
-| Adapters | `lib/backend/*` | Backend → existing app types (`Product`, `CatalogProduct`, `StoredArticle`…), block ⇄ text codec, admin write sync |
-| Auth | `lib/auth/*`, `proxy.ts`, `app/api/bff/[...path]` | Encrypted session, single-flight refresh, CSRF |
+| Adapters | `lib/backend/*`, `lib/admin/*` | Backend → app types, block ⇄ text codec; admin writes from the browser (`lib/admin/backend-writes.ts`) |
+| Auth | `lib/auth/admin-auth.ts`, `components/admin/admin-auth-gate.tsx`, `lib/auth/verify-admin.server.ts` | Backend login/refresh from the browser, client gate, token check for Server Actions |
 | Hooks / validation | `hooks/*`, `validations/*` | React Query (categories, account screens), Zod schemas |
 
 **Backend only (v1.1).** Products, categories and news are read ONLY from the backend – no sample data, no local
@@ -257,26 +260,26 @@ page copy stay in `DATA_DIR` (no backend resource). The fertilizer "Dịch vụ"
 (`src/constants/hidden-pages.ts`).
 
 **Contact messages.** The three public forms (hub "Liên hệ nhanh", `/phanbon/lien-he`, `/lopxe|satthep/lien-he`)
-send to `POST /api/v1/contact-messages` through the Server Action `lib/contact/actions.ts` (Origin-checked by
-Next.js, honeypot, per-visitor throttle of 3 sends / 10 min because the backend's 5 req/min/IP limit sees only this
-server, visitor IP relayed in `X-Forwarded-For`). Extra form fields (email, source page) are appended to `content`
+send to `POST /api/v1/contact-messages` directly from the browser (`components/shared/contact/use-contact-submit.tsx`:
+shared Zod schema, honeypot; the backend limits 5 req/min per visitor IP, which it now sees directly). Extra form fields (email, source page) are appended to `content`
 under a `———` line. Admin reads them at **/admin/lien-he** (`components/admin/contact-inbox.tsx`): filters by site,
 read state, period and exact phone, auto mark-as-read on open, mark unread, delete; the sidebar shows the unread
-count (polled every 60 s). Admin calls go through the BFF (`PATCH` is allowlisted for the read state only).
+count (polled every 60 s). Admin calls go straight to the backend with the bearer token.
 
 **Short vs long description (product).** The backend has two strings (doc §3): `short_description` – in the list and
 detail API – is shown on every product card and at the top of the detail page; `long_description` – **only in the
 detail API** – is shown in the "Mô tả sản phẩm / Chi tiết sản phẩm" block of the detail page (hidden when empty).
 Admin form: "Mô tả ngắn" / "Mô tả chi tiết (dài)" (one line = one paragraph, stored joined by a blank line).
 Because the list has no `long_description`, the admin opens the editor only after reading the detail API
-(`loadProductForEditAction`); otherwise the field would be empty and saving would clear it (PUT: `""` = clear,
+(`loadProductForEdit` in `lib/admin/backend-writes.ts`); otherwise the field would be empty and saving would clear it (PUT: `""` = clear,
 omitted = keep). There is no "undo" after deleting a product / news with a cover: the backend deletes its images.
 
 Admin → *Tổng quan* shows a live backend status (health + counts, never cached). Check every endpoint against the
 real backend with `KN_ADMIN_USER=… KN_ADMIN_PASS=… node tools/api-smoke/check.mjs [--write]`.
 
 Public reads are cached with tags (`products`/`news` 60 s because image URLs are presigned and expire,
-`categories` 600 s) and expired immediately after every admin write.
+`categories` 600 s) and expired right after every admin write (the browser asks the website through the token-checked
+`refreshPublicCacheAction`).
 
 ## SEO
 
@@ -299,15 +302,15 @@ Public reads are cached with tags (`products`/`news` 60 s because image URLs are
 The app needs a **Node.js server with a writable disk** for `DATA_DIR` (VPS, Docker or any `next start`
 host). Steps:
 
-1. Set the environment variables above (`NEXT_PUBLIC_SITE_URL`, `ADMIN_*`, `AUTH_SECRET`, `DATA_DIR`).
+1. Set the environment variables above (`NEXT_PUBLIC_SITE_URL`, `API_ORIGIN`, `DATA_DIR`). Vercel: [`docs/DEPLOY-VERCEL.md`](./docs/DEPLOY-VERCEL.md).
 2. `npm ci && npm run build && npm start` (behind a reverse proxy with HTTPS; HSTS is already sent).
-3. Back up `DATA_DIR` (CMS data **and** uploaded images) regularly.
+3. Back up `DATA_DIR` (settings, page copy, "Giới thiệu") regularly. Images live in the backend.
 
 Notes:
 
-- **Vercel / serverless:** the filesystem is read-only and ephemeral, so admin edits and uploads are
-  **not persisted**; the site falls back to the sample data in code. Use a persistent host, or replace
-  `lib/store/json-file.ts` (and `lib/uploads.ts`) with a database / object storage.
+- **Vercel / serverless:** products, categories, news, contact messages and the admin account work fully (they live
+  in the backend). The filesystem is read-only, so the website-stored content (settings, page copy, "Giới thiệu")
+  cannot be saved there – the admin gets a clear message. Planned fix: move it to the backend `/api/v1/common`.
 - `next.config.ts` contains a commented-out `rewrites()` block that maps `/lopxe/**` and `/satthep/**` to
   `/404` on Vercel, for launching with only the fertilizer site public. Uncomment it to enable.
 - Security headers (`nosniff`, `SAMEORIGIN`, referrer and permissions policies, HSTS) are set globally in

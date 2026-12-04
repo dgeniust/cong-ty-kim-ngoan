@@ -1,5 +1,5 @@
 /**
- * Core HTTP primitives shared by every transport (server public, server admin, browser BFF).
+ * Core HTTP primitives shared by every transport (server: public reads; browser: direct backend calls).
  *
  * API Doc Reference: FRONTEND_API_INTEGRATION.md §7.1 "Client chung".
  *

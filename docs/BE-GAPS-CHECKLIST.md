@@ -62,7 +62,7 @@ Nội dung bài viết (đoạn, tiêu đề phụ, danh sách, trích dẫn, �
 | 26 | Bài **Dịch vụ** (`/phanbon/dich-vu`) | **Tạm ẩn** (`src/constants/hidden-pages.ts` → `SHOW_PB_SERVICES`) | ☐ |
 | 27 | Thông tin chung (hotline, địa chỉ, SEO từng chuyên trang) | Admin → Thông tin chung | ☐ |
 | 28 | Nội dung trang chủ 3 chuyên trang (banner, cam kết, dịch vụ…) | Admin → Nội dung chuyên trang | ☐ |
-| 29 | Ảnh tải lên từ admin trước khi lưu sang backend | `/api/admin/upload` → `DATA_DIR/uploads` (không bền trên Vercel) | ☐ |
+| 29 | API upload ảnh dùng chung (logo, banner, ảnh SEO, ảnh chèn bài) | Website không lưu ảnh nữa (nhánh `auth/v1`): các ô này tạm chỉ nhận đường dẫn ảnh. Ảnh sản phẩm / ảnh bìa tin tức gửi thẳng lên backend | ☐ |
 
 ## 6. Mức độ phủ API (37 thao tác trong OpenAPI – 32 đã dùng)
 

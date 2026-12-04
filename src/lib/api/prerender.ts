@@ -1,5 +1,8 @@
 import "server-only";
 import { normalizeError } from "./errors";
+import { logger } from "@/lib/logger";
+
+const log = logger("Build");
 
 /**
  * Build-time guard for `generateStaticParams` of pages whose slugs come from the backend.
@@ -17,7 +20,7 @@ export async function prerenderParams<T>(label: string, list: () => Promise<T[]>
     return await list();
   } catch (error) {
     const e = normalizeError(error);
-    console.warn(`[build] ${label}: backend unavailable (${e.code}) – these pages will render on first request.`);
+    log.warn(`${label}: chưa lấy được dữ liệu lúc build – các trang này sẽ được tạo ở lượt truy cập đầu tiên`, { code: e.code });
     return [];
   }
 }

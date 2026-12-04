@@ -4,6 +4,9 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { logger } from "@/lib/logger";
+
+const log = logger("Trang");
 
 type ErrorViewProps = {
   /** Value forwarded by the error boundary; logged so it can be matched with server logs via `digest`. */
@@ -24,7 +27,8 @@ type ErrorViewProps = {
  */
 export function ErrorView({ error, retry, homeHref = "/", homeLabel = "Về trang chủ", buttonClassName, className }: ErrorViewProps) {
   useEffect(() => {
-    console.error(error);
+    // Technical detail for support (matched with the server log through `digest`); the page itself stays friendly.
+    log.error("Trang chưa tải được nội dung", { name: error instanceof Error ? error.name : typeof error, message: error instanceof Error ? error.message : String(error), digest: error instanceof Error && "digest" in error ? String(error.digest) : undefined });
   }, [error]);
 
   const digest = error instanceof Error && "digest" in error ? String(error.digest) : undefined;

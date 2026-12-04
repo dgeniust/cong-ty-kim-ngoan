@@ -3,7 +3,7 @@
 /**
  * Debounced, cancellable slug availability check.
  *
- * Endpoints: `GET /api/v1/admin/{categories|products|news}/check-slug?slug=` (Access JWT, via BFF).
+ * Endpoints: `GET /api/v1/admin/{categories|products|news}/check-slug?slug=` (Access JWT, browser → backend).
  * Rules (FRONTEND_API_INTEGRATION.md §1.5):
  *  - only query when the slug matches the pattern and length (otherwise the form shows the Zod error),
  *  - skip when editing and the slug equals the record's original slug (no `exclude_id` exists,
@@ -28,7 +28,7 @@ export type SlugStatus = "idle" | "checking" | "available" | "taken" | "error";
  * available / taken / error.
  * Flow: debounce 400 ms → skip when the slug is malformed, too long, or unchanged from the original
  * (the backend reports the record's own slug as taken, §1.5) → `GET /api/v1/admin/<kind>/check-slug`
- * through the BFF, cancelled when the user keeps typing.
+ * directly, cancelled when the user keeps typing.
  */
 export function useSlugCheck(kind: SlugKind, slug: string, originalSlug?: string): SlugStatus {
   const debounced = useDebouncedValue(slug, 400);

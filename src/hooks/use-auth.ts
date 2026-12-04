@@ -1,6 +1,6 @@
 "use client";
 
-/** Admin account hooks (change password, login history) — via BFF. */
+/** Admin account hooks (change password, login history) — browser → backend with the bearer token. */
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { browserApi } from "@/lib/api/browser";
 import type { ChangePasswordRequest } from "@/types/api";

@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Category queries & mutations for the admin UI (client-side, via BFF).
+ * Category queries & mutations for the admin UI (browser → backend directly).
  * After every mutation: categories AND products caches are invalidated (product payloads embed
- * `category`), and the BFF has already expired the public Next.js cache tags.
+ * `category`), and the public pages were refreshed by the browser transport (lib/api/browser-transport.ts).
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { browserApi } from "@/lib/api/browser";

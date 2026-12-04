@@ -3,14 +3,17 @@ import { cache } from "react";
 import { z } from "zod";
 import { articles as localSeed } from "@/lib/mock/articles";
 import { readJson, writeJson } from "@/lib/store/json-file";
-import { fetchAdminNews, fetchAdminNewsDetails, fetchPublishedNews, fetchPublishedNewsItem, toArticle, type BeArticle } from "@/lib/backend/news.server";
+import { fetchPublishedNews, fetchPublishedNewsItem, toArticle, type BeArticle } from "@/lib/backend/news.server";
 import type { Article, ArticleSection } from "@/types/phanbon";
+import { logger } from "@/lib/logger";
 import { articleSchema, type ArticleSite, type StoredArticle } from "./schema";
+
+const log = logger("Bài viết");
 
 /**
  * Article access for the three sector sites.
  *
- * - "tin-tuc" (news) → backend ONLY (`GET /api/v1/news`, admin `GET /api/v1/admin/news`). No sample data,
+ * - "tin-tuc" (news) → backend ONLY (`GET /api/v1/news`; drafts are read by the admin's browser). No sample data,
  *   no local fallback: an empty backend shows "no articles", a failing backend shows the error page.
  * - "gioi-thieu" (fertilizer "About" articles) → the backend has no such resource: they stay in the local
  *   store data/articles-phanbon.json (company copy, not mock data). "dich-vu" is temporarily hidden.
@@ -32,18 +35,19 @@ export const getLocalArticles = cache(async (site: ArticleSite): Promise<StoredA
   if (raw === undefined) return LOCAL_SEED[site];
   const parsed = z.array(articleSchema).safeParse(raw);
   if (parsed.success) return parsed.data.filter((a) => a.section !== "tin-tuc");
-  console.warn(`[articles] articles-${site}.json không hợp lệ, dùng nội dung mặc định`, parsed.error.issues[0]);
+  log.warn(`Dữ liệu bài viết (${file(site)}) không hợp lệ – đang dùng nội dung mặc định`, parsed.error.issues[0]);
   return LOCAL_SEED[site];
 });
 
 /**
- * Every article of a site, drafts included (admin). News comes from the admin API; with `withContent`
- * each news item's full content is loaded too (needed by the editor; the list endpoint has no content).
+ * Article counts for the admin sidebar / overview, from what the server may read without a token:
+ * published news (public API) + local articles. News drafts are only visible in the article screen
+ * (the browser loads them with the admin token).
  */
-export async function getAllArticles(site: ArticleSite, { withContent = false } = {}): Promise<BeArticle[]> {
-  const list = await fetchAdminNews(site);
-  const news = (withContent ? await fetchAdminNewsDetails(list.map((n) => n.id)) : list).map((n) => toArticle(site, n));
-  return [...news, ...(await getLocalArticles(site))];
+export async function countArticles(site: ArticleSite): Promise<{ published: number; drafts: number; total: number }> {
+  const [news, local] = await Promise.all([fetchPublishedNews(site), getLocalArticles(site)]);
+  const drafts = local.filter((a) => a.draft).length;
+  return { published: news.length + local.length - drafts, drafts, total: news.length + local.length };
 }
 
 /** Published articles of a site (optionally one section), newest first – what the website shows. */

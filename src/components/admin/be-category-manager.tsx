@@ -3,7 +3,7 @@
 /**
  * Backend category management (new screen – categories were fixed in code before).
  * Reads:  GET /api/v1/categories?site_type= (flat, id asc) – indented into a tree client-side.
- * Writes: POST /api/v1/admin/categories, PUT/DELETE /api/v1/admin/categories/{id} (via the BFF).
+ * Writes: POST /api/v1/admin/categories, PUT/DELETE /api/v1/admin/categories/{id} (browser → backend, bearer token).
  * Delete is optimistic and rolled back on 409 CATEGORY_HAS_DEPENDENTS.
  */
 import { useMemo, useState } from "react";

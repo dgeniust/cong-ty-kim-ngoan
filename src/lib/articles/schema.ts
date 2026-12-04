@@ -3,6 +3,8 @@ import { ART_KINDS } from "@/lib/products/schema";
 
 const text = z.string().trim();
 const imagePath = text.refine((v) => v.startsWith("/") || /^https?:\/\//.test(v), "Ảnh phải là /đường-dẫn hoặc https://");
+/** News covers may also be a `blob:` preview (picked in the admin, uploaded to the backend on save). */
+const coverPath = text.refine((v) => v.startsWith("/") || /^https?:\/\//.test(v) || v.startsWith("blob:"), "Ảnh phải là /đường-dẫn hoặc https://");
 
 export const ARTICLE_SITES = ["phanbon", "lopxe", "satthep"] as const;
 export type ArticleSite = (typeof ARTICLE_SITES)[number];
@@ -34,7 +36,7 @@ export const articleSchema = z
     // TODO(BE): excerpt / date / author / tags / art are not stored for news ("tin-tuc") – optional there,
     // still required for the local sections (checked in superRefine below).
     excerpt: text.max(300, "Tóm tắt tối đa 300 ký tự").default(""),
-    cover: imagePath.optional(),
+    cover: coverPath.optional(),
     art: z.enum(ART_KINDS).optional(),
     date: text.default(""),
     author: text.default(""),
@@ -47,6 +49,8 @@ export const articleSchema = z
   .superRefine((a, ctx) => {
     if (!SECTIONS_BY_SITE[a.site].includes(a.section)) ctx.addIssue({ code: "custom", path: ["section"], message: "Chuyên mục không thuộc chuyên trang này" });
     if (a.section === "tin-tuc") return; // backend article: only title/slug/content/cover/draft matter
+    // local sections are stored by the website, which keeps no files: their images are links only
+    if (a.cover?.startsWith("blob:")) ctx.addIssue({ code: "custom", path: ["cover"], message: "Mục này chỉ nhận đường dẫn ảnh (https://… hoặc /images/…)" });
     // local sections (Giới thiệu, Dịch vụ) keep their original rules
     if (a.excerpt.length < 10) ctx.addIssue({ code: "custom", path: ["excerpt"], message: "Tóm tắt tối thiểu 10 ký tự" });
     if (!/^\d{4}-\d{2}-\d{2}$/.test(a.date)) ctx.addIssue({ code: "custom", path: ["date"], message: "Ngày không hợp lệ" });

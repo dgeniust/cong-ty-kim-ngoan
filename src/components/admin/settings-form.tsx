@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { RotateCcw, Settings2 } from "lucide-react";
 import { useNotify } from "@/hooks/use-notify";
 import { resetSettingsAction, saveSettingsAction, type FieldErrors } from "@/app/admin/actions";
+import { withAdminToken } from "@/lib/admin/with-token";
 import { settingsSchema, type SiteSettings } from "@/lib/settings/schema";
 import { cn } from "@/lib/utils";
 import { failure } from "./notify-helpers";
@@ -65,7 +66,7 @@ export function SettingsForm({ initial }: { initial: SiteSettings }) {
       return;
     }
     start(async () => {
-      const res = await n.promise(saveSettingsAction(data), {
+      const res = await n.promise(withAdminToken((t) => saveSettingsAction(t, data)), {
         loading: "Đang lưu thông tin chung…",
         success: { title: "Đã lưu thông tin chung", description: "Header, footer, nút gọi và trang liên hệ đã cập nhật trên website.", link: { label: "Xem website", href: "/", external: true } },
         error: failure("Chưa lưu được thông tin chung"),
@@ -84,7 +85,7 @@ export function SettingsForm({ initial }: { initial: SiteSettings }) {
   function reset() {
     if (!confirm("Khôi phục toàn bộ thông tin chung về mặc định ban đầu? Không thể hoàn tác.")) return;
     start(async () => {
-      const res = await n.promise(resetSettingsAction(), {
+      const res = await n.promise(withAdminToken((t) => resetSettingsAction(t)), {
         loading: "Đang khôi phục mặc định…",
         success: { title: "Đã khôi phục thông tin mặc định", description: "Toàn bộ thông tin chung đã trở về như lúc bàn giao." },
         error: failure("Không khôi phục được"),

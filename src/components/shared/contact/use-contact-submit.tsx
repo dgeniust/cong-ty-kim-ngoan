@@ -3,19 +3,33 @@
 /**
  * Shared submit logic of the three public contact forms (each keeps its own look).
  *
+ * The browser sends the message DIRECTLY to the backend: `POST /api/v1/contact-messages` (public,
+ * 5 requests / minute per visitor IP — the backend now sees each visitor's real IP, so one visitor
+ * cannot block the others). Nothing passes through or is stored on the website server.
+ *
  * Usage:
  *   const send = useContactSubmit("lopxe");
  *   <form onSubmit={(e) => { …; const r = await send(values, e.currentTarget); }}>
  *     <ContactHoneypot />…
  *   </form>
  *
- * Adds the page the visitor is on (`source`) and the honeypot value, then calls the Server Action
- * `submitContactAction`. A thrown action (offline, deployment switch) becomes a normal `{ ok: false }`.
+ * Flow: re-validate with the shared Zod schema → honeypot (bots get a fake success, nothing is sent) →
+ * fold email + source page into `content` → POST (never retried) → `{ ok: true }` or a Vietnamese
+ * message for the visitor (details only in the console logger).
  */
-import { submitContactAction, type ContactResult } from "@/lib/contact/actions";
+import { browserApi } from "@/lib/api/browser";
+import { SITE_TYPE_OF } from "@/lib/api/site-map";
+import { isApiError } from "@/lib/api/errors";
+import { logger } from "@/lib/logger";
 import type { VerticalId } from "@/lib/verticals";
+import { composeContactContent, contactSubmissionSchema, type ContactField } from "@/validations/contact.schema";
 
 const HONEYPOT = "website";
+const log = logger("Liên hệ");
+
+export type ContactResult = { ok: true; id: number | null } | { ok: false; error: string; field?: ContactField; retryAfter?: number };
+
+const NETWORK_ERROR = "Chưa gửi được do mất kết nối. Vui lòng kiểm tra mạng rồi thử lại, hoặc gọi hotline để được hỗ trợ ngay.";
 
 /** Off-screen field bots fill in and people never see (not `display:none`, which some bots skip). */
 export function ContactHoneypot() {
@@ -34,21 +48,40 @@ export function useContactSubmit(defaultSite?: VerticalId) {
     values: { name: string; phone: string; message: string; email?: string; site?: VerticalId },
     form?: HTMLFormElement,
   ): Promise<ContactResult> {
-    const site = values.site ?? defaultSite;
-    if (!site) return { ok: false, error: "Vui lòng chọn ngành hàng", field: "site" };
     const trap = form?.elements.namedItem(HONEYPOT);
+    const parsed = contactSubmissionSchema.safeParse({
+      site: values.site ?? defaultSite,
+      name: values.name,
+      phone: values.phone,
+      email: values.email ?? "",
+      message: values.message,
+      source: window.location.pathname + window.location.search,
+      website: trap instanceof HTMLInputElement ? trap.value : "",
+    });
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0];
+      const field = issue?.path[0];
+      return { ok: false, error: issue?.message ?? "Thông tin chưa hợp lệ", field: typeof field === "string" ? (field as ContactField) : undefined };
+    }
+    const data = parsed.data;
+    if (data.website) return { ok: true, id: null };
+
     try {
-      return await submitContactAction({
-        site,
-        name: values.name,
-        phone: values.phone,
-        email: values.email ?? "",
-        message: values.message,
-        source: window.location.pathname + window.location.search,
-        website: trap instanceof HTMLInputElement ? trap.value : "",
+      const receipt = await browserApi.contact.submit({
+        site_id: SITE_TYPE_OF[data.site],
+        full_name: data.name,
+        phone_number: data.phone,
+        content: composeContactContent(data),
       });
-    } catch {
-      return { ok: false, error: "Chưa gửi được do mất kết nối. Vui lòng kiểm tra mạng rồi thử lại, hoặc gọi hotline." };
+      log.success("Đã gửi lời nhắn liên hệ", { id: receipt?.id });
+      return { ok: true, id: receipt?.id ?? null };
+    } catch (error) {
+      if (isApiError(error)) {
+        if (error.status === 429) return { ok: false, error: "Bạn đã gửi khá nhiều lời nhắn. Vui lòng thử lại sau 1 phút, hoặc gọi hotline.", retryAfter: 60 };
+        if (error.status === 422) return { ok: false, error: "Thông tin chưa hợp lệ. Vui lòng kiểm tra họ tên, số điện thoại và nội dung." };
+        if (error.status >= 500) return { ok: false, error: `Hệ thống đang bận, chưa nhận được lời nhắn. Vui lòng thử lại sau ít phút hoặc gọi hotline.${error.requestId ? ` (Mã tra cứu: ${error.requestId})` : ""}` };
+      }
+      return { ok: false, error: NETWORK_ERROR };
     }
   };
 }

@@ -1,9 +1,9 @@
 /**
  * Contact message endpoints (backend tag `contact_messages`).
  *
- * The public POST is called SERVER-side only (Server Action `submitContactAction`), so the site can
- * throttle per visitor and relay the visitor's IP. The admin endpoints are reached from the browser
- * through the BFF allowlist (lib/api/bff-policy.ts), which injects the bearer token.
+ * Every call is made by the browser directly to the backend: the public POST from the contact forms
+ * (components/shared/contact/use-contact-submit.tsx), the admin endpoints from the inbox with the bearer
+ * token (lib/api/browser-transport.ts).
  */
 import { API_PREFIX } from "@/lib/api/constants";
 import { seg, type ApiTransport } from "@/lib/api/http";
@@ -16,10 +16,10 @@ export function createContactService(t: ApiTransport) {
      * Endpoint & Method: `POST /api/v1/contact-messages` — "Gửi lời nhắn liên hệ" (Public).
      * Input: JSON `ContactMessageWrite` (all four fields required, nothing else allowed).
      * Output: `201 { id, created_at }`. Errors: 422, 429 (5 req/min/IP, invalid ones included), 500.
-     * Flow: never retried (not idempotent); `headers` lets the server relay the visitor's IP / UA.
+     * Flow: never retried (not idempotent).
      */
-    submit(body: ContactMessageWrite, opts: { signal?: AbortSignal; headers?: Record<string, string> } = {}) {
-      return t.request<ContactMessageReceipt>({ method: "POST", path: `${API_PREFIX}/contact-messages`, body, signal: opts.signal, cache: "no-store", headers: opts.headers });
+    submit(body: ContactMessageWrite, signal?: AbortSignal) {
+      return t.request<ContactMessageReceipt>({ method: "POST", path: `${API_PREFIX}/contact-messages`, body, signal, cache: "no-store" });
     },
 
     /**

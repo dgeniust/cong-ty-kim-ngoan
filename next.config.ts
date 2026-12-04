@@ -1,5 +1,10 @@
 import type { NextConfig } from "next";
 import { OPTIMIZED_IMAGE_HOSTS } from "./src/lib/image-hosts";
+import { resolveApiOrigin } from "./src/lib/api-origin";
+
+const IS_PROD = process.env.NODE_ENV === "production";
+/** Backend origin: one variable (API_ORIGIN) for the server and, inlined below, for the browser. */
+const API_ORIGIN = resolveApiOrigin(process.env.API_ORIGIN);
 
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -14,12 +19,22 @@ const securityHeaders = [
     // per-request nonces for Next.js inline scripts and is left as a follow-up.
     key: "Content-Security-Policy",
     // upgrade-insecure-requests only in production: on http://localhost it would break every asset.
-    value: `object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'${process.env.NODE_ENV === "production" ? "; upgrade-insecure-requests" : ""}`,
+    // connect-src (production): scripts may only talk to this site and the backend — even an injected
+    // script could not send the admin's token anywhere else. vercel.live = Vercel preview toolbar.
+    value: [
+      "object-src 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
+      "frame-ancestors 'self'",
+      ...(IS_PROD ? [`connect-src 'self'${API_ORIGIN ? ` ${API_ORIGIN}` : ""} https://vercel.live wss://ws-us3.pusher.com`, "upgrade-insecure-requests"] : []),
+    ].join("; "),
   },
 ];
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // The browser calls the backend directly (admin + contact form). Public URL, not a secret.
+  env: { NEXT_PUBLIC_API_ORIGIN: API_ORIGIN },
   experimental: {
     agentFeedback: true,
   },
@@ -62,10 +77,6 @@ const nextConfig: NextConfig = {
         // background videos: cached a week (file names are not hashed – rename the file when the edit changes)
         source: "/videos/:path(.*)",
         headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }],
-      },
-      {
-        source: "/uploads/:path(.*)",
-        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
       },
     ];
   },

@@ -4,14 +4,17 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { ExternalLink, Image as ImageIcon, Info, LayoutTemplate, Leaf, Loader2, Package, RotateCcw, Save, Sparkles, Sprout, Trees } from "lucide-react";
 import { useNotify } from "@/hooks/use-notify";
+import { useAdminAuth } from "@/hooks/use-admin-auth";
 import { failure } from "./notify-helpers";
 import { resetContentAction, saveContentAction } from "@/app/admin/actions";
+import { withAdminToken } from "@/lib/admin/with-token";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { SiteContent } from "@/lib/content/schema";
 import { Field, Grid, IconSelect, ImageField, ListEditor, Section, StringListEditor } from "./fields";
 
-export function ContentEditor({ initial, user }: { initial: SiteContent; user: string }) {
+export function ContentEditor({ initial }: { initial: SiteContent }) {
+  const { username: user } = useAdminAuth();
   const [content, setContent] = useState(initial);
   const [saved, setSaved] = useState(JSON.stringify(initial));
   const [pending, startTransition] = useTransition();
@@ -24,7 +27,7 @@ export function ContentEditor({ initial, user }: { initial: SiteContent; user: s
 
   function save() {
     startTransition(async () => {
-      const res = await n.promise(saveContentAction(content), {
+      const res = await n.promise(withAdminToken((t) => saveContentAction(t, content)), {
         loading: "Đang lưu nội dung trang phân bón…",
         success: { title: "Đã lưu nội dung trang phân bón", description: "Trang /phanbon đã được cập nhật.", link: { label: "Xem trang", href: "/phanbon", external: true } },
         error: failure("Chưa lưu được nội dung"),
@@ -36,7 +39,7 @@ export function ContentEditor({ initial, user }: { initial: SiteContent; user: s
   function reset() {
     if (!confirm("Khôi phục toàn bộ nội dung mặc định? Thao tác này không thể hoàn tác.")) return;
     startTransition(async () => {
-      const res = await n.promise(resetContentAction(), {
+      const res = await n.promise(withAdminToken((t) => resetContentAction(t)), {
         loading: "Đang khôi phục nội dung mặc định…",
         success: { title: "Đã khôi phục nội dung mặc định", description: "Trang sẽ tải lại để hiện nội dung mới." },
         error: failure("Không khôi phục được nội dung"),

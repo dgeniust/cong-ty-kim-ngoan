@@ -4,7 +4,7 @@ import { getErrorMessage } from "@/lib/api/errors";
 import { serverApi } from "@/lib/api/server";
 import { serverTransport } from "@/lib/api/server-transport";
 import { API_PREFIX } from "@/lib/api/constants";
-import type { Category, ProductPage } from "@/types/api";
+import type { Category, NewsPage, ProductPage } from "@/types/api";
 import { SITE_TYPE_OF } from "@/lib/api/site-map";
 import type { VerticalId } from "@/lib/verticals";
 
@@ -25,8 +25,8 @@ async function probe<T>(fn: () => Promise<T>): Promise<{ ok: true; value: T } | 
 
 /**
  * Live backend status for the admin overview (no cache): `GET /health`, then per site the number of
- * categories (`GET /api/v1/categories`), products (`GET /api/v1/products`) and news incl. drafts
- * (`GET /api/v1/admin/news`, admin token). Lets the team see at a glance that the real backend answers.
+ * categories (`GET /api/v1/categories`), products (`GET /api/v1/products`) and published news
+ * (`GET /api/v1/news`, published only). Lets the team see at a glance that the real backend answers.
  */
 export async function BackendStatus() {
   let origin = "";
@@ -43,7 +43,8 @@ export async function BackendStatus() {
         // no-store: the panel must show the backend's live state, never the 60/600 s data cache
         probe(() => serverTransport.request<Category[]>({ path: `${API_PREFIX}/categories`, query: { site_type: st }, cache: "no-store", retry: false })),
         probe(() => serverTransport.request<ProductPage>({ path: `${API_PREFIX}/products`, query: { site_type: st, per_page: 1 }, cache: "no-store", retry: false })),
-        probe(() => serverApi.news.adminList({ site_type: st, per_page: 1 })),
+        // public count (published only): the website server holds no admin token
+        probe(() => serverTransport.request<NewsPage>({ path: `${API_PREFIX}/news`, query: { site_type: st, per_page: 1 }, cache: "no-store", retry: false })),
       ]);
       return { ...s, cats, prods, news };
     }),
@@ -58,7 +59,7 @@ export async function BackendStatus() {
           {health.ok ? <CheckCircle2 className="size-5 text-[#1a6b46]" aria-hidden /> : <XCircle className="size-5 text-[#d1242f]" aria-hidden />}
           Backend {health.ok ? "đang hoạt động" : "không phản hồi"}
         </h2>
-        <code className="text-[12px] text-hub-ink/50">{origin || "API_ORIGIN=off"}</code>
+        <code className="text-[12px] text-hub-ink/50">{origin || "chưa kết nối"}</code>
       </div>
       {!health.ok && <p className="px-6 py-3 text-sm text-[#9b2c1f]">{health.error}</p>}
       <table className="w-full text-sm">
@@ -67,7 +68,7 @@ export async function BackendStatus() {
             <th className="px-6 py-2 font-medium">Chuyên trang</th>
             <th className="px-6 py-2 font-medium">Danh mục</th>
             <th className="px-6 py-2 font-medium">Sản phẩm</th>
-            <th className="px-6 py-2 font-medium">Tin tức (cả nháp)</th>
+            <th className="px-6 py-2 font-medium">Tin tức đã đăng</th>
           </tr>
         </thead>
         <tbody>

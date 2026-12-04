@@ -4,9 +4,9 @@ import Link from "next/link";
 import { ArrowUpRight, BookOpenText, FileText, Newspaper, PackagePlus, Package, PencilLine, Play, Settings2, Sprout } from "lucide-react";
 import { GuideLauncher } from "@/components/admin/guide/guide-provider";
 import { ProductArt } from "@/components/shared/product-art";
-import { getSession } from "@/lib/auth/server";
+import { AdminGreeting } from "@/components/admin/admin-greeting";
 import { getCatalogProducts, getFertilizerProducts } from "@/lib/products/server";
-import { getAllArticles } from "@/lib/articles/server";
+import { countArticles } from "@/lib/articles/server";
 import { getRawSettings } from "@/lib/settings/server";
 import { cn } from "@/lib/utils";
 
@@ -16,7 +16,8 @@ export const dynamic = "force-dynamic";
 export default async function AdminOverview() {
   // Backend lists fall back to [] here so the overview (and its backend-status panel) still renders when the backend fails.
   const none = () => [];
-  const [session, settings, pb, lx, st, apb, alx, ast] = await Promise.all([getSession(), getRawSettings(), getFertilizerProducts().catch(none), getCatalogProducts("lopxe").catch(none), getCatalogProducts("satthep").catch(none), getAllArticles("phanbon").catch(none), getAllArticles("lopxe").catch(none), getAllArticles("satthep").catch(none)]);
+  const zero = () => ({ published: 0, drafts: 0, total: 0 });
+  const [settings, pb, lx, st, apb, alx, ast] = await Promise.all([getRawSettings(), getFertilizerProducts().catch(none), getCatalogProducts("lopxe").catch(none), getCatalogProducts("satthep").catch(none), countArticles("phanbon").catch(zero), countArticles("lopxe").catch(zero), countArticles("satthep").catch(zero)]);
   const hour = new Date().getHours();
   const greet = hour < 11 ? "Chào buổi sáng" : hour < 18 ? "Chào buổi chiều" : "Chào buổi tối";
 
@@ -36,7 +37,7 @@ export default async function AdminOverview() {
           </li>
         ))}
       </ul>
-      <p className="mt-6 text-sm text-hub-ink/55">{greet}, {session?.sub}</p>
+      <AdminGreeting className="mt-6 text-sm text-hub-ink/55" greet={greet} />
       <h1 className="mt-1 text-[clamp(2rem,4vw,3rem)] font-bold leading-[1.1] tracking-[-0.035em] text-hub-ink">
         Quản trị website{" "}
         <span className="inline-block rounded-full bg-hub-peach px-[0.35em]">{settings.company.name}</span>
@@ -114,8 +115,8 @@ export default async function AdminOverview() {
                 <span aria-hidden className={cn("size-2 rounded-full", d.dot)} /> {d.label}
               </span>
               <span className="mt-2 flex flex-wrap gap-1.5 text-[12px]">
-                <span className="rounded-full bg-hub-canvas px-2 py-0.5 tabular-nums text-hub-ink/70">{d.list.filter((a) => !a.draft).length} đã đăng</span>
-                {d.list.some((a) => a.draft) && <span className="rounded-full bg-hub-marigold-soft px-2 py-0.5 tabular-nums text-[#7a5200]">{d.list.filter((a) => a.draft).length} bản nháp</span>}
+                <span className="rounded-full bg-hub-canvas px-2 py-0.5 tabular-nums text-hub-ink/70">{d.list.published} đã đăng</span>
+                {d.list.drafts > 0 && <span className="rounded-full bg-hub-marigold-soft px-2 py-0.5 tabular-nums text-[#7a5200]">{d.list.drafts} bản nháp</span>}
               </span>
               <span className="mt-auto inline-flex items-center gap-1 pt-4 text-sm font-medium text-hub-blue">
                 Viết & quản lý bài <ArrowUpRight className="size-4" aria-hidden />

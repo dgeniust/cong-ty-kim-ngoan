@@ -4,5 +4,4 @@ export * from "./auth.types";
 export * from "./category.types";
 export * from "./product.types";
 export * from "./news.types";
-export * from "./admin.types";
 export * from "./contact.types";

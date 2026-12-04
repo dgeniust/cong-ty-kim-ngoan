@@ -7,7 +7,7 @@
  * resources that embed image URLs are revalidated every 60 s. Categories carry no URLs and can
  * be cached longer.
  *
- * After every successful admin mutation the BFF / Server Action expires the matching tag, so
+ * After every successful admin mutation the website expires the matching tag (refreshPublicCacheAction, called by the browser transport), so
  * editors see their own writes immediately (read-your-own-writes).
  */
 export const CACHE_TAGS = {

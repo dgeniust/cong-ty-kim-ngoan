@@ -1,5 +1,5 @@
 /**
- * Contact form validation, shared by the three public forms (browser) and `submitContactAction` (server).
+ * Contact form validation, shared by the three public forms (browser, components/shared/contact).
  *
  * Mirrors `ContactMessageWrite` on the backend, slightly stricter where the site needs it:
  *  - phone: Vietnamese mobile/landline style (0… or +84…, 9–11 digits) — always a subset of the

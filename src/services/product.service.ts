@@ -20,7 +20,7 @@ export function createProductService(t: ApiTransport) {
      * Output: `200 ProductPage { items, page, per_page, total, pages }` (items without long_description).
      * Errors: 422, 500.
      * Flow: query serialized → server: cached 60 s (presigned image URLs), tag `products`, retried on
-     * transient errors → browser: via BFF, cancelled when filters change.
+     * transient errors → browser: direct to the backend, cancelled when filters change.
      */
     list(query: ProductListQuery = {}, signal?: AbortSignal) {
       return t.request<ProductPage>({ path: `${API_PREFIX}/products`, query: { ...query }, signal, cache: cacheHints });
@@ -61,7 +61,7 @@ export function createProductService(t: ApiTransport) {
      * Errors: 400 `CATEGORY_SITE_MISMATCH`|`PRODUCT_IMAGE_LIMIT`, 401, 404 `CATEGORY_NOT_FOUND`,
      * 409 `PRODUCT_SLUG_EXISTS`, 413 `IMAGE_TOO_LARGE`|`REQUEST_ENTITY_TOO_LARGE`, 415, 422 `IMAGE_INVALID`, 500.
      * Flow: Zod `productFormSchema` + file checks → FormData (no manual Content-Type) → bearer →
-     * long upload timeout → never retried → tag `products` expired by the BFF.
+     * long upload timeout → never retried → tag `products` refreshed after the write (browser transport).
      */
     create(input: ProductCreateInput) {
       return t.request<AdminProduct>({ method: "POST", path: `${API_PREFIX}/admin/products`, body: buildProductCreateForm(input), auth: true });

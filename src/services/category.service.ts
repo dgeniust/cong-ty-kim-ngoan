@@ -27,7 +27,7 @@ export function createCategoryService(t: ApiTransport) {
      * Output: `200 Category[]` — flat list sorted by id asc.
      * Errors: 422 (invalid site_type), 500.
      * Flow: query serialized (undefined dropped) → server: cached 600 s, tag `categories`
-     * → browser: through BFF, cancellable via `signal`.
+     * → browser: direct to the backend, cancellable via `signal`.
      */
     list(query: Omit<CategoryListQuery, "tree"> = {}, signal?: AbortSignal) {
       return request({ ...query, tree: false }, signal) as Promise<Category[]>;
@@ -76,7 +76,7 @@ export function createCategoryService(t: ApiTransport) {
      * Output: `201 Category`.
      * Errors: 400 `CATEGORY_PARENT_SITE_MISMATCH`, 401, 404 `CATEGORY_PARENT_NOT_FOUND`,
      * 409 `CATEGORY_SLUG_EXISTS`, 422 `SLUG_INVALID`|`VALIDATION_ERROR`, 500.
-     * Flow: Zod `categoryFormSchema` → JSON → bearer → never retried → BFF expires `categories`+`products` tags.
+     * Flow: Zod `categoryFormSchema` → JSON → bearer → never retried → website refreshes `categories`+`products` tags.
      */
     create(body: CategoryWriteRequest) {
       return t.request<Category>({ method: "POST", path: `${API_PREFIX}/admin/categories`, body, auth: true });

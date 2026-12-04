@@ -18,7 +18,7 @@ import { BrandMark } from "./brand-mark";
  *    to AVIF/WebP at the displayed size. Originals can be up to 5 MB, so this matters a lot. The
  *    presigned URL stays valid long enough because pages that embed it revalidate every 60 s;
  *  - files in `public/` (`/…`) → optimized as usual;
- *  - `/uploads/*` (written at runtime, unknown to the optimizer) and any other external URL →
+ *  - `blob:` previews (admin, not saved yet) and any other external URL →
  *    served as-is (`unoptimized`), since the optimizer only fetches from configured hosts.
  *  - any image that FAILS to load (expired presigned URL, bucket outage, deleted file) → the same
  *    placeholder instead of the browser's broken-image icon. Client component for that reason.
@@ -33,7 +33,8 @@ export function SmartImage({ src, alt, onError, ...props }: Omit<ImageProps, "sr
       </div>
     );
   }
-  const unoptimized = src.startsWith("/uploads/") || (/^https?:\/\//.test(src) && !isOptimizedRemote(src));
+  // blob: = image picked in the admin, not saved yet (in-memory preview, never optimizable)
+  const unoptimized = src.startsWith("blob:") || (/^https?:\/\//.test(src) && !isOptimizedRemote(src));
   return (
     <Image
       src={src}

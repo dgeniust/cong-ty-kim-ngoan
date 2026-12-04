@@ -8,6 +8,9 @@ import { getNews } from "@/lib/data/news";
 import { absoluteUrl } from "@/lib/site";
 import { CATALOG_SITES, VERTICALS, type VerticalId } from "@/lib/verticals";
 import type { ProductListItem } from "@/types/api/product.types";
+import { logger } from "@/lib/logger";
+
+const log = logger("Sitemap");
 
 /**
  * /sitemap.xml — the single sitemap submitted to Google Search Console (also linked from /robots.txt).
@@ -48,7 +51,7 @@ async function section<T>(label: string, load: () => Promise<T[]>): Promise<T[]>
   try {
     return await load();
   } catch (error) {
-    console.error(`[sitemap] section "${label}" skipped:`, error instanceof Error ? error.message : error);
+    log.warn(`Bỏ qua phần "${label}" của sitemap do không lấy được dữ liệu`, { error: error instanceof Error ? error.message : String(error) });
     return [];
   }
 }

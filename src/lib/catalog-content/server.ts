@@ -6,6 +6,9 @@ import type { CatalogContent } from "@/types/catalog";
 import { readJson, removeJson, writeJson } from "@/lib/store/json-file";
 import type { CatalogSite } from "@/lib/verticals";
 import { catalogContentSchema } from "./schema";
+import { logger } from "@/lib/logger";
+
+const log = logger("Nội dung");
 
 export const CATALOG_CONTENT_DEFAULTS: Record<CatalogSite, CatalogContent> = { lopxe: lopxeDefault, satthep: satthepDefault };
 const file = (site: CatalogSite) => `content-${site}.json`;
@@ -17,7 +20,7 @@ export const getCatalogContent = cache(async (site: CatalogSite): Promise<Catalo
   if (raw === undefined) return def;
   const parsed = catalogContentSchema.safeParse(raw);
   if (!parsed.success) {
-    console.warn(`[content] ${file(site)} không hợp lệ, dùng mặc định`, parsed.error.issues);
+    log.warn(`Nội dung chuyên trang (${file(site)}) không hợp lệ – đang dùng nội dung mặc định`, parsed.error.issues);
     return def;
   }
   const c = parsed.data as CatalogContent;
