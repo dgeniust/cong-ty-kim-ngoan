@@ -1,8 +1,18 @@
-/** Default domain when production has no NEXT_PUBLIC_SITE_URL (localhost must never leak to Google). */
+/** Last-resort domain in production (localhost must never leak to Google). */
 const PRODUCTION_FALLBACK = "https://kimngoan.com";
 
-/** Public URL of the website – set NEXT_PUBLIC_SITE_URL (see .env.example). */
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || (process.env.NODE_ENV === "production" ? PRODUCTION_FALLBACK : "http://localhost:3000")).replace(/\/$/, "");
+/**
+ * Public origin of the website, used for metadataBase, canonical URLs, sitemap, robots and JSON-LD.
+ * Order: NEXT_PUBLIC_SITE_URL (set this to the domain registered in Google Search Console)
+ *   → VERCEL_PROJECT_PRODUCTION_URL (the project's production domain, provided by Vercel at build/run time)
+ *   → https://kimngoan.com in production, http://localhost:3000 in development.
+ */
+const vercelProduction = process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "";
+export const SITE_URL = (
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  vercelProduction ||
+  (process.env.NODE_ENV === "production" ? PRODUCTION_FALLBACK : "http://localhost:3000")
+).replace(/\/$/, "");
 /** Display host, e.g. kimngoan.com */
 export const SITE_HOST = new URL(SITE_URL).host.replace(/^www\./, "");
 

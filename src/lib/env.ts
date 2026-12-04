@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site";
 import { z } from "zod";
 
 /**
@@ -56,7 +57,7 @@ export const DATA_DIR_SETTING = process.env.DATA_DIR || "data";
 /** Validates the whole configuration – called at server start-up (src/instrumentation.ts). */
 export function checkEnv(): string[] {
   const problems: string[] = [];
-  if (IS_PROD && !process.env.NEXT_PUBLIC_SITE_URL) problems.push("NEXT_PUBLIC_SITE_URL chưa đặt – sitemap/canonical đang dùng https://kimngoan.com");
+  if (IS_PROD && !process.env.NEXT_PUBLIC_SITE_URL) problems.push(`NEXT_PUBLIC_SITE_URL chưa đặt – sitemap/canonical đang dùng ${SITE_URL}`);
   if (process.env.NEXT_PUBLIC_SITE_URL && !/^https?:\/\/[^/]+/.test(process.env.NEXT_PUBLIC_SITE_URL)) problems.push("NEXT_PUBLIC_SITE_URL phải có dạng https://ten-mien.com");
   if (!RAW_API_ORIGIN) problems.push(`API_ORIGIN chưa đặt – đang dùng mặc định ${DEFAULT_API_ORIGIN}`);
   if (!API_ORIGIN) problems.push("API_ORIGIN=off – tắt kết nối backend: đăng nhập admin và các trang sản phẩm/tin tức sẽ báo lỗi");
