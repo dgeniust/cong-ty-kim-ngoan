@@ -1,6 +1,7 @@
 import { realImage } from "@/lib/og";
 import { fitTitle, metaDescription, socialMeta } from "@/lib/seo";
 import { getSettings } from "@/lib/settings/server";
+import { getWebContent } from "@/lib/common/server";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/shared/json-ld";
@@ -57,7 +58,7 @@ export default async function ProductDetailPage({ params }: { params: Params }) 
   crumbs.push({ label: product.name });
 
   const related = pickSuggestions(await getFertilizerProducts(), product, (slug) => getCategory(slug)?.parent);
-  const ctx = buildProductDetailContext(settings, "phanbon", product);
+  const ctx = buildProductDetailContext(settings, "phanbon", product, await getWebContent("web.product.detail"));
 
   const structured = {
     "@context": "https://schema.org",

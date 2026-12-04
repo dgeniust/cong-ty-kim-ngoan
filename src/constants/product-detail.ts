@@ -10,6 +10,10 @@ import type { VerticalId } from "@/lib/verticals";
  * Rule for this file: only promise what the business already states elsewhere on the site
  * (genuine goods with invoices, free technical advice, delivery in the service area, manufacturer
  * warranty / exchange policy, CO/CQ for steel…). No prices, delivery times or payment terms.
+ *
+ * ⚠ Editable in Admin → Nội dung website → "Trang chi tiết sản phẩm (CTA, cam kết, FAQ)". The saved value is stored in the backend under the
+ * common key "web.product.detail" and REPLACES the values below on the website (lib/common/registry.ts). These values are
+ * only used until something is saved, or when the backend cannot be reached.
  */
 
 export type TrustIcon = "shield" | "invoice" | "advice" | "truck" | "warranty" | "cut" | "wholesale";

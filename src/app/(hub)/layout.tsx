@@ -6,12 +6,13 @@ import { JsonLd } from "@/components/shared/json-ld";
 import { absoluteUrl } from "@/lib/site";
 import { telHref } from "@/lib/verticals";
 import { getSettings } from "@/lib/settings/server";
+import { getWebContent } from "@/lib/common/server";
 
 export const viewport: Viewport = { themeColor: "#082919" };
 
 /** Company landing hub – routes visitors to the three sector sites. */
 export default async function HubLayout({ children }: { children: React.ReactNode }) {
-  const { COMPANY, VERTICAL_LIST } = await getSettings();
+  const [{ COMPANY, VERTICAL_LIST }, nav] = await Promise.all([getSettings(), getWebContent("web.hub.nav")]);
   const organization = {
     "@context": "https://schema.org",
     "@type": "Organization",
@@ -32,7 +33,7 @@ export default async function HubLayout({ children }: { children: React.ReactNod
   return (
     <div className="theme-hub min-h-screen bg-hub-canvas text-hub-ink">
       <JsonLd data={[organization, website]} />
-      <HubHeader company={{ prefix: COMPANY.prefix, name: COMPANY.name, slogan: COMPANY.slogan, legalName: COMPANY.legalName, hotline: COMPANY.hotline }} />
+      <HubHeader nav={nav} company={{ prefix: COMPANY.prefix, name: COMPANY.name, slogan: COMPANY.slogan, legalName: COMPANY.legalName, hotline: COMPANY.hotline }} />
       <main id="noi-dung" tabIndex={-1} className="outline-none">{children}</main>
       <HubFooter />
       <HubFloating phone={COMPANY.hotline} phoneHref={telHref(COMPANY.hotline)} zalo={COMPANY.zalo} facebook={COMPANY.facebook} />

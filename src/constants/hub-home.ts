@@ -1,9 +1,12 @@
-import { BadgeCheck, Headset, Truck, type LucideIcon } from "lucide-react";
 import type { VerticalId } from "@/lib/verticals";
 
 /**
- * Static content for the landing hub `/` (Business / Editorial Industrial style).
- * Edit copy and images here without touching JSX. `{founded}` and `{area}` come from the company settings.
+ * DEFAULT content of the landing hub `/` (hero slides & slogans, stats, about, commitments, products,
+ * quote banner, news and contact headings). `{founded}`, `{area}`, `{years}` come from the company settings.
+ *
+ * ⚠ Editable in Admin → Nội dung website → "Trang chủ (hub)". The saved value is stored in the backend under
+ * the common key "web.hub.home" and REPLACES the values below on the website (lib/common/registry.ts).
+ * These values are only used until something is saved, or when the backend cannot be reached.
  */
 
 /**
@@ -87,10 +90,11 @@ export const HUB_ABOUT = {
   caption: "Ba ngành hàng Kim Ngoan tại {area}",
 };
 
-export const HUB_COMMITMENTS: { icon: LucideIcon; title: string; text: string }[] = [
-  { icon: Headset, title: "Tư vấn đúng ngành", text: "Liều bón theo tuổi cây, cỡ lốp theo xe, quy cách thép theo công trình." },
-  { icon: BadgeCheck, title: "Đổi trả minh bạch", text: "Hàng lỗi do nhà sản xuất được đổi theo chính sách của hãng." },
-  { icon: Truck, title: "Giao hàng tận nơi", text: "Xe nhà giao tận vườn, tận công trình trong khu vực Chơn Thành và lân cận." },
+/** `icon`: "headset" | "badge-check" | "truck" (fixed, not editable – see about-section.tsx). */
+export const HUB_COMMITMENTS: { icon: "headset" | "badge-check" | "truck"; title: string; text: string }[] = [
+  { icon: "headset", title: "Tư vấn đúng ngành", text: "Liều bón theo tuổi cây, cỡ lốp theo xe, quy cách thép theo công trình." },
+  { icon: "badge-check", title: "Đổi trả minh bạch", text: "Hàng lỗi do nhà sản xuất được đổi theo chính sách của hãng." },
+  { icon: "truck", title: "Giao hàng tận nơi", text: "Xe nhà giao tận vườn, tận công trình trong khu vực Chơn Thành và lân cận." },
 ];
 
 /** Products block: one "showroom" per sector. */
@@ -150,3 +154,16 @@ export const HUB_CONTACT = {
   mapHint: "Bấm để xem bản đồ",
   directions: "Mở chỉ đường trên Google Maps",
 };
+
+/** Everything above as ONE common value ("web.hub.home"). Components read it through getWebContent(). */
+export const HUB_HOME_DEFAULT = {
+  hero: HUB_HERO,
+  stats: HUB_STATS,
+  about: HUB_ABOUT,
+  commitments: HUB_COMMITMENTS,
+  products: HUB_PRODUCTS,
+  cta: HUB_CTA,
+  news: HUB_NEWS,
+  contact: HUB_CONTACT,
+};
+export type HubHome = typeof HUB_HOME_DEFAULT;

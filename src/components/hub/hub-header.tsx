@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 import { ArrowRight, ChevronDown, Menu, Phone, X } from "lucide-react";
 import { useModalMenu } from "@/hooks/use-modal-menu";
 import { useScrolled } from "@/hooks/use-scrolled";
-import { HUB_NAV, type NavItem } from "@/constants/hub-nav";
+import type { NavItem } from "@/constants/hub-nav";
 import { telHref } from "@/lib/verticals";
 import { cn } from "@/lib/utils";
 import { DropPanel } from "./nav/drop-panel";
@@ -26,7 +26,8 @@ const ITEM =
   "relative inline-flex h-11 items-center gap-1 whitespace-nowrap px-2.5 text-body font-medium transition-colors duration-200 after:absolute after:inset-x-2.5 after:bottom-1.5 after:h-[2px] after:origin-left after:bg-hub-blue group-data-[dark]/hd:after:bg-mv-gold-soft after:transition-transform after:duration-300 after:ease-soft xl:px-4 xl:after:inset-x-4";
 
 
-export function HubHeader({ company: COMPANY }: { company: HeaderCompany }) {
+/** `nav` = menu from the common key "web.hub.nav" (Admin → Nội dung website), loaded by the hub layout. */
+export function HubHeader({ company: COMPANY, nav: HUB_NAV }: { company: HeaderCompany; nav: NavItem[] }) {
   const pathname = usePathname();
   const onHome = pathname === "/";
   const [open, setOpen] = useState(false);
@@ -79,7 +80,7 @@ export function HubHeader({ company: COMPANY }: { company: HeaderCompany }) {
       io.disconnect();
       window.removeEventListener("scroll", onTop);
     };
-  }, [onHome]);
+  }, [onHome, HUB_NAV]);
 
 
   // Dropdown: Escape closes and returns focus to its button; clicking outside closes it
@@ -273,7 +274,7 @@ export function HubHeader({ company: COMPANY }: { company: HeaderCompany }) {
         />
       </header>
 
-      {open && <MobileMenu hotline={COMPANY.hotline} onNavigate={closeAll} />}
+      {open && <MobileMenu nav={HUB_NAV} hotline={COMPANY.hotline} onNavigate={closeAll} />}
     </>
   );
 }

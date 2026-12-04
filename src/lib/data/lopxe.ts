@@ -4,6 +4,11 @@ import type { CatalogContent } from "@/types/catalog";
 // The sample arrays that used to live here were removed (v1.1: no mock data for backend-backed entities).
 
 /** Default home-page copy of this site (editable in the admin). */
+/**
+ * ⚠ DEFAULT value. Editable in Admin → Nội dung chuyên trang → Lốp xe; the saved value is stored in the backend under the common
+ * key "web.lopxe.content" and REPLACES this one on the website (lib/common/registry.ts). Used only until something is
+ * saved, or when the backend cannot be reached.
+ */
 export const content: CatalogContent = {
   hero: {
     eyebrow: "Lốp ô tô chính hãng",

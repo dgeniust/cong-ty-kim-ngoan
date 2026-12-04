@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Camera, Check, Cherry, Leaf as LeafIcon, Phone, Shovel, Sprout, type LucideIcon } from "lucide-react";
-import { SYMPTOMS, ZONES, type SymptomIcon, type ZoneId } from "@/constants/plant-doctor";
+import type { PlantDoctorData, SymptomIcon, ZoneId } from "@/constants/plant-doctor";
 import { telHref } from "@/lib/verticals";
 import { cn } from "@/lib/utils";
 import Image from "next/image";
@@ -184,7 +184,9 @@ const COMMON = ["vang-deu", "chay-mep", "rung-trai", "thoi-re"];
  *  → 3) common causes, what to do, fertilizer/pesticide group, send a photo to a technician.
  * "Old leaves" is open by default so a list shows immediately; column 3 starts with common symptoms + a photo shortcut.
  */
-export function PlantDoctor({ phone, zalo }: { phone: string; zalo: string }) {
+/** `data` = zones + symptoms from the common key "web.phanbon.plant-doctor" (Admin → Nội dung website). */
+export function PlantDoctor({ data, phone, zalo }: { data: PlantDoctorData; phone: string; zalo: string }) {
+  const { zones: ZONES, symptoms: SYMPTOMS } = data;
   const [zone, setZone] = useState<ZoneId>("la-gia");
   const [sid, setSid] = useState<string | null>(null);
   const result = useRef<HTMLDivElement>(null);

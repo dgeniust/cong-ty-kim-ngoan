@@ -3,7 +3,7 @@
 import { useId, useState, useSyncExternalStore } from "react";
 import { ClipboardList, MessageCircle, Phone, Plus, Trash2 } from "lucide-react";
 import { useNotify } from "@/hooks/use-notify";
-import { BAR_LENGTH, STEEL_PER_M2, STEEL_SPLIT, kgPerM } from "@/constants/vertical-extras";
+import { kgPerM, type SteelCalc } from "@/constants/vertical-extras";
 import { telHref } from "@/lib/verticals";
 import { cn } from "@/lib/utils";
 
@@ -46,7 +46,9 @@ const INPUT = "h-11 w-full rounded-lg border border-v-line bg-v-bg px-3.5 text-l
  * Right side: the list + total weight + send a quote request (prices are quoted at the time, never listed).
  * The list is kept in the browser so it survives a return visit.
  */
-export function SteelCart({ products, phone, zalo }: { products: CartProduct[]; phone: string; zalo: string }) {
+/** `calc` = estimate factors from the common key "web.satthep.calculator" (Admin → Nội dung website). */
+export function SteelCart({ calc, products, phone, zalo }: { calc: SteelCalc; products: CartProduct[]; phone: string; zalo: string }) {
+  const { perM2: STEEL_PER_M2, split: STEEL_SPLIT, barLength: BAR_LENGTH } = calc;
   const id = useId();
   const n = useNotify();
   const stored = useSyncExternalStore(subscribe, read, () => null);

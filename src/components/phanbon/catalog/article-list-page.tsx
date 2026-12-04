@@ -9,7 +9,7 @@ import { ArticleCard } from "./article-card";
 import { EmptyState } from "./empty-state";
 import { PageHero } from "./page-hero";
 import { Pagination, paginate } from "./pagination";
-import { PB_PAGE_IMAGES } from "@/constants/page-heads";
+import { getWebContent } from "@/lib/common/server";
 
 const PER_PAGE = 7; // 1 featured + 6
 
@@ -21,7 +21,7 @@ export async function ArticleListPage({ section, page: pageParam }: { section: A
 
   return (
     <>
-      <PageHero title={meta.title} description={meta.description} crumbs={[{ label: meta.title }]} image={PB_PAGE_IMAGES[section]}>
+      <PageHero title={meta.title} description={meta.description} crumbs={[{ label: meta.title }]} image={(await getWebContent("web.pages.heads")).phanbon[section]}>
         <nav aria-label="Chuyên mục" className="mt-8 flex flex-wrap gap-2">
           {(Object.keys(articleSections) as ArticleSection[]).filter((s) => !isHiddenHref(`/phanbon/${s}`)).map((s) => (
             <Link

@@ -29,14 +29,18 @@ export type ProductDetailContext = {
   copy: ProductDetailCopy;
 };
 
-export function buildProductDetailContext(settings: Settings, sector: VerticalId, product: { name: string; slug: string }): ProductDetailContext {
+/**
+ * `copies` = the product-page copy of the three sectors: common key "web.product.detail" (Admin → Nội dung website)
+ * on the website; defaults to constants/product-detail.ts.
+ */
+export function buildProductDetailContext(settings: Settings, sector: VerticalId, product: { name: string; slug: string }, copies: Record<VerticalId, ProductDetailCopy> = PRODUCT_DETAIL_COPY): ProductDetailContext {
   const { COMPANY, VERTICALS } = settings;
   const vertical = VERTICALS[sector];
   const address = sectorAddress(vertical, COMPANY.address);
   const hours = formatOpeningHours(COMPANY.openingHours) || COMPANY.openingHours;
   const fill = (s: string) =>
     s.replaceAll("{area}", COMPANY.area).replaceAll("{hours}", hours).replaceAll("{address}", address).replaceAll("{product}", product.name);
-  const raw = PRODUCT_DETAIL_COPY[sector];
+  const raw = copies[sector] ?? PRODUCT_DETAIL_COPY[sector];
   const copy: ProductDetailCopy = {
     ...raw,
     ctaNote: fill(raw.ctaNote),

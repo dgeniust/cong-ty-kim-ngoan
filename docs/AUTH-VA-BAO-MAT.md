@@ -75,11 +75,8 @@ refresh_token → sessionStorage của tab này (đóng tab/trình duyệt = đ�
 ## 4. Những gì website vẫn còn làm phía máy chủ (và vì sao)
 
 1. **Hiển thị trang công khai (SSR/ISR):** đọc API công khai của backend để Google index được và trang tải nhanh. Không dùng token.
-2. **Lưu nội dung mà backend chưa có chỗ lưu:** Thông tin chung, nội dung 3 chuyên trang, bài "Giới thiệu".
-   - Các nội dung này được lưu bằng Server Action trong `app/admin/actions.ts`.
-   - Mỗi lần lưu, máy chủ **hỏi backend** xem token có hợp lệ không, qua `verify-admin.server.ts`.
-   - Không có khoá bí mật nào cả.
-   - Sau này chuyển sang `/api/v1/common` thì phần này cũng bỏ được (đã ghi TODO).
+2. **Nội dung website** (thông tin chung, slogan, banner, menu, bài "Giới thiệu"…): từ nhánh `be/integration-common-v1`
+   lưu ở backend `/api/v1/common`. Trình duyệt admin ghi trực tiếp bằng token; máy chủ website chỉ đọc (công khai).
 3. **Làm mới bộ nhớ đệm trang công khai** (`refreshPublicCacheAction`): sau khi admin lưu, khách thấy thay đổi ngay thay vì chờ tối đa 1 phút. Cũng kiểm tra token với backend như trên.
 
 ---

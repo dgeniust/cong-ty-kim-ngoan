@@ -54,17 +54,17 @@ Khi backend bổ sung một trường: thêm trường đó vào `src/types/api/
 Nội dung bài viết (đoạn, tiêu đề phụ, danh sách, trích dẫn, ảnh) đã lưu được vào `content` của backend nhờ bộ chuyển đổi
 `src/lib/backend/content-codec.ts` (định dạng gần Markdown). Ảnh **chèn giữa bài** chỉ lưu đường dẫn, chưa có API upload riêng.
 
-## 5. Nội dung chưa có resource trên backend (đang lưu cục bộ trong `DATA_DIR`)
+## 5. Nội dung website (nhánh `be/integration-common-v1`: đã chuyển sang `/api/v1/common`)
 
 | # | Nội dung | Ghi chú | Trạng thái |
 | --- | --- | --- | --- |
-| 25 | Bài **Giới thiệu** (`/phanbon/gioi-thieu`) | Nội dung công ty, lưu `data/articles-phanbon.json` | ☐ |
+| 25 | Bài **Giới thiệu** (`/phanbon/gioi-thieu`) | key `web.phanbon.articles` | ☑ |
 | 26 | Bài **Dịch vụ** (`/phanbon/dich-vu`) | **Tạm ẩn** (`src/constants/hidden-pages.ts` → `SHOW_PB_SERVICES`) | ☐ |
-| 27 | Thông tin chung (hotline, địa chỉ, SEO từng chuyên trang) | Admin → Thông tin chung | ☐ |
-| 28 | Nội dung trang chủ 3 chuyên trang (banner, cam kết, dịch vụ…) | Admin → Nội dung chuyên trang | ☐ |
+| 27 | Thông tin chung (hotline, địa chỉ, slogan, SEO từng chuyên trang) | key `web.settings` – Admin → Thông tin chung | ☑ |
+| 28 | Nội dung trang chủ hub + 3 chuyên trang, menu, banner, ảnh/video, FAQ… | 17 key `web.*` – Admin → Nội dung website | ☑ |
 | 29 | API upload ảnh dùng chung (logo, banner, ảnh SEO, ảnh chèn bài) | Website không lưu ảnh nữa (nhánh `auth/v1`): các ô này tạm chỉ nhận đường dẫn ảnh. Ảnh sản phẩm / ảnh bìa tin tức gửi thẳng lên backend | ☐ |
 
-## 6. Mức độ phủ API (37 thao tác trong OpenAPI – 32 đã dùng)
+## 6. Mức độ phủ API (37/37 thao tác trong OpenAPI đã dùng)
 
 | Endpoint | Dùng trong website/admin | Kiểm tra bằng script |
 | --- | --- | --- |
@@ -91,7 +91,7 @@ Nội dung bài viết (đoạn, tiêu đề phụ, danh sách, trích dẫn, �
 | `GET /admin/contact-messages/{id}` | Có service (danh sách đã đủ dữ liệu để hiển thị) | ✓ |
 | `PATCH /admin/contact-messages/{id}` | Tự đánh dấu đã xem khi mở; nút "Đánh dấu chưa xem" | ✓ (`--write`) |
 | `DELETE /admin/contact-messages/{id}` | Nút "Xoá" trong Admin → Lời nhắn liên hệ | ✓ (`--write`) |
-| `GET /common`, `GET /common/{key}`, `POST/PUT/DELETE /admin/common…` | **Chưa dùng.** Kho key/value công khai – dự kiến thay `DATA_DIR` cho mục 27–28 (Thông tin chung, nội dung chuyên trang) | ☐ |
+| `GET /common`, `GET /common/{key}`, `POST/PUT/DELETE /admin/common…` | Toàn bộ nội dung website (`lib/common/*`, Admin → Nội dung website, Thông tin chung, Nội dung chuyên trang, Bài viết) | ✓ (`--write` tạo key tạm rồi xoá) |
 
 > Lưu ý build: vì không còn dữ liệu mẫu, `next build` cần gọi được backend (trang chủ hub và các trang tĩnh lấy dữ liệu
 > lúc build). Nếu backend không phản hồi trong lúc build, build sẽ lỗi; bản deploy cũ vẫn chạy.

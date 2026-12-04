@@ -3,6 +3,8 @@
 import { useMemo } from "react";
 import type { Crumb } from "@/components/phanbon/catalog/breadcrumbs";
 import { buildProductDetailContext } from "@/components/shared/product-detail/context";
+import type { ProductDetailCopy } from "@/constants/product-detail";
+import type { VerticalId } from "@/lib/verticals";
 import { pickSuggestions } from "@/lib/product-suggestions";
 import type { Settings } from "@/lib/settings/server";
 import type { CatalogProduct } from "@/types/catalog";
@@ -16,6 +18,8 @@ export type ProductPreviewData = {
   settings: Settings;
   /** Every category of the site, with its parent slug (breadcrumbs, suggestions). */
   categories: { slug: string; name: string; parent?: string }[];
+  /** Product-page copy (common key "web.product.detail"), so the preview shows the saved wording. */
+  productDetail?: Record<VerticalId, ProductDetailCopy>;
 };
 
 /** Placeholders so an empty new product still shows the page layout. */
@@ -82,7 +86,7 @@ export function buildProductPreviewMessage(site: AdminSite, draft: AdminProduct,
       product,
       category,
       crumbs,
-      ctx: buildProductDetailContext(data.settings, site, product),
+      ctx: buildProductDetailContext(data.settings, site, product, data.productDetail),
       related: pickSuggestions(rest.map(toFertilizer), product, parentOf),
     };
   }
@@ -93,7 +97,7 @@ export function buildProductPreviewMessage(site: AdminSite, draft: AdminProduct,
     vertical: data.settings.VERTICALS[site],
     product,
     category: category ? { slug: category.slug, name: category.name } : undefined,
-    ctx: buildProductDetailContext(data.settings, site, product),
+    ctx: buildProductDetailContext(data.settings, site, product, data.productDetail),
     related: pickSuggestions(
       rest.map((o) => toCatalog(site, o)),
       product,

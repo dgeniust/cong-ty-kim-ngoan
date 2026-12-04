@@ -1,5 +1,10 @@
 import type { SiteContent } from "./schema";
 
+/**
+ * ⚠ DEFAULT value. Editable in Admin → Nội dung trang Phân bón (logo, menu, banner, khối nội dung); the saved value is stored in the backend under the common
+ * key "web.phanbon.content" and REPLACES this one on the website (lib/common/registry.ts). Used only until something is
+ * saved, or when the backend cannot be reached.
+ */
 export const defaultContent: SiteContent = {
   site: {
     companyPrefix: "CÔNG TY TNHH",

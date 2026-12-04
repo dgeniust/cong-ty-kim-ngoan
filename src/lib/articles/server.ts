@@ -1,43 +1,27 @@
 import "server-only";
 import { cache } from "react";
-import { z } from "zod";
-import { articles as localSeed } from "@/lib/mock/articles";
-import { readJson, writeJson } from "@/lib/store/json-file";
+import { getWebContent } from "@/lib/common/server";
 import { fetchPublishedNews, fetchPublishedNewsItem, toArticle, type BeArticle } from "@/lib/backend/news.server";
 import type { Article, ArticleSection } from "@/types/phanbon";
-import { logger } from "@/lib/logger";
-import { articleSchema, type ArticleSite, type StoredArticle } from "./schema";
-
-const log = logger("Bài viết");
+import type { ArticleSite, StoredArticle } from "./schema";
 
 /**
  * Article access for the three sector sites.
  *
  * - "tin-tuc" (news) → backend ONLY (`GET /api/v1/news`; drafts are read by the admin's browser). No sample data,
  *   no local fallback: an empty backend shows "no articles", a failing backend shows the error page.
- * - "gioi-thieu" (fertilizer "About" articles) → the backend has no such resource: they stay in the local
- *   store data/articles-phanbon.json (company copy, not mock data). "dich-vu" is temporarily hidden.
+ * - "gioi-thieu" / "dich-vu" (local sections) → backend key/value store "web.{site}.articles" (lib/common).
+ *   "dich-vu" is temporarily hidden.
  */
-const file = (site: ArticleSite) => `articles-${site}.json`;
-
-/** Local (non-backend) sections only – any old "tin-tuc" entries in the local store are ignored. */
-const LOCAL_SEED: Record<ArticleSite, StoredArticle[]> = {
-  phanbon: localSeed.filter((a) => a.section !== "tin-tuc").map((a) => ({ ...a, site: "phanbon" as const })),
-  lopxe: [],
-  satthep: [],
-};
-
 const newestFirst = (a: StoredArticle, b: StoredArticle) => b.date.localeCompare(a.date);
 
-/** Local store of a site: non-news sections only (Giới thiệu, Dịch vụ), drafts included. */
-export const getLocalArticles = cache(async (site: ArticleSite): Promise<StoredArticle[]> => {
-  const raw = await readJson(file(site));
-  if (raw === undefined) return LOCAL_SEED[site];
-  const parsed = z.array(articleSchema).safeParse(raw);
-  if (parsed.success) return parsed.data.filter((a) => a.section !== "tin-tuc");
-  log.warn(`Dữ liệu bài viết (${file(site)}) không hợp lệ – đang dùng nội dung mặc định`, parsed.error.issues[0]);
-  return LOCAL_SEED[site];
-});
+/**
+ * Local articles of a site (Giới thiệu, Dịch vụ), drafts included. Stored in the backend key/value store
+ * under "web.{site}.articles" (Admin → Bài viết); lib/mock/articles.ts is the fertilizer default.
+ */
+export const getLocalArticles = cache(async (site: ArticleSite): Promise<StoredArticle[]> =>
+  (await getWebContent(`web.${site}.articles`)).filter((a) => a.section !== "tin-tuc"),
+);
 
 /**
  * Article counts for the admin sidebar / overview, from what the server may read without a token:
@@ -75,9 +59,3 @@ export async function getPublishedArticle(site: ArticleSite, section: ArticleSec
 export const getFertilizerArticles = async (section: ArticleSection) => (await getPublishedArticles("phanbon", section)) as Article[];
 /** One published fertilizer-site article of `section` (same shape as the old mock getter). */
 export const getFertilizerArticle = async (section: ArticleSection, slug: string) => (await getPublishedArticle("phanbon", section, slug)) as Article | undefined;
-
-/**
- * Persist the LOCAL sections of a site's articles (about, services…). News is skipped because it
- * lives in the backend.
- */
-export const saveArticles = (site: ArticleSite, list: StoredArticle[]) => writeJson(file(site), list.filter((a) => a.section !== "tin-tuc"));

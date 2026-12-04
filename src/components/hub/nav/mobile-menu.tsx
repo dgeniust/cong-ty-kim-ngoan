@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ChevronDown, Phone } from "lucide-react";
-import { HUB_NAV } from "@/constants/hub-nav";
+import type { NavItem } from "@/constants/hub-nav";
 import { SECTOR_DOT, telHref } from "@/lib/verticals";
 import { cn } from "@/lib/utils";
 import { BrandText } from "@/components/shared/brand-text";
@@ -13,7 +13,7 @@ import { BrandText } from "@/components/shared/brand-text";
  * Rendered outside `<header>` because the header's `backdrop-filter` creates a containing block
  * that would clip a `position: fixed` child to the header height.
  */
-export function MobileMenu({ hotline, onNavigate }: { hotline: string; onNavigate: () => void }) {
+export function MobileMenu({ nav: HUB_NAV, hotline, onNavigate }: { nav: NavItem[]; hotline: string; onNavigate: () => void }) {
   const [mobileGroup, setMobileGroup] = useState<string | null>(null);
   const closeAll = onNavigate;
   return (

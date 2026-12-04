@@ -8,7 +8,7 @@
  *  3. Honour the caller's AbortSignal, apply a timeout, retry idempotent GETs on transient failures.
  *  4. 401 on an authenticated call → renew the access token ONCE and replay; if renewal fails the
  *     session is over → ONE redirect to the login page however many calls failed at the same time.
- *  5. After a successful admin write to products / categories / news, ask the website to refresh its
+ *  5. After a successful admin write to products / categories / news / common (website content), ask the website to refresh its
  *     public pages (lib/admin/public-cache.ts) so visitors see the change at once.
  */
 import { BROWSER_API_ORIGIN, getAccessToken } from "@/lib/auth/admin-auth";
@@ -33,14 +33,14 @@ export function redirectToLogin(reason: "expired" | "required" = "expired") {
 }
 
 /** Resource whose public pages change after a successful admin write (`null` = nothing public). */
-function writtenResource(req: ApiRequest): "products" | "categories" | "news" | null {
+function writtenResource(req: ApiRequest): "products" | "categories" | "news" | "common" | null {
   if ((req.method ?? "GET") === "GET") return null;
-  const m = req.path.match(/^\/api\/v1\/admin\/(products|categories|news)\b/);
-  return m ? (m[1] as "products" | "categories" | "news") : null;
+  const m = req.path.match(/^\/api\/v1\/admin\/(products|categories|news|common)\b/);
+  return m ? (m[1] as "products" | "categories" | "news" | "common") : null;
 }
 
 /** Hook set by the admin shell (avoids importing Server Actions into this isomorphic module). */
-let afterWrite: ((resource: "products" | "categories" | "news") => Promise<void>) | null = null;
+let afterWrite: ((resource: "products" | "categories" | "news" | "common") => Promise<void>) | null = null;
 export function setAfterAdminWrite(fn: typeof afterWrite) {
   afterWrite = fn;
 }

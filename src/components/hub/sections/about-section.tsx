@@ -1,6 +1,7 @@
 import Image from "next/image";
+import { BadgeCheck, Headset, Truck } from "lucide-react";
 import { Reveal } from "@/components/shared/reveal";
-import { HUB_ABOUT, HUB_COMMITMENTS } from "@/constants/hub-home";
+import { getWebContent } from "@/lib/common/server";
 import type { Settings } from "@/lib/settings/server";
 import { cn } from "@/lib/utils";
 import { BIZ_WRAP, Eyebrow, SECTION_BG, SectionTitle, SECTOR_TONE, TONE, type Tone } from "@/components/hub/ui";
@@ -9,7 +10,12 @@ import { BrandText } from "@/components/shared/brand-text";
 const COMMIT_TONES: Tone[] = ["leaf", "sun", "sky", "ember"];
 
 /** Magazine-style about block: three-chapter story (one per sector) + quote on the left, three-sector picture on the right, commitments below. */
-export function AboutSection({ company }: { company: Settings["COMPANY"] }) {
+/** Icon names stored with the commitments (fixed list, not editable in the admin). */
+const COMMIT_ICONS = { headset: Headset, "badge-check": BadgeCheck, truck: Truck } as const;
+
+export async function AboutSection({ company }: { company: Settings["COMPANY"] }) {
+  // copy from Admin → Nội dung website → "Trang chủ" (common key "web.hub.home"), default: constants/hub-home.ts
+  const { about: HUB_ABOUT, commitments: HUB_COMMITMENTS } = await getWebContent("web.hub.home");
   const fill = (t: string) => t.replace("{area}", company.area).replace("{founded}", company.founded);
   return (
     <section
@@ -86,7 +92,8 @@ export function AboutSection({ company }: { company: Settings["COMPANY"] }) {
       {/* commitments: flat grid separated by a hairline on top */}
       <Reveal className={cn(BIZ_WRAP, "mt-20 md:mt-24")}>
         <ul className="grid gap-x-10 sm:grid-cols-3">
-          {HUB_COMMITMENTS.map(({ icon: Icon, title, text }, i) => {
+          {HUB_COMMITMENTS.map(({ icon, title, text }, i) => {
+            const Icon = COMMIT_ICONS[icon] ?? BadgeCheck;
             const tone = TONE[COMMIT_TONES[i % COMMIT_TONES.length]];
             return (
               <li key={title} className={cn("border-t-2 py-6", tone.border)}>

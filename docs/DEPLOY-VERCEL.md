@@ -12,7 +12,7 @@ Vào Vercel → Project → **Settings → Environment Variables**.
 | --- | --- | --- | :---: | --- |
 | `NEXT_PUBLIC_SITE_URL` | ✓ | (tuỳ chọn) | ✓ | Tên miền chính thức, không có `/` ở cuối, ví dụ `https://cong-ty-kim-ngoan.vercel.app` hoặc tên miền riêng. Dùng cho canonical, sitemap, robots, Open Graph. Phải trùng tên miền khai báo với Google Search Console. |
 | `API_ORIGIN` | ✓ | ✓ | (nên đặt) | `https://backend-phanbon-production.up.railway.app` (không kèm `/api/v1`). Bỏ trống thì code tự dùng đúng giá trị này. |
-| `DATA_DIR` | – | – | – | Không cần trên Vercel (xem mục 4). |
+| `DATA_DIR` | – | – | – | **Không còn dùng** – xoá nếu còn (nội dung lưu trên backend). |
 
 **Biến cần xoá nếu còn:**
 - `AUTH_SECRET` và `BFF_MAX_BODY_BYTES`: không còn dùng. Nếu còn, log khởi động sẽ nhắc bằng một dòng `[ WARNING ]`.
@@ -49,11 +49,9 @@ Vào Vercel → Project → **Settings → Environment Variables**.
 | Phần | Lưu ở đâu | Trên Vercel |
 | --- | --- | --- |
 | Sản phẩm, danh mục, tin tức, ảnh, lời nhắn liên hệ, tài khoản admin | Backend | ✅ Hoạt động đầy đủ |
-| Thông tin chung, nội dung 3 chuyên trang, bài "Giới thiệu" | Thư mục `DATA_DIR` của website | ⚠️ Vercel không cho ghi ổ đĩa: website **hiển thị** được nội dung mặc định, nhưng **lưu** sẽ báo "máy chủ website không cho ghi dữ liệu" |
+| Thông tin chung, slogan, banner, menu, nội dung hub + 3 chuyên trang, bài "Giới thiệu"… | Backend – `/api/v1/common` (key `web.*`) | ✅ Hoạt động đầy đủ (nhánh `be/integration-common-v1`) |
 
-Cách khắc phục dứt điểm (bước tiếp theo đã thống nhất "để sau"):
-- Chuyển các nội dung này sang API `/api/v1/common` của backend.
-- Trong lúc chờ: sửa nội dung ở máy local, commit thư mục dữ liệu mặc định trong code, hoặc chạy website trên máy chủ có ổ đĩa ghi được (VPS/Docker).
+Sau lần deploy đầu: Admin → **Nội dung website** → bấm **"Lưu mặc định lên hệ thống"** một lần để ghi toàn bộ 17 nhóm nội dung vào DB.
 
 Ảnh logo, banner, ảnh SEO và ảnh chèn giữa bài viết:
 - Hiện chỉ nhận **đường dẫn ảnh** (`https://…` hoặc `/images/…`), vì backend chưa có API upload ảnh dùng chung.

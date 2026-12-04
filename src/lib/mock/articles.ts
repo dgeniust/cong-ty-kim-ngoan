@@ -10,6 +10,11 @@ export const articleSections: Record<ArticleSection, { title: string; descriptio
  * Company copy for the fertilizer "Giới thiệu" / "Dịch vụ" sections (the backend has no such resource) – seed of the
  * local article store. News ("Tin tức") is served by the backend only, so no sample news lives here.
  */
+/**
+ * ⚠ DEFAULT value. Editable in Admin → Bài viết → Phân bón (mục Giới thiệu / Dịch vụ; Tin tức nằm ở API news); the saved value is stored in the backend under the common
+ * key "web.phanbon.articles" and REPLACES this one on the website (lib/common/registry.ts). Used only until something is
+ * saved, or when the backend cannot be reached.
+ */
 export const articles: Article[] = [
   {
     slug: "tu-van-ky-thuat-tai-vuon",

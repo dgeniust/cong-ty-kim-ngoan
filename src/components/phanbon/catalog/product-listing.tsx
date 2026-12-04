@@ -16,7 +16,7 @@ import { PageHero } from "./page-hero";
 import { Pagination, paginate } from "./pagination";
 import { ProductCard } from "./product-card";
 import { SortSelect } from "./sort-select";
-import { PB_PAGE_IMAGES } from "@/constants/page-heads";
+import { getWebContent } from "@/lib/common/server";
 
 const PER_PAGE = 12; // 3 full rows of 4 on desktop
 
@@ -82,7 +82,7 @@ export async function ProductListing({ title, description, crumbs, basePath, cat
   return (
     <>
       <JsonLd data={itemList} />
-      <PageHero title={title} description={description} crumbs={crumbs} image={PB_PAGE_IMAGES[categorySlug ? "danh-muc" : "san-pham"]} />
+      <PageHero title={title} description={description} crumbs={crumbs} image={(await getWebContent("web.pages.heads")).phanbon[categorySlug ? "danh-muc" : "san-pham"]} />
       {/* wider than the default container so the sidebar sits further left and the grid fits 4 cards per row (client request) */}
       <Container className="grid max-w-[1440px] gap-12 py-12 md:py-16 lg:grid-cols-[240px_1fr] lg:gap-8 xl:gap-10">
         <div className="hidden lg:block">

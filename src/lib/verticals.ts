@@ -28,6 +28,11 @@ export type Vertical = {
   themeColor: string;
 };
 
+/**
+ * ⚠ DEFAULT value. Editable in Admin → Thông tin chung (công ty, hotline, địa chỉ, slogan, SEO); the saved value is stored in the backend under the common
+ * key "web.settings" and REPLACES this one on the website (lib/common/registry.ts). Used only until something is
+ * saved, or when the backend cannot be reached.
+ */
 export const COMPANY = {
   prefix: "CÔNG TY TNHH",
   name: "KIM NGOAN",
@@ -47,6 +52,11 @@ export const COMPANY = {
   founded: "1995", // the fertilizer business started in 1995
 };
 
+/**
+ * ⚠ DEFAULT value. Editable in Admin → Thông tin chung (tên, slogan/tagline, hotline, SEO từng chuyên trang); the saved value is stored in the backend under the common
+ * key "web.settings" and REPLACES this one on the website (lib/common/registry.ts). Used only until something is
+ * saved, or when the backend cannot be reached.
+ */
 export const VERTICALS: Record<VerticalId, Vertical> = {
   phanbon: {
     id: "phanbon",

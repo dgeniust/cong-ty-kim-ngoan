@@ -3,6 +3,10 @@
  * Sources: local files in /public, Unsplash photos and Mixkit clips (see constants/media.ts for licences).
  * Before go-live, download the remote files into /public/satthep/ and point `src` at them, and swap stock
  * media for real photos/clips of Kim Ngoan's yard and deliveries when available.
+ *
+ * ⚠ Editable in Admin → Nội dung website → "Ảnh & video trang Sắt thép". The saved value is stored in the backend under the
+ * common key "web.satthep.media" and REPLACES the values below on the website (lib/common/registry.ts). These values are
+ * only used until something is saved, or when the backend cannot be reached.
  */
 import { mixkit, unsplash, type MediaImage, type MediaVideo } from "./media";
 
@@ -68,3 +72,6 @@ export const SATTHEP_COPY = {
     lead: "Thép, tôn lấy từ nhà máy và tổng kho, có chứng từ đi kèm. Ghé kho để xem hàng trước khi đặt.",
   },
 } as const;
+
+/** Photos, videos and copy as ONE common value ("web.satthep.media"). */
+export const SATTHEP_MEDIA_DEFAULT = { media: SATTHEP_MEDIA, copy: SATTHEP_COPY };

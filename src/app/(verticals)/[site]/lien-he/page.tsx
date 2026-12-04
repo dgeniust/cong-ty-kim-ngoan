@@ -10,7 +10,7 @@ import { isCatalogSite, sectorPhones, telHref, sectorAddress } from "@/lib/verti
 import { getSettings } from "@/lib/settings/server";
 import { Container } from "@/components/shared/container";
 import { siteNameFor } from "@/lib/site-name";
-import { V_PAGE_IMAGES } from "@/constants/page-heads";
+import { getWebContent } from "@/lib/common/server";
 import { contactPrefill } from "@/constants/product-detail";
 
 type Props = { params: Promise<{ site: string }>; searchParams: Promise<{ "san-pham"?: string; "nhu-cau"?: string }> };
@@ -42,7 +42,7 @@ export default async function Contact({ params, searchParams }: Props) {
 
   return (
     <>
-      <VPageHead vertical={vertical} image={V_PAGE_IMAGES[site]["lien-he"]} crumbs={[{ label: "Liên hệ" }]} title="Liên hệ báo giá" lead={`${vertical.contactLabel}. Gửi quy cách và số lượng, chúng tôi sẽ gọi lại.`} />
+      <VPageHead vertical={vertical} image={(await getWebContent("web.pages.heads"))[site]["lien-he"]} crumbs={[{ label: "Liên hệ" }]} title="Liên hệ báo giá" lead={`${vertical.contactLabel}. Gửi quy cách và số lượng, chúng tôi sẽ gọi lại.`} />
       <Container className="grid gap-12 py-12 md:py-20 lg:grid-cols-[1fr_1.2fr] lg:gap-20">
         <address className="not-italic">
           {sectorPhones(vertical).map((p) => (

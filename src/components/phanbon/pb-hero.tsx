@@ -3,7 +3,7 @@ import { ArrowRight, BadgeCheck, Clock, HeartHandshake, Leaf, MapPin, Phone, Tru
 import { Container } from "@/components/shared/container";
 import { MediaVideo } from "@/components/shared/media-video";
 import { BrandText } from "@/components/shared/brand-text";
-import { PHANBON_MEDIA } from "@/constants/phanbon-media";
+import type { MediaVideo as MediaVideoData } from "@/constants/media";
 import type { Category } from "@/types/phanbon";
 import { normalize } from "@/lib/mock/search";
 import { resolveHref } from "@/lib/site";
@@ -28,6 +28,7 @@ type Group = { title: string; bullets: string[]; ctaHref: string };
  *  Bottom: the four commitments (CMS "features").
  */
 export function PbHero({
+  heroVideo,
   company,
   phone,
   area,
@@ -36,6 +37,8 @@ export function PbHero({
   features,
   categories,
 }: {
+  /** Background video – common key "web.phanbon.media" (Admin → Nội dung website), default constants/phanbon-media.ts. */
+  heroVideo: MediaVideoData;
   company: string;
   phone: string;
   area: string;
@@ -49,7 +52,7 @@ export function PbHero({
     <section aria-labelledby="hero-title" className="brand-dark overflow-hidden bg-brand-950 text-white">
       <MediaVideo
         priority
-        video={PHANBON_MEDIA.heroVideo}
+        video={heroVideo}
         // same clip, a touch brighter and livelier
         videoClassName="brightness-[1.14] saturate-[1.1] contrast-[1.03]"
         buttonClassName="bottom-5 right-4 sm:right-6 md:bottom-7 lg:right-8"

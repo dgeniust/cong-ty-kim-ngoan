@@ -5,7 +5,7 @@ import { BizHero } from "@/components/hub/sections/hero";
 import { NewsSection } from "@/components/hub/sections/news-section";
 import { QuoteBanner } from "@/components/hub/sections/quote-banner";
 import { ProductsSection } from "@/components/hub/sections/products-section";
-import { HUB_HERO } from "@/constants/hub-home";
+import { getWebContent } from "@/lib/common/server";
 import { getNews } from "@/lib/data/news";
 import { buildHeroSlides, buildSpotlights, buildStats, pickHomeNews } from "@/lib/hub/home";
 import { getFertilizerProducts } from "@/lib/products/server";
@@ -17,12 +17,13 @@ import { getSettings } from "@/lib/settings/server";
  * Server Component; only the hero, the product tabs, the form and the map run in the browser.
  */
 export default async function HubHome() {
-  const [{ COMPANY, VERTICALS, VERTICAL_LIST }, fertilizers, allNews] = await Promise.all([getSettings(), getFertilizerProducts(), getNews()]);
-  const { spotlights } = await buildSpotlights(VERTICALS, fertilizers);
+  // home = hero slides/slogans, stats, products copy… (common key "web.hub.home", Admin → Nội dung website)
+  const [{ COMPANY, VERTICALS, VERTICAL_LIST }, fertilizers, allNews, home] = await Promise.all([getSettings(), getFertilizerProducts(), getNews(), getWebContent("web.hub.home")]);
+  const { spotlights } = await buildSpotlights(home, VERTICALS, fertilizers);
 
   return (
     <>
-      <BizHero slides={buildHeroSlides(VERTICALS, COMPANY)} stats={buildStats(COMPANY)} primaryCta={HUB_HERO.primaryCta} />
+      <BizHero slides={buildHeroSlides(home, VERTICALS, COMPANY)} stats={buildStats(home, COMPANY)} primaryCta={home.hero.primaryCta} />
       {/* shared "green garden" backdrop: a sticky image layer behind the sections, leaf frames change per section (design.md §6) */}
       <div className="biz-garden relative isolate overflow-x-clip">
         <GardenBackdrop />

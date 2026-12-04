@@ -8,6 +8,7 @@ import { absoluteUrl } from "@/lib/site";
 import { resolveSite } from "@/lib/site-params";
 import { CATALOG_SITES, isCatalogSite } from "@/lib/verticals";
 import { getSettings } from "@/lib/settings/server";
+import { getWebContent } from "@/lib/common/server";
 import { siteNameFor } from "@/lib/site-name";
 import { prerenderParams } from "@/lib/api/prerender";
 import { richTextToPlain } from "@/lib/rich-text/format";
@@ -54,7 +55,7 @@ export default async function ProductDetail({ params }: { params: Params }) {
   const category = await getCategory(site, product.categorySlug);
   const [allProducts, categories] = await Promise.all([getProducts(site), getCategories(site)]);
   const related = pickSuggestions(allProducts, product, (slug) => categories.find((c) => c.slug === slug)?.parent);
-  const ctx = buildProductDetailContext(settings, site, product);
+  const ctx = buildProductDetailContext(settings, site, product, await getWebContent("web.product.detail"));
   const url = `${vertical.base}/san-pham/${product.slug}`;
 
   const structured = {

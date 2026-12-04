@@ -3,7 +3,7 @@ import { ArrowRight, ArrowUpRight, Clock, MapPin, Phone } from "lucide-react";
 import { Kicker } from "@/components/shared/kicker";
 import { Reveal } from "@/components/shared/reveal";
 import { SmartImage } from "@/components/shared/smart-image";
-import { SATTHEP_COPY, SATTHEP_MEDIA } from "@/constants/satthep-media";
+import { getWebContent } from "@/lib/common/server";
 import type { CatalogCategory, CatalogContent, CatalogProduct, NewsItem } from "@/types/catalog";
 import { formatDate, formatOpeningHours } from "@/lib/format";
 import { getSettings } from "@/lib/settings/server";
@@ -62,7 +62,8 @@ export async function SatThepHome({
   brands: string[];
   news: NewsItem[];
 }) {
-  const { COMPANY } = await getSettings();
+  // photos/videos/copy ("web.satthep.media") and steel estimate factors ("web.satthep.calculator"): Admin → Nội dung website
+  const [{ COMPANY }, { media: SATTHEP_MEDIA, copy: SATTHEP_COPY }, steelCalc] = await Promise.all([getSettings(), getWebContent("web.satthep.media"), getWebContent("web.satthep.calculator")]);
   const { hero, sections: sec, quote } = content;
   const base = vertical.base;
   const today = new Intl.DateTimeFormat("vi-VN", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Asia/Ho_Chi_Minh" }).format(new Date());
@@ -152,7 +153,7 @@ export async function SatThepHome({
       <section id="vat-tu-cua-ban" aria-labelledby="tinh-thep-title" className="scroll-mt-24 py-16 md:py-24">
         <Container>
           <VSectionHead id="tinh-thep-title" no="01" kicker="Danh sách vật tư" title={<Headline h={sec.tool} />} lead={sec.tool?.subtitle} />
-          <SteelCart products={allProducts.map(cartUnit)} phone={vertical.phone} zalo={COMPANY.zalo} />
+          <SteelCart calc={steelCalc} products={allProducts.map(cartUnit)} phone={vertical.phone} zalo={COMPANY.zalo} />
         </Container>
       </section>
 

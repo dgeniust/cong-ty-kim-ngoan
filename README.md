@@ -66,7 +66,6 @@ validates the configuration at start-up and logs every problem immediately.
 | --- | :---: | --- |
 | `NEXT_PUBLIC_SITE_URL` | ✓ | Public origin without trailing slash. Drives `metadataBase`, canonical URLs, sitemap, robots, JSON-LD. Fallback in production: `https://kimngoan.com`; in dev: `http://localhost:3000`. |
 | `API_ORIGIN` |  | Backend Phan Bon API origin. Used by the server (public pages) **and** inlined at build time for the browser as `NEXT_PUBLIC_API_ORIGIN` (admin + contact form call the backend directly). Unset → `https://backend-phanbon-production.up.railway.app`; `off` → integration disabled. A trailing `/api/v1` is stripped. Public URL, not a secret. |
-| `DATA_DIR` |  | Directory of the content the backend has no resource for yet (settings, page copy, "Giới thiệu"). Default `data`. Read-only on Vercel – see `docs/DEPLOY-VERCEL.md`. |
 
 There is **no secret** to configure: `AUTH_SECRET` and `BFF_MAX_BODY_BYTES` were removed (auth is done by the backend).
 
@@ -156,11 +155,14 @@ The images are generated procedurally by `tools/garden-bg/gen.py` (no third-part
 `unicode-range` (Latin, Vietnamese) so only the needed files load; the Vietnamese family is listed first
 in `--font-sans`. Dancing Script (quotes) is not preloaded.
 
-**File-JSON persistence behind one seam.** Settings, products, articles and page content are validated with zod
-and stored as JSON in `DATA_DIR` via `lib/store/json-file.ts` (atomic write-then-rename). When a file
-is missing, sample data in code is used. Replacing that module with a database adapter is the only
-change needed to move off the filesystem. Server Actions call `revalidatePath("/", "layout")` after
-every write.
+**Website content = backend key/value (`/api/v1/common`).** Every editable text, image link, banner, slogan,
+menu and list lives in the backend under a `web.*` key (17 groups, registry in `lib/common/registry.ts`).
+The code keeps a DEFAULT for each group (`src/constants/*`, `lib/content/default-content.ts`, `lib/data/*`,
+`lib/verticals.ts` – every one marked "⚠ DEFAULT … common key …"). Server components read
+`getWebContent(key)` (`lib/common/server.ts`: one cached `GET /api/v1/common`, tag `common`, saved value merged
+over the default and validated – default on missing/invalid/unreachable). The admin edits through dedicated
+screens or the generic editor *Nội dung website* (`/admin/noi-dung-web`) and saves from the browser
+(`lib/common/client.ts`). The website stores nothing.
 
 **Single sources of truth.** Company name, hotline, address, opening hours, social links and per-site
 SEO come from admin → *Thông tin chung* (`data/settings.json`, defaults in `lib/verticals.ts`); the
@@ -256,7 +258,7 @@ Products, categories and news come from the **Backend Phan Bon API** (`FRONTEND_
 fallback (a failing backend shows the error page; the Next.js data cache may still serve the last good response for
 up to 60 s). UI for fields the backend does not model yet is commented out with `TODO(BE)`; the full list and the
 endpoint coverage are in [`docs/BE-GAPS-CHECKLIST.md`](./docs/BE-GAPS-CHECKLIST.md). "Giới thiệu" articles, settings and
-page copy stay in `DATA_DIR` (no backend resource). The fertilizer "Dịch vụ" page is temporarily hidden
+page copy are stored in the backend key/value store (`/api/v1/common`, see above). The fertilizer "Dịch vụ" page is temporarily hidden
 (`src/constants/hidden-pages.ts`).
 
 **Contact messages.** The three public forms (hub "Liên hệ nhanh", `/phanbon/lien-he`, `/lopxe|satthep/lien-he`)
@@ -299,18 +301,15 @@ Public reads are cached with tags (`products`/`news` 60 s because image URLs are
 
 ## Deployment
 
-The app needs a **Node.js server with a writable disk** for `DATA_DIR` (VPS, Docker or any `next start`
-host). Steps:
+The app is stateless (all data in the backend): Vercel or any `next start` host. Steps:
 
-1. Set the environment variables above (`NEXT_PUBLIC_SITE_URL`, `API_ORIGIN`, `DATA_DIR`). Vercel: [`docs/DEPLOY-VERCEL.md`](./docs/DEPLOY-VERCEL.md).
+1. Set the environment variables above (`NEXT_PUBLIC_SITE_URL`, `API_ORIGIN`). Vercel: [`docs/DEPLOY-VERCEL.md`](./docs/DEPLOY-VERCEL.md).
 2. `npm ci && npm run build && npm start` (behind a reverse proxy with HTTPS; HSTS is already sent).
-3. Back up `DATA_DIR` (settings, page copy, "Giới thiệu") regularly. Images live in the backend.
+3. Admin → *Nội dung website* → "Lưu mặc định lên hệ thống" once, so every content group is in the backend DB.
 
 Notes:
 
-- **Vercel / serverless:** products, categories, news, contact messages and the admin account work fully (they live
-  in the backend). The filesystem is read-only, so the website-stored content (settings, page copy, "Giới thiệu")
-  cannot be saved there – the admin gets a clear message. Planned fix: move it to the backend `/api/v1/common`.
+- **Vercel / serverless:** fully supported – nothing is written to the website disk.
 - `next.config.ts` contains a commented-out `rewrites()` block that maps `/lopxe/**` and `/satthep/**` to
   `/404` on Vercel, for launching with only the fertilizer site public. Uncomment it to enable.
 - Security headers (`nosniff`, `SAMEORIGIN`, referrer and permissions policies, HSTS) are set globally in

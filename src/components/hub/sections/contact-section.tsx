@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Reveal } from "@/components/shared/reveal";
-import { HUB_CONTACT } from "@/constants/hub-home";
+import { getWebContent } from "@/lib/common/server";
 import { formatOpeningHours } from "@/lib/format";
 import type { Settings } from "@/lib/settings/server";
 import { sectorPhones, telHref } from "@/lib/verticals";
@@ -18,13 +18,15 @@ import { QuoteForm } from "./quote-form";
 import { Eyebrow, SECTION_BG, SectionTitle, SECTOR_TONE, TONE, type Tone } from "@/components/hub/ui";
 
 /** Split-screen contact block: details + underline form on the left, full-height map on the right. */
-export function ContactSection({
+export async function ContactSection({
   company,
   verticalList,
 }: {
   company: Settings["COMPANY"];
   verticalList: Settings["VERTICAL_LIST"];
 }) {
+  // copy from Admin → Nội dung website → "Trang chủ" (common key "web.hub.home"), default: constants/hub-home.ts
+  const { contact: HUB_CONTACT } = await getWebContent("web.hub.home");
   return (
     <section
       data-garden="1"

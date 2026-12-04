@@ -6,7 +6,7 @@ import { HeroCropPanel, type HeroCrop } from "@/components/phanbon/hero-crop-pan
 import { categoryHref, PbHero } from "@/components/phanbon/pb-hero";
 import { getFertilizerCategories } from "@/lib/categories/server";
 import { MediaVideo } from "@/components/shared/media-video";
-import { FIELD_CROPS, PHANBON_COPY, PHANBON_MEDIA } from "@/constants/phanbon-media";
+import { getWebContent } from "@/lib/common/server";
 import { PlantDoctor } from "@/components/phanbon/plant-doctor";
 import { RealGardens } from "@/components/phanbon/real-gardens";
 import { NpkLabel, type LabelProduct } from "@/components/phanbon/npk-label";
@@ -58,7 +58,8 @@ function SectionHead({ id, no, kicker, title, lead, action }: { id: string; no: 
 }
 
 export default async function HomePage() {
-  const content = await getContent();
+  // photos, videos and "Bón đúng cách" copy: common key "web.phanbon.media" (Admin → Nội dung website)
+  const [content, { media: PHANBON_MEDIA, copy: PHANBON_COPY, fieldCrops: FIELD_CROPS }, plantDoctor] = await Promise.all([getContent(), getWebContent("web.phanbon.media"), getWebContent("web.phanbon.plant-doctor")]);
   const { site, about } = content;
   const [products, categories] = await Promise.all([getFertilizerProducts(), getFertilizerCategories()]);
   const featured = [...products].sort((a, b) => Number(!!b.featured) - Number(!!a.featured)).slice(0, 6);
@@ -71,6 +72,7 @@ export default async function HomePage() {
     <div className="biz-garden relative isolate overflow-x-clip">
       <GardenBackdrop />
       <PbHero
+        heroVideo={PHANBON_MEDIA.heroVideo}
         company={`${site.companyPrefix} ${site.companyName}`.trim()}
         phone={site.phone}
         area={COMPANY.area}
@@ -115,7 +117,7 @@ export default async function HomePage() {
             title="Cây có dấu hiệu lạ? Xem nguyên nhân trong 2 bước"
             lead="Chọn chỗ cây đang bị và dấu hiệu giống nhất để xem nguyên nhân thường gặp, cách xử lý và loại phân, thuốc phù hợp."
           />
-          <PlantDoctor phone={site.phone} zalo={COMPANY.zalo} />
+          <PlantDoctor data={plantDoctor} phone={site.phone} zalo={COMPANY.zalo} />
         </Container>
       </section>
 

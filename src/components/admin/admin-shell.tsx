@@ -9,6 +9,7 @@ import {
   FolderTree,
   Home,
   Inbox,
+  LayoutList,
   KeyRound,
   LogOut,
   Menu,
@@ -61,6 +62,7 @@ export function AdminShell({
       icon: Settings2,
       localOnly: true,
     },
+    { href: "/admin/noi-dung-web", label: "Nội dung website", icon: LayoutList },
     { href: "/admin/danh-muc", label: "Danh mục sản phẩm", icon: FolderTree },
     { href: "/admin/tai-khoan", label: "Tài khoản", icon: KeyRound },
   ];

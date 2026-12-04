@@ -5,8 +5,8 @@ import { DEFAULT_API_ORIGIN, resolveApiOrigin } from "@/lib/api-origin";
  * SINGLE source of server-side environment variables. Everything else imports from here
  * (never reads process.env directly). Full list with explanations: docs/DEPLOY-VERCEL.md.
  *
- * There is NO secret in this project any more: admin login, tokens and permissions are handled by the
- * backend; the browser keeps the tokens it receives (lib/auth/admin-auth.ts).
+ * There is NO secret and NO storage in this project: admin login, tokens and permissions are handled by the
+ * backend; every editable content lives in the backend key/value store (lib/common).
  */
 const IS_PROD = process.env.NODE_ENV === "production";
 
@@ -18,8 +18,6 @@ const IS_PROD = process.env.NODE_ENV === "production";
 const RAW_API_ORIGIN = (process.env.API_ORIGIN ?? "").trim();
 export const API_ORIGIN = resolveApiOrigin(RAW_API_ORIGIN);
 
-/** Data directory of the content still stored by the website (settings, page copy, "Giới thiệu"). Defaults to ./data */
-export const DATA_DIR_SETTING = process.env.DATA_DIR || "data";
 
 /**
  * Validates the configuration – called at server start-up (src/instrumentation.ts).
@@ -34,5 +32,6 @@ export function checkEnv(): { warnings: string[]; errors: string[] } {
   if (!API_ORIGIN) errors.push("API_ORIGIN=off – tắt kết nối backend: đăng nhập admin và các trang sản phẩm/tin tức sẽ báo lỗi");
   if (API_ORIGIN && !/^https?:\/\/[^/]+$/.test(API_ORIGIN)) errors.push("API_ORIGIN phải có dạng https://ten-mien (không kèm /api/v1)");
   if (process.env.AUTH_SECRET) warnings.push("AUTH_SECRET không còn được dùng – có thể xoá biến này khỏi Vercel");
+  if (process.env.DATA_DIR) warnings.push("DATA_DIR không còn được dùng (nội dung lưu trên backend /api/v1/common) – có thể xoá biến này");
   return { warnings, errors };
 }

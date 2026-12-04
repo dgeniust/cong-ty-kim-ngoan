@@ -4,8 +4,7 @@ import { Kicker } from "@/components/shared/kicker";
 import { Reveal } from "@/components/shared/reveal";
 import { SmartImage } from "@/components/shared/smart-image";
 import type { CatalogCategory, CatalogContent, CatalogProduct, NewsItem } from "@/types/catalog";
-import { LOPXE_COPY, LOPXE_MEDIA } from "@/constants/lopxe-media";
-import { TYRE_TIERS } from "@/constants/vertical-extras";
+import { getWebContent } from "@/lib/common/server";
 import { formatDate, formatOpeningHours } from "@/lib/format";
 import { getSettings } from "@/lib/settings/server";
 import { sectorPhones, telHref, type Vertical, sectorAddress } from "@/lib/verticals";
@@ -52,7 +51,8 @@ export async function LopXeHome({
   allProducts: CatalogProduct[];
   news: NewsItem[];
 }) {
-  const { COMPANY } = await getSettings();
+  // photos/videos/copy ("web.lopxe.media") and tyre tiers ("web.lopxe.tyre-tiers"): Admin → Nội dung website
+  const [{ COMPANY }, { media: LOPXE_MEDIA, copy: LOPXE_COPY }, TYRE_TIERS] = await Promise.all([getSettings(), getWebContent("web.lopxe.media"), getWebContent("web.lopxe.tyre-tiers")]);
   const { hero, sections: sec } = content;
   const base = vertical.base;
   const M = LOPXE_MEDIA;

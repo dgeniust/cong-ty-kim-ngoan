@@ -1,8 +1,9 @@
 import { SettingsForm } from "@/components/admin/settings-form";
-import { getRawSettings } from "@/lib/settings/server";
+import { getWebContentRecord } from "@/lib/common/server";
 
 export const dynamic = "force-dynamic";
 
+/** Company & sector info – common key "web.settings", read fresh (no cache). */
 export default async function SettingsPage() {
-  return <SettingsForm initial={await getRawSettings()} />;
+  return <SettingsForm initial={(await getWebContentRecord("web.settings")).value} />;
 }

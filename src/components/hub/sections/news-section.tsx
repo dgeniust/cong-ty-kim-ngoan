@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ProductArt } from "@/components/shared/product-art";
 import { Reveal } from "@/components/shared/reveal";
-import { HUB_NEWS } from "@/constants/hub-home";
+import { getWebContent } from "@/lib/common/server";
 import type { NewsItem } from "@/types/catalog";
 import { formatDate } from "@/lib/format";
 import type { pickHomeNews } from "@/lib/hub/home";
@@ -14,7 +14,9 @@ type Verticals = Settings["VERTICALS"];
 const TONE_BAR = { leaf: "after:bg-c-leaf", sun: "after:bg-c-sun", sky: "after:bg-c-sky", ember: "after:bg-c-ember" } as const;
 
 /** Newspaper-style news block: one lead story (60%) + three stacked items separated by hairlines (40%). */
-export function NewsSection({ news, verticals }: { news: ReturnType<typeof pickHomeNews>; verticals: Verticals }) {
+export async function NewsSection({ news, verticals }: { news: ReturnType<typeof pickHomeNews>; verticals: Verticals }) {
+  // copy from Admin → Nội dung website → "Trang chủ" (common key "web.hub.home"), default: constants/hub-home.ts
+  const { news: HUB_NEWS } = await getWebContent("web.hub.home");
   const { feature, list } = news;
   if (!feature) return null;
   return (

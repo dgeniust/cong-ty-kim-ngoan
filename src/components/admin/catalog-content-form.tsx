@@ -2,8 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { ArrowUpRight, FileText, RotateCcw } from "lucide-react";
-import { resetCatalogContentAction, saveCatalogContentAction, type FieldErrors } from "@/app/admin/actions";
-import { withAdminToken } from "@/lib/admin/with-token";
+import type { FieldErrors } from "@/app/admin/actions";
+import { resetWebContent, saveWebContent } from "@/lib/common/client";
 import { useNotify } from "@/hooks/use-notify";
 import { catalogContentSchema } from "@/lib/catalog-content/schema";
 import { SECTION_SPECS } from "@/lib/catalog-content/sections";
@@ -85,7 +85,7 @@ export function CatalogContentForm({ site, initial }: { site: Site; initial: Cat
       return;
     }
     start(async () => {
-      const res = await n.promise(withAdminToken((t) => saveCatalogContentAction(t, site, data)), {
+      const res = await n.promise(saveWebContent(site === "lopxe" ? "web.lopxe.content" : "web.satthep.content", data), {
         loading: `Đang lưu ${meta.title.toLowerCase()}…`,
         success: { title: `Đã lưu ${meta.title.toLowerCase()}`, description: `Trang chủ ${meta.path} đã cập nhật.`, link: { label: "Xem trang", href: meta.path, external: true } },
         error: failure("Chưa lưu được nội dung"),
@@ -103,14 +103,15 @@ export function CatalogContentForm({ site, initial }: { site: Site; initial: Cat
   function reset() {
     if (!confirm(`Khôi phục toàn bộ ${meta.title.toLowerCase()} về mặc định? Không thể hoàn tác.`)) return;
     start(async () => {
-      const res = await n.promise(withAdminToken((t) => resetCatalogContentAction(t, site)), {
+      const res = await n.promise(resetWebContent(site === "lopxe" ? "web.lopxe.content" : "web.satthep.content"), {
         loading: "Đang khôi phục mặc định…",
         success: { title: "Đã khôi phục nội dung mặc định", description: `${meta.title} đã trở về như lúc bàn giao.` },
         error: failure("Không khôi phục được"),
       });
-      if (res?.ok && res.content) {
-        setData(res.content);
-        setSaved(JSON.stringify(res.content));
+      if (res?.ok) {
+        const value = res.value as CatalogContent;
+        setData(value);
+        setSaved(JSON.stringify(value));
         setShowErrors(false);
         setVersion((v) => v + 1);
       }

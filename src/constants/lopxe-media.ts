@@ -6,6 +6,10 @@
  * (faster, no dependency on third-party CDNs). Replace stock media with real shop photos/clips when available.
  * Videos: keep them short (10–20 s), muted-friendly, H.264 MP4 ≤ 8 MB; `poster` shows until the video plays
  * and is the only thing shown to visitors who prefer reduced motion.
+ *
+ * ⚠ Editable in Admin → Nội dung website → "Ảnh & video trang Lốp xe". The saved value is stored in the backend under the
+ * common key "web.lopxe.media" and REPLACES the values below on the website (lib/common/registry.ts). These values are
+ * only used until something is saved, or when the backend cannot be reached.
  */
 
 import { mixkit, unsplash, type MediaImage } from "./media";
@@ -72,3 +76,6 @@ export const LOPXE_COPY = {
     lead: "Lốp mới, có tem bảo hành của hãng. Anh/chị được xem mã DOT (ngày sản xuất) trên hông lốp trước khi nhận hàng.",
   },
 } as const;
+
+/** Photos, videos and copy as ONE common value ("web.lopxe.media"). */
+export const LOPXE_MEDIA_DEFAULT = { media: LOPXE_MEDIA, copy: LOPXE_COPY };

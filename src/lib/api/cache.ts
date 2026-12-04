@@ -14,6 +14,8 @@ export const CACHE_TAGS = {
   categories: "categories",
   products: "products",
   news: "news",
+  /** Website content stored as key/value in `/api/v1/common` (lib/common). */
+  common: "common",
 } as const;
 
 export type CacheTag = (typeof CACHE_TAGS)[keyof typeof CACHE_TAGS];
@@ -24,14 +26,17 @@ export const REVALIDATE = {
   /** Contains presigned image URLs — must stay well below their lifetime. */
   products: 60,
   news: 60,
+  /** Text/links only; expired at once after every admin save, so it can be cached longer. */
+  common: 300,
 } as const;
 
 /**
  * Which public tags become stale after a mutation on a given admin resource.
  * Category changes also touch products because product payloads embed `category`.
  */
-export const TAGS_TO_INVALIDATE: Record<"categories" | "products" | "news", CacheTag[]> = {
+export const TAGS_TO_INVALIDATE: Record<"categories" | "products" | "news" | "common", CacheTag[]> = {
   categories: [CACHE_TAGS.categories, CACHE_TAGS.products],
   products: [CACHE_TAGS.products],
   news: [CACHE_TAGS.news],
+  common: [CACHE_TAGS.common],
 };

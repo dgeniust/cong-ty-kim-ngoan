@@ -3,6 +3,10 @@
  * Sources: local files in /public, Unsplash photos and Mixkit clips (see constants/media.ts for licences).
  * Before go-live, download the remote files into /public/phanbon/ and point `src` at them, and swap stock
  * media for real clips of local gardens when available.
+ *
+ * ⚠ Editable in Admin → Nội dung website → "Ảnh & video trang Phân bón". The saved value is stored in the backend under the
+ * common key "web.phanbon.media" and REPLACES the values below on the website (lib/common/registry.ts). These values are
+ * only used until something is saved, or when the backend cannot be reached.
  */
 import { mixkit, unsplash, type MediaVideo } from "./media";
 
@@ -63,3 +67,6 @@ export const PHANBON_COPY = {
     ],
   },
 } as const;
+
+/** Photos, videos, crop strip and copy as ONE common value ("web.phanbon.media"). */
+export const PHANBON_MEDIA_DEFAULT = { media: PHANBON_MEDIA, fieldCrops: FIELD_CROPS, copy: PHANBON_COPY };

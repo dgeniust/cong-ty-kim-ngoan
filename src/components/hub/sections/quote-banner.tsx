@@ -1,6 +1,6 @@
 import { Phone } from "lucide-react";
 import { Reveal } from "@/components/shared/reveal";
-import { HUB_CTA } from "@/constants/hub-home";
+import { getWebContent } from "@/lib/common/server";
 import type { Settings } from "@/lib/settings/server";
 import { sectorPhones, telHref } from "@/lib/verticals";
 import { cn } from "@/lib/utils";
@@ -11,7 +11,9 @@ import { BIZ_WRAP } from "@/components/hub/ui";
  * white title, then one call card per sector (fertilizer, tyres, steel) with that sector's own numbers.
  * `z-0` keeps it above the leaf backdrop (z −10).
  */
-export function QuoteBanner({ verticalList }: { verticalList: Settings["VERTICAL_LIST"] }) {
+export async function QuoteBanner({ verticalList }: { verticalList: Settings["VERTICAL_LIST"] }) {
+  // copy from Admin → Nội dung website → "Trang chủ" (common key "web.hub.home"), default: constants/hub-home.ts
+  const { cta: HUB_CTA } = await getWebContent("web.hub.home");
   return (
     <section aria-labelledby="bao-gia-title" className="relative z-0 overflow-hidden bg-[linear-gradient(100deg,#0b5d36_0%,#0e6b3c_45%,#15803d_100%)] text-white">
       {/* subtle decoration: warm glow + thin circles, never competing with the text */}

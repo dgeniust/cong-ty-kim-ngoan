@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { BrandMark } from "@/components/shared/brand-mark";
 import { ArrowRight, Mail, Phone } from "lucide-react";
-import { HUB_NAV } from "@/constants/hub-nav";
+import { getWebContent } from "@/lib/common/server";
 import { telHref } from "@/lib/verticals";
 import { getSettings } from "@/lib/settings/server";
 import { cn } from "@/lib/utils";
@@ -14,12 +14,13 @@ const LABEL = "text-[13px] font-semibold uppercase tracking-[0.12em] text-white"
 const LINK = "inline-block py-1 text-body text-white/70 transition-colors duration-200 hover:text-white";
 const SOCIAL = "grid size-11 place-items-center rounded-full bg-white/10 text-white transition-colors duration-200 hover:bg-white hover:text-mv-night";
 
-/** Short labels for the "Quick links" column (the header menu uses longer ones). */
-const QUICK = HUB_NAV.map((m) => ({ label: m.label === "Giới thiệu" ? "Về chúng tôi" : m.label, href: m.href }));
 
 /** Hub footer: dark green, 4 columns + call block, orchard hills along the bottom. */
 export async function HubFooter() {
-  const { COMPANY } = await getSettings();
+  // menu from Admin → Nội dung website → "Menu trang chủ" (common key "web.hub.nav")
+  const [{ COMPANY }, nav] = await Promise.all([getSettings(), getWebContent("web.hub.nav")]);
+  /** Short labels for the "Quick links" column (the header menu uses longer ones). */
+  const QUICK = nav.map((m) => ({ label: m.label === "Giới thiệu" ? "Về chúng tôi" : m.label, href: m.href }));
   return (
     <footer className="brand-dark relative isolate overflow-hidden bg-mv-night text-white/70">
       <div className="mx-auto grid max-w-[1280px] gap-x-10 gap-y-12 px-5 pb-10 pt-16 sm:grid-cols-2 sm:px-8 lg:grid-cols-3 xl:grid-cols-[minmax(17rem,1.4fr)_0.8fr_0.9fr_auto] lg:px-12 lg:pt-20">

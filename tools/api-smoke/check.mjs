@@ -7,7 +7,7 @@
  *   KN_ADMIN_USER=admin KN_ADMIN_PASS='…' node tools/api-smoke/check.mjs --write    # + create/update/delete
  *
  * API_ORIGIN defaults to https://backend-phanbon-production.up.railway.app.
- * --write creates TEMPORARY records with slugs "kn-smoke-<timestamp>-…" (one contact message, one category + child category,
+ * --write creates TEMPORARY records with slugs "kn-smoke-<timestamp>-…" (one common key, one contact message, one category + child category,
  * one product with an image, one news) and deletes them at the end, even when a step fails.
  * Change-password is verified WITHOUT changing the password (new = current → expects 400 NEW_PASSWORD_UNCHANGED).
  * Never prints tokens or passwords. Node >= 20.
@@ -101,6 +101,11 @@ async function main() {
   if (firstProd) await step("GET /api/v1/admin/products/{id}", 200, async () => count(await call("GET", `/api/v1/admin/products/${firstProd.id}`, { token: access }), (d) => `${d.image_items?.length ?? 0} image_items`));
   if (news?.data?.items?.[0]) await step("GET /api/v1/admin/news/{id}", 200, () => call("GET", `/api/v1/admin/news/${news.data.items[0].id}`, { token: access }));
 
+  // website content key/value (read side)
+  const common = await step("GET /api/v1/common", 200, async () => count(await call("GET", "/api/v1/common", { query: { per_page: 100 } }), (d) => `${d.total} key (web.* = nội dung website)`));
+  if (common?.data?.items?.[0]) await step("GET /api/v1/common/{key}", 200, () => call("GET", `/api/v1/common/${encodeURIComponent(common.data.items[0].key)}`));
+  await step("GET /api/v1/common/{key} (không tồn tại → 404)", 404, () => call("GET", `/api/v1/common/${TAG}-none`));
+
   // contact messages (read side)
   await step("POST /contact-messages (thiếu trường → 422)", 422, () => call("POST", "/api/v1/contact-messages", { json: { site_id: 1 } }));
   await step("GET /admin/contact-messages (không token → 401)", 401, () => call("GET", "/api/v1/admin/contact-messages"));
@@ -112,7 +117,7 @@ async function main() {
   if (!WRITE) return;
 
   // ---- write (temporary records, always cleaned up) ----
-  const created = { categories: [], product: null, news: null, contact: null };
+  const created = { categories: [], product: null, news: null, contact: null, common: null };
   try {
     const root = await step("POST /api/v1/admin/categories", 201, () => call("POST", "/api/v1/admin/categories", { token: access, json: { site_type: 1, name: "KN smoke", slug: `${TAG}-cat`, parent_id: null } }));
     if (root) created.categories.unshift(root.data.id);
@@ -173,6 +178,18 @@ async function main() {
       await step("GET /api/v1/admin/news/{id}", 200, () => call("GET", `/api/v1/admin/news/${n.data.id}`, { token: access }));
     }
 
+    // website content key/value: create → duplicate → update → read (temporary key "kn-smoke-…")
+    const ck = await step("POST /api/v1/admin/common", 201, () => call("POST", "/api/v1/admin/common", { token: access, json: { key: `${TAG}.common`, value: { title: "thử", list: [1, 2] } } }));
+    if (ck) {
+      created.common = ck.data.id;
+      await step("POST /admin/common (trùng key → 409)", 409, () => call("POST", "/api/v1/admin/common", { token: access, json: { key: `${TAG}.common`, value: 1 } }));
+      await step("PUT /api/v1/admin/common/{id}", 200, () => call("PUT", `/api/v1/admin/common/${ck.data.id}`, { token: access, json: { key: `${TAG}.common`, value: { title: "đã sửa" } } }));
+      await step("GET /api/v1/common/{key} (sau khi sửa)", 200, async () => {
+        const r = await call("GET", `/api/v1/common/${TAG}.common`);
+        return must(r, r.data?.value?.title === "đã sửa", `value=${JSON.stringify(r.data?.value)}`);
+      });
+    }
+
     // contact message: public send → admin read state → delete (phone is unique per run for the exact filter)
     const phone = `0900 ${String(Date.now()).slice(-6, -3)} ${String(Date.now()).slice(-3)}`;
     const c = await step("POST /api/v1/contact-messages", 201, () => call("POST", "/api/v1/contact-messages", { json: { site_id: 1, full_name: "KN smoke", phone_number: phone, content: `${TAG} – lời nhắn thử, sẽ tự xoá` } }));
@@ -197,6 +214,7 @@ async function main() {
       await step("PATCH /admin/contact-messages/{id} (thiếu is_read → 422)", 422, () => call("PATCH", `/api/v1/admin/contact-messages/${c.data.id}`, { token: access, json: {} }));
     }
   } finally {
+    if (created.common) await step("DELETE /api/v1/admin/common/{id}", 204, () => call("DELETE", `/api/v1/admin/common/${created.common}`, { token: access }));
     if (created.contact) {
       await step("DELETE /api/v1/admin/contact-messages/{id}", 204, () => call("DELETE", `/api/v1/admin/contact-messages/${created.contact}`, { token: access }));
       await step("GET /admin/contact-messages/{id} (đã xoá → 404)", 404, () => call("GET", `/api/v1/admin/contact-messages/${created.contact}`, { token: access }));

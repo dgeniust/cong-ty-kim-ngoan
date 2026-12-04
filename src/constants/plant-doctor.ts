@@ -3,6 +3,10 @@
  * General crop-nutrition knowledge (mobile nutrients such as N, P, K, Mg show on old leaves first;
  * Fe, Zn, B, Ca show on young leaves / shoots first). These are hints and do NOT replace an on-site diagnosis.
  * TODO(client): have a Kim Ngoan technician review the wording before launch.
+ *
+ * ⚠ Editable in Admin → Nội dung website → "Bác sĩ cây trồng". The saved value is stored in the backend under the
+ * common key "web.phanbon.plant-doctor" and REPLACES the values below on the website (lib/common/registry.ts). These values are
+ * only used until something is saved, or when the backend cannot be reached.
  */
 export type ZoneId = "la-non" | "la-gia" | "trai" | "re";
 export type SymptomIcon = "yellow" | "scorch" | "interveinal" | "purple" | "young-interveinal" | "small" | "deformed" | "holes" | "drop" | "crack" | "rot" | "root-rot" | "hard-soil" | "knots";
@@ -197,3 +201,7 @@ export const SYMPTOMS: Symptom[] = [
     links: [L.truBenh, L.viSinh],
   },
 ];
+
+/** Zones + symptoms as ONE common value ("web.phanbon.plant-doctor"). `id`, `zone`, `icon` are fixed (not editable). */
+export const PLANT_DOCTOR_DEFAULT = { zones: ZONES, symptoms: SYMPTOMS };
+export type PlantDoctorData = typeof PLANT_DOCTOR_DEFAULT;

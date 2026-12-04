@@ -1,6 +1,10 @@
 /**
  * Static data for the tyre & steel home pages (not in the CMS).
  * TODO(client): confirm the brand-to-tier split for tyres and the steel estimation factors.
+ *
+ * ⚠ Editable in Admin → Nội dung website → "Phân hạng lốp / Ước tính thép". The saved value is stored in the backend under the
+ * common key "web.lopxe.tyre-tiers / web.satthep.calculator" and REPLACES the values below on the website (lib/common/registry.ts). These values are
+ * only used until something is saved, or when the backend cannot be reached.
  */
 
 /* ------------------------------------------------------------------ Tyres: 3 tiers */
@@ -73,3 +77,7 @@ export const STEEL_SPLIT: { label: string; share: number; d: number }[] = [
 export const BAR_LENGTH = 11.7; // metres per ribbed bar
 /** Weight of 1 m of round bar from the theoretical formula d² × 0.00617 (kg/m). */
 export const kgPerM = (d: number) => d * d * 0.00617;
+
+/** Steel estimate factors as ONE common value ("web.satthep.calculator"). */
+export const STEEL_CALC_DEFAULT = { perM2: STEEL_PER_M2, split: STEEL_SPLIT, barLength: BAR_LENGTH };
+export type SteelCalc = typeof STEEL_CALC_DEFAULT;

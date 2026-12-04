@@ -2,10 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { ArrowDown, ArrowUp, ArrowUpRight, Columns2, Eye, Heading2, Image as ImageIcon, List, Loader2, Monitor, Newspaper, PencilLine, Pilcrow, Plus, Quote, Search, Smartphone, Trash2, X } from "lucide-react";
-import { deleteArticleAction, loadLocalArticlesAction, upsertArticleAction, type FieldErrors } from "@/app/admin/actions";
+import type { FieldErrors } from "@/app/admin/actions";
+import { deleteLocalArticle, loadLocalArticles, upsertLocalArticle } from "@/lib/admin/local-articles";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { deleteNews, loadAdminNews, saveNews, type WriteResult } from "@/lib/admin/backend-writes";
-import { withAdminToken } from "@/lib/admin/with-token";
 import { getErrorMessage } from "@/lib/api/errors";
 import { readingMinutes } from "@/lib/articles/schema";
 import { useNotify } from "@/hooks/use-notify";
@@ -111,10 +111,10 @@ function Thumb({ a, className }: { a: Pick<Draft, "cover" | "art" | "title">; cl
 /**
  * Where each article lives:
  *  - "tin-tuc" (news) → backend, written by THIS browser with the admin token (lib/admin/backend-writes.ts);
- *  - "gioi-thieu" / "dich-vu" → website store, through the token-checked Server Actions (app/admin/actions.ts).
+ *  - "gioi-thieu" / "dich-vu" → backend key/value store "web.{site}.articles" (lib/admin/local-articles.ts).
  */
 async function upsertArticle(site: ArticleSite, input: ReturnType<typeof payload> | StoredArticle, original: { section: string; slug: string } | null, insertAt?: number): Promise<WriteResult> {
-  if (input.section !== "tin-tuc") return withAdminToken((t) => upsertArticleAction(t, site, input, original, insertAt));
+  if (input.section !== "tin-tuc") return upsertLocalArticle(site, input, original, insertAt);
   if (original && original.section !== "tin-tuc") return { ok: false, error: "Không thể chuyển bài từ chuyên mục khác sang Tin tức – hãy tạo bài mới" };
   const parsed = articleSchema.safeParse({ ...input, site });
   if (!parsed.success) return { ok: false, error: "Vui lòng kiểm tra các ô được đánh dấu", fieldErrors: issuesToFields(parsed.error.issues) };
@@ -122,7 +122,7 @@ async function upsertArticle(site: ArticleSite, input: ReturnType<typeof payload
 }
 
 function deleteArticle(site: ArticleSite, a: StoredArticle): Promise<WriteResult> {
-  return a.section === "tin-tuc" ? deleteNews(site, a.slug) : withAdminToken((t) => deleteArticleAction(t, site, a.section, a.slug));
+  return a.section === "tin-tuc" ? deleteNews(site, a.slug) : deleteLocalArticle(site, a.section, a.slug);
 }
 
 function issuesToFields(issues: { path: PropertyKey[]; message: string }[]): FieldErrors {
@@ -131,14 +131,13 @@ function issuesToFields(issues: { path: PropertyKey[]; message: string }[]): Fie
   return out;
 }
 
-/** News (incl. drafts, from the backend) + local articles (from the website store), both read with the admin token. */
+/** News (incl. drafts, admin news API with the token) + local articles (key/value store), read by the browser. */
 function useAdminArticles(site: ArticleSite) {
   return useQuery({
     queryKey: ["admin-articles", site],
     queryFn: async (): Promise<StoredArticle[]> => {
-      const [news, local] = await Promise.all([loadAdminNews(site), withAdminToken((t) => loadLocalArticlesAction(t, site))]);
-      if (!local.ok) throw new Error(local.error);
-      return [...news, ...(local.articles ?? [])];
+      const [news, local] = await Promise.all([loadAdminNews(site), loadLocalArticles(site)]);
+      return [...news, ...local];
     },
     staleTime: 30_000,
   });
