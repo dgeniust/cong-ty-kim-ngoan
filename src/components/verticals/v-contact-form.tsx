@@ -4,12 +4,15 @@ import { useState } from "react";
 import { CheckCircle2, Loader2, Send } from "lucide-react";
 import { z } from "zod";
 import { useNotify } from "@/hooks/use-notify";
+import { ContactHoneypot, useContactSubmit } from "@/components/shared/contact/use-contact-submit";
+import type { CatalogSite } from "@/lib/verticals";
+import { contactNameSchema, contactPhoneSchema } from "@/validations/contact.schema";
 import { VButton } from "./v-button";
 
 const schema = z.object({
-  name: z.string().trim().min(2, "Vui lòng nhập họ tên"),
-  phone: z.string().trim().regex(/^(0|\+84)(\s?\d){9}$/, "Số điện thoại không hợp lệ (VD: 0909 123 456)"),
-  message: z.string().trim().min(10, "Nội dung tối thiểu 10 ký tự"),
+  name: contactNameSchema,
+  phone: contactPhoneSchema,
+  message: z.string().trim().min(10, "Nội dung tối thiểu 10 ký tự").max(9000, "Nội dung quá dài"),
 });
 type Values = z.infer<typeof schema>;
 type Errors = Partial<Record<keyof Values, string>>;
@@ -17,20 +20,22 @@ type Errors = Partial<Record<keyof Values, string>>;
 const fieldClass =
   "min-h-11 w-full rounded-lg border border-v-line bg-v-bg px-4 py-2.5 text-body text-v-fg placeholder:text-v-mute/70 outline-none transition-[border-color,box-shadow] duration-200 focus:border-v-accent focus:shadow-[0_0_0_3px_var(--v-tint)] aria-[invalid=true]:border-[#e5484d]";
 
-/** UI only: client-side validation and a simulated send. Wire `onSubmit` to an API / server action when a backend exists. */
-export function VContactForm({ defaultMessage = "" }: { defaultMessage?: string }) {
+/** Tyre / steel contact form: validates in the browser, then sends to `POST /api/v1/contact-messages` (site 3 / 2) via `submitContactAction`. */
+export function VContactForm({ site, defaultMessage = "" }: { site: CatalogSite; defaultMessage?: string }) {
   const [values, setValues] = useState<Values>({ name: "", phone: "", message: defaultMessage });
   const [errors, setErrors] = useState<Errors>({});
   const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
   const n = useNotify();
+  const send = useContactSubmit(site);
 
   const set = (k: keyof Values) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setValues((v) => ({ ...v, [k]: e.target.value }));
     if (errors[k]) setErrors((er) => ({ ...er, [k]: undefined }));
   };
 
-  async function onSubmit(e: React.FormEvent) {
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const form = e.currentTarget; // read before any await: React clears currentTarget after dispatch
     const parsed = schema.safeParse(values);
     if (!parsed.success) {
       const next: Errors = {};
@@ -41,7 +46,13 @@ export function VContactForm({ defaultMessage = "" }: { defaultMessage?: string 
       return;
     }
     setStatus("sending");
-    await new Promise((r) => setTimeout(r, 900));
+    const result = await send(parsed.data, form);
+    if (!result.ok) {
+      setStatus("idle");
+      if (result.field && result.field in values) setErrors({ [result.field]: result.error });
+      n.error("Chưa gửi được yêu cầu", { description: result.error });
+      return;
+    }
     setStatus("sent");
     n.success("Đã gửi yêu cầu", { description: `Kim Ngoan sẽ gọi lại số ${values.phone} trong thời gian sớm nhất.` });
   }
@@ -69,7 +80,8 @@ export function VContactForm({ defaultMessage = "" }: { defaultMessage?: string 
   const label = "mb-1.5 block text-caption font-medium text-v-mute";
 
   return (
-    <form onSubmit={onSubmit} noValidate className="space-y-5">
+    <form onSubmit={onSubmit} noValidate className="relative space-y-5">
+      <ContactHoneypot />
       <div className="grid gap-5 sm:grid-cols-2">
         <div>
           <label htmlFor="f-name" className={label}>Họ và tên</label>

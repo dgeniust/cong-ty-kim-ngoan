@@ -256,6 +256,14 @@ endpoint coverage are in [`docs/BE-GAPS-CHECKLIST.md`](./docs/BE-GAPS-CHECKLIST.
 page copy stay in `DATA_DIR` (no backend resource). The fertilizer "Dịch vụ" page is temporarily hidden
 (`src/constants/hidden-pages.ts`).
 
+**Contact messages.** The three public forms (hub "Liên hệ nhanh", `/phanbon/lien-he`, `/lopxe|satthep/lien-he`)
+send to `POST /api/v1/contact-messages` through the Server Action `lib/contact/actions.ts` (Origin-checked by
+Next.js, honeypot, per-visitor throttle of 3 sends / 10 min because the backend's 5 req/min/IP limit sees only this
+server, visitor IP relayed in `X-Forwarded-For`). Extra form fields (email, source page) are appended to `content`
+under a `———` line. Admin reads them at **/admin/lien-he** (`components/admin/contact-inbox.tsx`): filters by site,
+read state, period and exact phone, auto mark-as-read on open, mark unread, delete; the sidebar shows the unread
+count (polled every 60 s). Admin calls go through the BFF (`PATCH` is allowlisted for the read state only).
+
 **Short vs long description (product).** The backend has two strings (doc §3): `short_description` – in the list and
 detail API – is shown on every product card and at the top of the detail page; `long_description` – **only in the
 detail API** – is shown in the "Mô tả sản phẩm / Chi tiết sản phẩm" block of the detail page (hidden when empty).

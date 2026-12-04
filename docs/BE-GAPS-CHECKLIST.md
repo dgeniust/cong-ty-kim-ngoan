@@ -64,7 +64,7 @@ Nội dung bài viết (đoạn, tiêu đề phụ, danh sách, trích dẫn, �
 | 28 | Nội dung trang chủ 3 chuyên trang (banner, cam kết, dịch vụ…) | Admin → Nội dung chuyên trang | ☐ |
 | 29 | Ảnh tải lên từ admin trước khi lưu sang backend | `/api/admin/upload` → `DATA_DIR/uploads` (không bền trên Vercel) | ☐ |
 
-## 6. Mức độ phủ API (27 thao tác)
+## 6. Mức độ phủ API (37 thao tác trong OpenAPI – 32 đã dùng)
 
 | Endpoint | Dùng trong website/admin | Kiểm tra bằng script |
 | --- | --- | --- |
@@ -86,6 +86,12 @@ Nội dung bài viết (đoạn, tiêu đề phụ, danh sách, trích dẫn, �
 | `GET /admin/news/check-slug` | Có service; form bài viết báo trùng slug qua lỗi 409 khi lưu | ✓ |
 | `POST/PUT/DELETE /admin/news…` | Admin → Bài viết (JSON / multipart + ảnh bìa) | ✓ (`--write`) |
 | `GET /health` | Admin → Tổng quan (ô "Backend đang hoạt động") | ✓ |
+| `POST /contact-messages` | 3 form liên hệ (hub, `/phanbon/lien-he`, `/lopxe|satthep/lien-he`) qua Server Action `lib/contact/actions.ts` | ✓ (422 khi đọc, 201 với `--write`) |
+| `GET /admin/contact-messages` (lọc `site_id`, `is_read`, `period`, `phone_number`) | Admin → Lời nhắn liên hệ, số chưa xem ở thanh bên | ✓ |
+| `GET /admin/contact-messages/{id}` | Có service (danh sách đã đủ dữ liệu để hiển thị) | ✓ |
+| `PATCH /admin/contact-messages/{id}` | Tự đánh dấu đã xem khi mở; nút "Đánh dấu chưa xem" | ✓ (`--write`) |
+| `DELETE /admin/contact-messages/{id}` | Nút "Xoá" trong Admin → Lời nhắn liên hệ | ✓ (`--write`) |
+| `GET /common`, `GET /common/{key}`, `POST/PUT/DELETE /admin/common…` | **Chưa dùng.** Kho key/value công khai – dự kiến thay `DATA_DIR` cho mục 27–28 (Thông tin chung, nội dung chuyên trang) | ☐ |
 
 > Lưu ý build: vì không còn dữ liệu mẫu, `next build` cần gọi được backend (trang chủ hub và các trang tĩnh lấy dữ liệu
 > lúc build). Nếu backend không phản hồi trong lúc build, build sẽ lỗi; bản deploy cũ vẫn chạy.

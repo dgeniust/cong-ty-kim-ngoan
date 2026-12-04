@@ -8,6 +8,7 @@ import {
   FileText,
   FolderTree,
   Home,
+  Inbox,
   KeyRound,
   LogOut,
   Menu,
@@ -21,6 +22,7 @@ import { cn } from "@/lib/utils";
 import { SECTOR_DOT } from "@/lib/verticals";
 import { GuideButton, GuideProvider } from "./guide/guide-provider";
 import { NotifyCenter } from "./notify-center";
+import { ContactUnreadBadge, useContactUnread } from "./contact-unread-badge";
 import { BrandText } from "@/components/shared/brand-text";
 import { BrandMark } from "@/components/shared/brand-mark";
 
@@ -45,12 +47,14 @@ export function AdminShell({
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const unread = useContactUnread();
   // eslint-disable-next-line react-hooks/set-state-in-effect -- close the mobile menu on navigation
   useEffect(() => setOpen(false), [pathname]);
 
   // TODO(BE): `localOnly` screens keep their data in the local JSON store (no backend resource yet).
   const pages = [
     { href: "/admin", label: "Tổng quan", icon: Home },
+    { href: "/admin/lien-he", label: "Lời nhắn liên hệ", icon: Inbox, badge: true },
     {
       href: "/admin/thong-tin-chung",
       label: "Thông tin chung",
@@ -127,6 +131,7 @@ export function AdminShell({
           >
             <p.icon className="size-4 shrink-0" strokeWidth={1.8} aria-hidden />{" "}
             {p.label}
+            {"badge" in p && p.badge && <ContactUnreadBadge count={unread} />}
           </Link>
         ))}
       </nav>

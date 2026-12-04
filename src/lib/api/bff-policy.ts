@@ -62,6 +62,12 @@ export const BFF_ROUTES: BffRoute[] = [
   r("GET", `admin/news/${ID}`, true),
   r("PUT", `admin/news/${ID}`, true, "news"),
   r("DELETE", `admin/news/${ID}`, true, "news"),
+
+  // Admin contact messages (the public POST goes through the Server Action, never the BFF)
+  r("GET", "admin/contact-messages", true),
+  r("GET", `admin/contact-messages/${ID}`, true),
+  r("PATCH", `admin/contact-messages/${ID}`, true),
+  r("DELETE", `admin/contact-messages/${ID}`, true),
 ];
 
 /** Find the allowlisted route for `method` + `path` (path relative to `/api/v1/`, already encoded). */

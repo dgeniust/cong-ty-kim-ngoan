@@ -7,7 +7,7 @@
  *   KN_ADMIN_USER=admin KN_ADMIN_PASS='…' node tools/api-smoke/check.mjs --write    # + create/update/delete
  *
  * API_ORIGIN defaults to https://backend-phanbon-production.up.railway.app.
- * --write creates TEMPORARY records with slugs "kn-smoke-<timestamp>-…" (one category + child category,
+ * --write creates TEMPORARY records with slugs "kn-smoke-<timestamp>-…" (one contact message, one category + child category,
  * one product with an image, one news) and deletes them at the end, even when a step fails.
  * Change-password is verified WITHOUT changing the password (new = current → expects 400 NEW_PASSWORD_UNCHANGED).
  * Never prints tokens or passwords. Node >= 20.
@@ -101,10 +101,18 @@ async function main() {
   if (firstProd) await step("GET /api/v1/admin/products/{id}", 200, async () => count(await call("GET", `/api/v1/admin/products/${firstProd.id}`, { token: access }), (d) => `${d.image_items?.length ?? 0} image_items`));
   if (news?.data?.items?.[0]) await step("GET /api/v1/admin/news/{id}", 200, () => call("GET", `/api/v1/admin/news/${news.data.items[0].id}`, { token: access }));
 
+  // contact messages (read side)
+  await step("POST /contact-messages (thiếu trường → 422)", 422, () => call("POST", "/api/v1/contact-messages", { json: { site_id: 1 } }));
+  await step("GET /admin/contact-messages (không token → 401)", 401, () => call("GET", "/api/v1/admin/contact-messages"));
+  const inbox = await step("GET /api/v1/admin/contact-messages", 200, async () => count(await call("GET", "/api/v1/admin/contact-messages", { token: access, query: { per_page: 100 } }), (d) => `${d.total} lời nhắn`));
+  await step("GET /admin/contact-messages?is_read=false&period=last_7_days", 200, async () => count(await call("GET", "/api/v1/admin/contact-messages", { token: access, query: { is_read: "false", period: "last_7_days" } }), (d) => `${d.total} chưa xem / 7 ngày`));
+  if (inbox?.data?.items?.[0]) await step("GET /api/v1/admin/contact-messages/{id}", 200, () => call("GET", `/api/v1/admin/contact-messages/${inbox.data.items[0].id}`, { token: access }));
+  await step("GET /admin/contact-messages/{id} (không tồn tại → 404)", 404, () => call("GET", "/api/v1/admin/contact-messages/999999999", { token: access }));
+
   if (!WRITE) return;
 
   // ---- write (temporary records, always cleaned up) ----
-  const created = { categories: [], product: null, news: null };
+  const created = { categories: [], product: null, news: null, contact: null };
   try {
     const root = await step("POST /api/v1/admin/categories", 201, () => call("POST", "/api/v1/admin/categories", { token: access, json: { site_type: 1, name: "KN smoke", slug: `${TAG}-cat`, parent_id: null } }));
     if (root) created.categories.unshift(root.data.id);
@@ -164,7 +172,35 @@ async function main() {
       await step("GET /api/v1/news/{slug} (đã xuất bản)", 200, () => call("GET", `/api/v1/news/${TAG}-news`));
       await step("GET /api/v1/admin/news/{id}", 200, () => call("GET", `/api/v1/admin/news/${n.data.id}`, { token: access }));
     }
+
+    // contact message: public send → admin read state → delete (phone is unique per run for the exact filter)
+    const phone = `0900 ${String(Date.now()).slice(-6, -3)} ${String(Date.now()).slice(-3)}`;
+    const c = await step("POST /api/v1/contact-messages", 201, () => call("POST", "/api/v1/contact-messages", { json: { site_id: 1, full_name: "KN smoke", phone_number: phone, content: `${TAG} – lời nhắn thử, sẽ tự xoá` } }));
+    if (c) {
+      created.contact = c.data.id;
+      await step("GET /admin/contact-messages/{id} (mới → is_read=false)", 200, async () => {
+        const r = await call("GET", `/api/v1/admin/contact-messages/${c.data.id}`, { token: access });
+        return must(r, r.data?.is_read === false && r.data?.phone_number === phone, `is_read=${r.data?.is_read}`);
+      });
+      await step("GET /admin/contact-messages?phone_number= (khớp chính xác)", 200, async () => {
+        const r = await call("GET", "/api/v1/admin/contact-messages", { token: access, query: { phone_number: phone } });
+        return must(r, r.data?.items?.some((m) => m.id === c.data.id), `total=${r.data?.total}`);
+      });
+      await step("PATCH /admin/contact-messages/{id} is_read=true", 200, async () => {
+        const r = await call("PATCH", `/api/v1/admin/contact-messages/${c.data.id}`, { token: access, json: { is_read: true } });
+        return must(r, r.data?.is_read === true, `is_read=${r.data?.is_read}`);
+      });
+      await step("PATCH /admin/contact-messages/{id} is_read=false", 200, async () => {
+        const r = await call("PATCH", `/api/v1/admin/contact-messages/${c.data.id}`, { token: access, json: { is_read: false } });
+        return must(r, r.data?.is_read === false, `is_read=${r.data?.is_read}`);
+      });
+      await step("PATCH /admin/contact-messages/{id} (thiếu is_read → 422)", 422, () => call("PATCH", `/api/v1/admin/contact-messages/${c.data.id}`, { token: access, json: {} }));
+    }
   } finally {
+    if (created.contact) {
+      await step("DELETE /api/v1/admin/contact-messages/{id}", 204, () => call("DELETE", `/api/v1/admin/contact-messages/${created.contact}`, { token: access }));
+      await step("GET /admin/contact-messages/{id} (đã xoá → 404)", 404, () => call("GET", `/api/v1/admin/contact-messages/${created.contact}`, { token: access }));
+    }
     if (created.news) await step("DELETE /api/v1/admin/news/{id}", 204, () => call("DELETE", `/api/v1/admin/news/${created.news}`, { token: access }));
     if (created.product) await step("DELETE /api/v1/admin/products/{id}", 204, () => call("DELETE", `/api/v1/admin/products/${created.product}`, { token: access }));
     for (const id of created.categories) await step("DELETE /api/v1/admin/categories/{id}", 204, () => call("DELETE", `/api/v1/admin/categories/${id}`, { token: access }));

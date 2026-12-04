@@ -115,7 +115,7 @@ async function handle(request: NextRequest, ctx: Ctx): Promise<Response> {
   }
 
   // 5. Forward
-  const body = method === "POST" || method === "PUT" ? await readBodyCapped(request, BFF_MAX_BODY_BYTES) : undefined;
+  const body = method === "POST" || method === "PUT" || method === "PATCH" ? await readBodyCapped(request, BFF_MAX_BODY_BYTES) : undefined;
   if (body === null) return errorJson(413, "REQUEST_ENTITY_TOO_LARGE", "Dung lượng yêu cầu quá lớn.");
   const contentType = request.headers.get("content-type");
   const target = `${getApiOrigin()}${API_PREFIX}/${path}${request.nextUrl.search}`;
@@ -178,4 +178,5 @@ async function handle(request: NextRequest, ctx: Ctx): Promise<Response> {
 export const GET = handle;
 export const POST = handle;
 export const PUT = handle;
+export const PATCH = handle;
 export const DELETE = handle;

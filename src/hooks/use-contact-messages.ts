@@ -1,0 +1,73 @@
+"use client";
+
+/**
+ * Contact-message queries & mutations for the admin inbox (browser → BFF → backend).
+ *
+ * - List: `GET /api/v1/admin/contact-messages` (newest first), polled every 60 s while the tab is open.
+ * - Read state: `PATCH …/{id} { is_read }`, applied optimistically to every cached list.
+ * - Delete: `DELETE …/{id}`, removed optimistically and rolled back on error.
+ * Every change also fires `CONTACT_CHANGED_EVENT`, so the sidebar's unread badge refreshes at once.
+ */
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { browserApi } from "@/lib/api/browser";
+import type { ContactMessage, ContactMessageListQuery, ContactMessagePage } from "@/types/api";
+import { queryKeys } from "./query-keys";
+
+/** Window event telling the sidebar badge to refetch the unread count. */
+export const CONTACT_CHANGED_EVENT = "kn-contact-changed";
+const announce = () => window.dispatchEvent(new Event(CONTACT_CHANGED_EVENT));
+
+export function useContactMessages(query: ContactMessageListQuery) {
+  return useQuery({
+    queryKey: queryKeys.contact.list(query),
+    queryFn: ({ signal }) => browserApi.contact.adminList(query, signal),
+    placeholderData: keepPreviousData,
+    refetchInterval: 60_000,
+    staleTime: 15_000,
+  });
+}
+
+type Snapshot = [readonly unknown[], ContactMessagePage | undefined][];
+
+/** Apply `fn` to every cached list page; returns the previous values for rollback. */
+function patchLists(qc: ReturnType<typeof useQueryClient>, fn: (page: ContactMessagePage) => ContactMessagePage): Snapshot {
+  const snapshot = qc.getQueriesData<ContactMessagePage>({ queryKey: queryKeys.contact.lists });
+  qc.setQueriesData<ContactMessagePage>({ queryKey: queryKeys.contact.lists }, (old) => (old ? fn(old) : old));
+  return snapshot;
+}
+
+export function useSetContactRead() {
+  const qc = useQueryClient();
+  return useMutation({
+    meta: { silent: true },
+    mutationFn: ({ id, isRead }: { id: number; isRead: boolean }) => browserApi.contact.setRead(id, isRead),
+    onMutate: async ({ id, isRead }) => {
+      await qc.cancelQueries({ queryKey: queryKeys.contact.lists });
+      return { snapshot: patchLists(qc, (p) => ({ ...p, items: p.items.map((m) => (m.id === id ? { ...m, is_read: isRead } : m)) })) };
+    },
+    onError: (_e, _v, ctx) => ctx?.snapshot.forEach(([key, data]) => qc.setQueryData(key, data)),
+    onSuccess: (msg: ContactMessage) => patchLists(qc, (p) => ({ ...p, items: p.items.map((m) => (m.id === msg.id ? msg : m)) })),
+    onSettled: () => {
+      announce();
+      // A status filter ("Chưa xem") may no longer match: refresh lists in the background.
+      void qc.invalidateQueries({ queryKey: queryKeys.contact.lists, refetchType: "inactive" });
+    },
+  });
+}
+
+export function useDeleteContact() {
+  const qc = useQueryClient();
+  return useMutation({
+    meta: { silent: true },
+    mutationFn: (id: number) => browserApi.contact.remove(id),
+    onMutate: async (id) => {
+      await qc.cancelQueries({ queryKey: queryKeys.contact.lists });
+      return { snapshot: patchLists(qc, (p) => ({ ...p, total: Math.max(0, p.total - 1), items: p.items.filter((m) => m.id !== id) })) };
+    },
+    onError: (_e, _id, ctx) => ctx?.snapshot.forEach(([key, data]) => qc.setQueryData(key, data)),
+    onSettled: () => {
+      announce();
+      void qc.invalidateQueries({ queryKey: queryKeys.contact.lists });
+    },
+  });
+}

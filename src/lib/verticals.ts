@@ -4,6 +4,9 @@
  */
 export type VerticalId = "phanbon" | "lopxe" | "satthep";
 
+/** Type guard for values coming from forms / URLs. */
+export const isVerticalId = (v: unknown): v is VerticalId => v === "phanbon" || v === "lopxe" || v === "satthep";
+
 export type Vertical = {
   id: VerticalId;
   /** Root URL of the sector site */

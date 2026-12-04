@@ -13,7 +13,7 @@
 import { DEFAULT_TIMEOUT_MS } from "./constants";
 import { errorFromResponse, normalizeError } from "./errors";
 
-export type HttpMethod = "GET" | "POST" | "PUT" | "DELETE";
+export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 export type QueryValue = string | number | boolean | null | undefined;
 export type QueryParams = Record<string, QueryValue>;
 

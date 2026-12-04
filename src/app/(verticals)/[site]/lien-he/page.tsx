@@ -66,7 +66,7 @@ export default async function Contact({ params, searchParams }: Props) {
         </address>
         <div className="rounded-xl bg-v-raise p-6 md:p-10">
           <h2 className="text-h2 v-display mb-7 text-v-fg">Gửi yêu cầu</h2>
-          <VContactForm defaultMessage={contactPrefill(product?.name, sp["nhu-cau"], site)} />
+          <VContactForm site={site} defaultMessage={contactPrefill(product?.name, sp["nhu-cau"], site)} />
         </div>
       </Container>
       <iframe
