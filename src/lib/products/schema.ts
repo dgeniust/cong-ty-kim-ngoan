@@ -1,11 +1,18 @@
 import { z } from "zod";
-import { RICH_TEXT_MAX_LENGTH } from "@/lib/rich-text/format";
+import { richTextTooLarge } from "@/lib/rich-text/format";
 
 const text = z.string().trim();
 const slug = text.min(1, "Vui lòng nhập đường dẫn").max(220, "Tối đa 220 ký tự").regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Chỉ gồm chữ thường không dấu, số và dấu gạch ngang");
 const lines = z.array(text.min(1)).default([]);
 /** Rich-text HTML from the editor (sanitized again on the server before it is sent to the backend). */
-const richText = z.string().max(RICH_TEXT_MAX_LENGTH, "Mô tả chi tiết quá dài").default("");
+// text ≤ 100 000 characters, everything (images stored as text included) ≤ 480 000 – see lib/rich-text/format.ts
+const richText = z
+  .string()
+  .default("")
+  .superRefine((v, ctx) => {
+    const tooLarge = richTextTooLarge(v);
+    if (tooLarge) ctx.addIssue({ code: "custom", message: tooLarge });
+  });
 const pairs = z.array(z.object({ name: text.min(1, "Thiếu tên"), value: text.min(1, "Thiếu giá trị") })).default([]);
 /** `blob:` = image picked in the admin, uploaded to the backend on save (lib/admin/pending-images.ts). */
 const imagePath = text.refine((v) => v.startsWith("/") || /^https?:\/\//.test(v) || v.startsWith("blob:"), "Ảnh phải là /đường-dẫn hoặc https://");

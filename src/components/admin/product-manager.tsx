@@ -571,8 +571,8 @@ function ProductPeek({ site, original, initial, categories, brands: _brands /* T
                 value={p.description}
                 onChange={set("description")}
                 error={err("description")}
-                placeholder="Giới thiệu sản phẩm, công dụng, cách dùng, thông số… Dùng thanh công cụ để chèn tiêu đề, danh sách hoặc bảng."
-                hint="Hiện ở khối “Chi tiết sản phẩm” trên trang sản phẩm. Gợi ý: tiêu đề cho từng phần (Công dụng, Cách dùng, Lưu ý), danh sách cho các ý, bảng cho thông số."
+                placeholder="Giới thiệu sản phẩm, công dụng, cách dùng, thông số… Dùng thanh công cụ để chèn tiêu đề, danh sách, bảng hoặc ảnh."
+                hint="Hiện ở khối “Chi tiết sản phẩm” trên trang sản phẩm (mô tả dài tự thu gọn, khách bấm “Xem thêm” để đọc hết). Chèn ảnh: nút ảnh → Tải ảnh từ máy (tự nén, tối đa ~3 ảnh) hoặc dán link."
               />
               </div>
             </div>

@@ -226,3 +226,34 @@ Sản phẩm, danh mục, tin tức và lời nhắn liên hệ vẫn dùng API 
 - Đã kiểm tra: Lighthouse 2 trang pháp lý desktop 100/100/100/100, mobile 87/100/100/100; không tràn ngang;
   tất cả link nội bộ ở footer trả 200; gửi thử form trên backend thật (chặn khi chưa tick, gửi được khi tick, admin thấy
   dòng đồng ý) rồi đã xoá tin thử.
+
+## 10. Ảnh trong mô tả sản phẩm & tin tức (lưu dạng text) + thu gọn mô tả dài (05/12/2026)
+
+**Cách làm ("lưu text → hiện ảnh"):**
+1. Admin bấm *Chèn ảnh → Tải ảnh từ máy* trong trình soạn thảo (mô tả dài sản phẩm và nội dung tin tức).
+2. Trình duyệt thu nhỏ ảnh (tối đa 1400 px) và nén WebP còn khoảng 60–140 KB (`lib/rich-text/inline-image.ts`),
+   rồi lưu thẳng vào HTML dạng text: `<img src="data:image/webp;base64,…" width height data-size>`.
+3. Backend lưu nguyên chuỗi (`long_description` / `content`), không cần API upload.
+4. Khi dựng trang, server thay mỗi ảnh-text bằng link ngắn `/anh-noi-dung/{san-pham|tin-tuc}/{slug}/{hash}.webp`
+   (`lib/rich-text/inline-images.server.ts`). Route `app/anh-noi-dung/[kind]/[slug]/[file]/route.ts` giải mã text
+   thành ảnh, cache 1 năm (hash đổi khi ảnh đổi). Trang không chứa base64 → nhẹ, ảnh lazy-load, được CDN cache.
+- Giữ nguyên cách *Dán link ảnh* (https://).
+- Bảo mật: cả 2 bộ lọc HTML chỉ nhận `data:image/(webp|jpeg|png|gif);base64` (chặn SVG, HTML…); route chỉ phục vụ
+  sản phẩm và **tin đã xuất bản**; header `nosniff` + CSP sandbox.
+
+**Giới hạn đo trên backend thật (05/12/2026):** multipart (cách lưu sản phẩm; tin tức khi tải ảnh bìa mới) nhận ô
+chữ tối đa ~490 KB (480 KiB OK, 500 KiB → 413); JSON nhận ≥ 3 MB. Web giới hạn toàn bộ nội dung **460 KB (UTF-8)**
+→ khoảng 3 ảnh/nội dung. Trình soạn thảo hiện “x ảnh · đã dùng y/460 KB” và chặn ảnh không còn chỗ.
+Muốn nhiều ảnh hơn: backend nâng giới hạn ô multipart (vd 5 MB) hoặc có API upload ảnh dùng chung → chỉ cần đổi
+`RICH_CONTENT_MAX_LENGTH`.
+
+**Thu gọn mô tả dài:** `components/shared/collapsible-content.tsx` – mô tả > ~520 px mặc định thu gọn, nút
+“Xem thêm mô tả / Thu gọn mô tả” (aria-expanded); nội dung vẫn nằm đủ trong HTML cho Google. Áp dụng trang sản phẩm
+phân bón, lốp xe, sắt thép (và khung xem trước admin).
+
+**Sửa kèm:** bộ lọc HTML phía trình duyệt (DOMPurify) âm thầm xoá `width`, `height`, `colspan`, `rowspan` – đã sửa
+(ô bảng gộp cột trong mô tả trước đây bị mất khi lưu).
+
+**Đã kiểm tra:** E2E trên backend giả: tải ảnh thật vào mô tả sản phẩm và tin tức → lưu → trang hiện ảnh qua
+`/anh-noi-dung/…` (200 image/webp, cache immutable), trang không còn base64; ảnh thứ 5 bị chặn đúng thông báo;
+thu gọn/mở rộng desktop & mobile. Đo giới hạn trên backend thật bằng bài nháp, đã xoá hết.

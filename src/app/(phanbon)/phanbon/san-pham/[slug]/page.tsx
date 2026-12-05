@@ -13,6 +13,7 @@ import { absoluteUrl } from "@/lib/site";
 import { siteNameFor } from "@/lib/site-name";
 import { prerenderParams } from "@/lib/api/prerender";
 import { richTextToPlain } from "@/lib/rich-text/format";
+import { externalizeInlineImages } from "@/lib/rich-text/inline-images.server";
 import { sanitizeRichText } from "@/lib/rich-text/sanitize.server";
 import { PbProductDetailView } from "@/components/phanbon/catalog/pb-product-detail-view";
 import { buildProductDetailContext } from "@/components/shared/product-detail/context";
@@ -80,7 +81,7 @@ export default async function ProductDetailPage({ params }: { params: Params }) 
         product={product}
         category={category}
         crumbs={crumbs}
-        descriptionHtml={sanitizeRichText(product.description)}
+        descriptionHtml={externalizeInlineImages(sanitizeRichText(product.description), { kind: "san-pham", slug: product.slug })}
         ctx={ctx}
         related={related}
       />

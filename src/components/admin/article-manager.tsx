@@ -660,7 +660,7 @@ function ArticlePeek({ site, original, initial, preview, onClose, onDelete, onSa
                   onChange={set("html")}
                   placeholder="Viết nội dung… Dùng thanh công cụ để thêm tiêu đề mục, ảnh, video YouTube, bảng, căn lề."
                   error={err("html")}
-                  hint="Ảnh trong bài: bấm nút Chèn ảnh và dán link ảnh (https://…). Bấm vào ảnh để đổi kích thước."
+                  hint="Ảnh trong bài: nút Chèn ảnh → Tải ảnh từ máy (tự nén, ~3 ảnh/bài) hoặc dán link https://. Bấm vào ảnh để đổi kích thước."
                 />
               ) : (
               <>

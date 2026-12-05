@@ -1,6 +1,6 @@
 import "server-only";
 import sanitizeHtml from "sanitize-html";
-import { ARTICLE_EXTRA_TAGS, IMAGE_SIZES, IMAGE_SRC, RICH_ALLOWED_TAGS, RICH_LINK_SCHEMES, TEXT_ALIGNS, VIDEO_EMBED, isRichTextEmpty, toRichHtml, type RichProfile } from "./format";
+import { ARTICLE_EXTRA_TAGS, IMAGE_ATTRS, IMAGE_SIZES, IMAGE_SRC, RICH_ALLOWED_TAGS, RICH_LINK_SCHEMES, TEXT_ALIGNS, VIDEO_EMBED, isRichTextEmpty, toRichHtml, type RichProfile } from "./format";
 
 /**
  * Server-side HTML sanitizer for rich text (XSS protection).
@@ -17,16 +17,43 @@ import { ARTICLE_EXTRA_TAGS, IMAGE_SIZES, IMAGE_SRC, RICH_ALLOWED_TAGS, RICH_LIN
  *    `rel="noopener noreferrer nofollow"`. A link with any other target (javascript:, data:, relative or
  *    protocol-relative URLs) is turned back into plain text – the words are kept, the link is not.
  *
+ * Both profiles allow `img` with an https://, same-site `/…` or `data:image/…;base64` (image stored as text) src,
+ * `alt`, `title`, `data-size` (small/medium/full), numeric `width`/`height` and lazy loading.
+ *
  * "article" profile (news) additionally allows: h2, mark, sub, sup; `text-align` (left/center/right/justify)
- * as the ONLY style on p/h2/h3/h4; `img` with an https:// or same-site `/…` src, `alt`, `title`, `data-size`
- * (small/medium/full) and lazy loading; YouTube embeds (`div[data-youtube-video] > iframe`, youtube(-nocookie)
+ * as the ONLY style on p/h2/h3/h4; YouTube embeds (`div[data-youtube-video] > iframe`, youtube(-nocookie)
  * .com/embed/… only, sandbox-free but no other host can be framed). Anything else is removed as above.
  */
+/** img: validated src, size class, real pixel size (avoids layout shift), lazy loading. */
+const cleanImage = (tagName: string, a: sanitizeHtml.Attributes): sanitizeHtml.Tag => {
+  const src = (a.src ?? "").trim();
+  if (!IMAGE_SRC.test(src)) return { tagName, attribs: {} }; // dropped by exclusiveFilter
+  const size = (IMAGE_SIZES as readonly string[]).includes(a["data-size"] ?? "") ? a["data-size"] : "full";
+  const px = (v: string | undefined) => (v && /^\d{1,5}$/.test(v) ? { v } : undefined);
+  const width = px(a.width);
+  const height = px(a.height);
+  return {
+    tagName,
+    attribs: {
+      src,
+      alt: (a.alt ?? "").slice(0, 300),
+      ...(a.title ? { title: a.title.slice(0, 300) } : {}),
+      "data-size": size,
+      ...(width && height ? { width: width.v, height: height.v } : {}),
+      loading: "lazy",
+      decoding: "async",
+    },
+  };
+};
+
 const OPTIONS: sanitizeHtml.IOptions = {
-  allowedTags: [...RICH_ALLOWED_TAGS],
-  allowedAttributes: { a: ["href", "target", "rel"], th: ["colspan", "rowspan"], td: ["colspan", "rowspan"] },
+  allowedTags: [...RICH_ALLOWED_TAGS, "img"],
+  allowedAttributes: { a: ["href", "target", "rel"], th: ["colspan", "rowspan"], td: ["colspan", "rowspan"], img: [...IMAGE_ATTRS] },
   allowedSchemes: [...RICH_LINK_SCHEMES],
-  allowedSchemesAppliedToAttributes: ["href"],
+  allowedSchemesByTag: { img: ["https", "data"] },
+  allowedSchemesAppliedToAttributes: ["href", "src"],
+  // images whose source was rejected are removed entirely
+  exclusiveFilter: (frame) => frame.tag === "img" && !frame.attribs.src,
   allowProtocolRelative: false,
   disallowedTagsMode: "discard",
   transformTags: {
@@ -44,6 +71,7 @@ const OPTIONS: sanitizeHtml.IOptions = {
         scheme === "http" || scheme === "https" ? { href, target: "_blank", rel: "noopener noreferrer nofollow" } : { href };
       return { tagName, attribs };
     },
+    img: cleanImage,
   },
 };
 
@@ -58,12 +86,12 @@ const ARTICLE_OPTIONS: sanitizeHtml.IOptions = {
     h2: ["style"],
     h3: ["style"],
     h4: ["style"],
-    img: ["src", "alt", "title", "data-size", "loading", "decoding"],
+    img: [...IMAGE_ATTRS],
     div: ["data-youtube-video"],
     iframe: ["src", "allowfullscreen", "title", "loading", "referrerpolicy", "allow"],
   },
   allowedStyles: { p: ALIGN_STYLE, h2: ALIGN_STYLE, h3: ALIGN_STYLE, h4: ALIGN_STYLE },
-  allowedSchemesByTag: { img: ["https"], iframe: ["https"] },
+  allowedSchemesByTag: { img: ["https", "data"], iframe: ["https"] },
   allowedSchemesAppliedToAttributes: ["href", "src"],
   allowedIframeHostnames: ["www.youtube.com", "youtube.com", "www.youtube-nocookie.com", "youtube-nocookie.com"],
   transformTags: {
@@ -73,12 +101,7 @@ const ARTICLE_OPTIONS: sanitizeHtml.IOptions = {
     h2: "h2",
     h5: "h4",
     h6: "h4",
-    img: (tagName, a): sanitizeHtml.Tag => {
-      const src = (a.src ?? "").trim();
-      if (!IMAGE_SRC.test(src)) return { tagName, attribs: {} }; // dropped by exclusiveFilter
-      const size = (IMAGE_SIZES as readonly string[]).includes(a["data-size"] ?? "") ? a["data-size"] : "full";
-      return { tagName, attribs: { src, alt: (a.alt ?? "").slice(0, 300), ...(a.title ? { title: a.title.slice(0, 300) } : {}), "data-size": size, loading: "lazy", decoding: "async" } };
-    },
+    img: cleanImage,
     iframe: (tagName, a): sanitizeHtml.Tag => {
       const src = (a.src ?? "").trim();
       if (!VIDEO_EMBED.test(src)) return { tagName, attribs: {} }; // dropped by exclusiveFilter

@@ -1,5 +1,5 @@
 import DOMPurify from "dompurify";
-import { ARTICLE_EXTRA_TAGS, IMAGE_SIZES, IMAGE_SRC, RICH_ALLOWED_TAGS, RICH_LINK_SCHEMES, TEXT_ALIGNS, VIDEO_EMBED, isRichTextEmpty, toRichHtml, type RichProfile } from "./format";
+import { ARTICLE_EXTRA_TAGS, IMAGE_ATTRS, IMAGE_SIZES, IMAGE_SRC, RICH_ALLOWED_TAGS, RICH_LINK_SCHEMES, TEXT_ALIGNS, VIDEO_EMBED, isRichTextEmpty, toRichHtml, type RichProfile } from "./format";
 
 /**
  * Browser-side twin of `sanitize.server.ts`, for previews rendered in the admin and for what the admin
@@ -12,8 +12,8 @@ const SCHEMES = new RegExp(`^(?:${RICH_LINK_SCHEMES.join("|")}):|^/(?!/)`, "i");
 const ALIGN = new RegExp(`^text-align:\\s*(${TEXT_ALIGNS.join("|")});?$`, "i");
 
 let hooked = false;
-/** Article-only post-processing: validate img / iframe / style values the attribute allowlist cannot express. */
-function hookArticle() {
+/** Post-processing for both profiles: validate img / iframe / style values the attribute allowlist cannot express. */
+function hook() {
   if (hooked) return;
   hooked = true;
   DOMPurify.addHook("uponSanitizeElement", (node, data) => {
@@ -29,6 +29,7 @@ function hookArticle() {
       const size = node.getAttribute("data-size") ?? "";
       node.setAttribute("data-size", (IMAGE_SIZES as readonly string[]).includes(size) ? size : "full");
       node.setAttribute("loading", "lazy");
+      for (const dim of ["width", "height"]) if (!/^\d{1,5}$/.test(node.getAttribute(dim) ?? "")) node.removeAttribute(dim);
     }
     if (node.tagName === "IFRAME") node.setAttribute("allowfullscreen", "");
   });
@@ -37,11 +38,17 @@ function hookArticle() {
 export function sanitizeRichTextClient(value: string | null | undefined, profile: RichProfile = "product"): string {
   if (typeof window === "undefined") return "";
   const article = profile === "article";
-  if (article) hookArticle();
+  hook();
   const clean = DOMPurify.sanitize(toRichHtml(value), {
-    ALLOWED_TAGS: article ? [...RICH_ALLOWED_TAGS, ...ARTICLE_EXTRA_TAGS] : [...RICH_ALLOWED_TAGS],
-    ALLOWED_ATTR: article ? ["href", "colspan", "rowspan", "style", "src", "alt", "title", "data-size", "data-youtube-video", "allowfullscreen", "loading"] : ["href", "colspan", "rowspan"],
+    ALLOWED_TAGS: article ? [...RICH_ALLOWED_TAGS, ...ARTICLE_EXTRA_TAGS] : [...RICH_ALLOWED_TAGS, "img"],
+    ALLOWED_ATTR: article
+      ? ["href", "colspan", "rowspan", "style", ...IMAGE_ATTRS, "data-youtube-video", "allowfullscreen"]
+      : ["href", "colspan", "rowspan", ...IMAGE_ATTRS],
+    // data: URIs pass only on img src (DOMPurify's DATA_URI_TAGS) and are then checked against IMAGE_SRC in the hook
     ALLOWED_URI_REGEXP: article ? /^(?:https:|http:|mailto:|tel:|\/(?!\/))/i : SCHEMES,
+    // plain-value attributes: without this DOMPurify tests them against ALLOWED_URI_REGEXP and drops them
+    // (width="900", colspan="2" were silently removed)
+    ADD_URI_SAFE_ATTR: ["width", "height", "colspan", "rowspan", "loading", "decoding"],
     ADD_TAGS: article ? ["iframe"] : [],
     KEEP_CONTENT: true,
   })

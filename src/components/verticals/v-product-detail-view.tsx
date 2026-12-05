@@ -4,6 +4,7 @@ import { ProductCtaPanel } from "@/components/shared/product-detail/product-cta-
 import { ProductFaq } from "@/components/shared/product-detail/product-faq";
 import { SectorContactCard } from "@/components/shared/product-detail/sector-contact-card";
 import { TrustBadges } from "@/components/shared/product-detail/trust-badges";
+import { CollapsibleContent } from "@/components/shared/collapsible-content";
 import { RichTextHtml } from "@/components/shared/rich-text/rich-text-html";
 import { Container } from "@/components/shared/container";
 import { Reveal } from "@/components/shared/reveal";
@@ -89,7 +90,10 @@ export function VProductDetailView({
               <div data-preview-anchor="description">
                 <h2 id="chi-tiet-title" className="text-h2 v-display text-v-fg">Chi tiết sản phẩm</h2>
                 {/* rich text written in the admin editor – already sanitized by the caller */}
-                <RichTextHtml safeHtml={descriptionHtml} className="mt-6 max-w-[68ch] text-v-mute [&_h3]:text-v-fg [&_h4]:text-v-fg [&_strong]:text-v-fg [&_th]:text-v-fg" />
+                {/* long text: collapsed with "Xem thêm" – the visitor decides whether to read it all */}
+                <CollapsibleContent className="mt-6" moreLabel="Xem thêm chi tiết" lessLabel="Thu gọn" buttonClassName="text-v-fg">
+                  <RichTextHtml safeHtml={descriptionHtml} className="max-w-[68ch] text-v-mute [&_h3]:text-v-fg [&_h4]:text-v-fg [&_strong]:text-v-fg [&_th]:text-v-fg" />
+                </CollapsibleContent>
             {/* TODO(BE): not in the backend yet (rendered when product.specs.length > 0)
                 <h3 className="text-h4 font-semibold text-v-fg">Thông số kỹ thuật</h3>
                 <dl className="mt-4 overflow-hidden rounded-xl bg-v-raise">

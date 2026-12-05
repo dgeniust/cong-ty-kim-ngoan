@@ -186,6 +186,12 @@ them too. News for every surface comes from `getNews({ site?, limit? })` (`lib/d
 - **"Giới thiệu" / "Dịch vụ"** (fertilizer only) are typed blocks – `p`, `h2`, `ul`, `quote`, `img` – stored in the
   key/value store (`web.{site}.articles`, `lib/admin/local-articles.ts`).
 - Drafts never reach a public surface (lists, detail → 404, hub news, sitemap).
+- **Images inside rich text** (product long description AND news): *Tải ảnh từ máy* shrinks the photo to WebP in
+  the browser and stores it **as text** (`data:image/webp;base64,…`) inside the HTML – no upload API needed. Pages
+  replace each one with a short cached URL `/anh-noi-dung/{san-pham|tin-tuc}/{slug}/{hash}.webp`
+  (`lib/rich-text/inline-images.server.ts` + `app/anh-noi-dung/…/route.ts`), so the page stays light. Whole value
+  ≤ 460 KB (backend multipart limit, measured) ≈ 3 images; images by link still work.
+- Long product descriptions are collapsed by default with "Xem thêm mô tả" (`components/shared/collapsible-content.tsx`).
 - **Live preview.** Modes *Soạn bài*, *Chia đôi* (default ≥ 1200 px) and *Xem trước*, desktop (1280 px) / phone
   (390 px). The preview is `/admin/xem-truoc` in an iframe: the editor posts the draft (`postMessage`, same origin and
   same window only), the frame sanitizes it again and renders it with the **same components as the live pages**.
@@ -373,4 +379,5 @@ Checked on a production build against the real backend:
 | 12 | Enter the **tax id (MST)** and a real **e-mail** in Admin → Thông tin chung (legal pages show "đang cập nhật" until then) | Client |
 | 13 | Legal review of `/chinh-sach-bao-mat` and `/dieu-khoan-su-dung`, then submit the notice on online.gov.vn; paste the confirmation link in Admin → Thông tin chung | Client / lawyer |
 | 14 | Backend job that deletes contact messages after 6 months (today: admin button) | Backend |
+| 16 | Raise the multipart text-field limit (~490 KB today) or add a shared image-upload API → more images per description/article | Backend |
 | 15 | Create the category `thuoc-bao-ve-thuc-vat` in the backend (menu links to it, currently 404) | Client / admin |

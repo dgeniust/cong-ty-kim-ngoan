@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ART_KINDS } from "@/lib/products/schema";
-import { RICH_TEXT_MAX_LENGTH, isRichTextEmpty, richTextToPlain } from "@/lib/rich-text/format";
+import { isRichTextEmpty, richTextToPlain, richTextTooLarge } from "@/lib/rich-text/format";
 
 const text = z.string().trim();
 const imagePath = text.refine((v) => v.startsWith("/") || /^https?:\/\//.test(v), "Ảnh phải là /đường-dẫn hoặc https://");
@@ -46,7 +46,13 @@ export const articleSchema = z
     /** Block content – local sections (Giới thiệu, Dịch vụ). */
     content: z.array(articleBlockSchema).default([]),
     /** Rich-text HTML – news ("tin-tuc"), written with the article editor (sanitized "article" profile). */
-    html: z.string().max(RICH_TEXT_MAX_LENGTH * 2, "Nội dung quá dài").optional(),
+    html: z
+      .string()
+      .superRefine((v, ctx) => {
+        const tooLarge = richTextTooLarge(v);
+        if (tooLarge) ctx.addIssue({ code: "custom", message: tooLarge });
+      })
+      .optional(),
     /** Draft: saved but not shown on the website. */
     draft: z.boolean().optional(),
   })

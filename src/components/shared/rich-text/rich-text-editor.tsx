@@ -19,6 +19,7 @@ import {
   Bold,
   Highlighter,
   ImagePlus,
+  Loader2,
   Subscript as SubscriptIcon,
   Superscript as SuperscriptIcon,
   Clapperboard as YoutubeIcon,
@@ -40,7 +41,8 @@ import {
   Undo2,
   type LucideIcon,
 } from "lucide-react";
-import { ARTICLE_HEADING_LEVELS, IMAGE_SIZES, IMAGE_SRC, RICH_HEADING_LEVELS, RICH_LINK_SCHEMES, VIDEO_EMBED, isRichTextEmpty, toRichHtml, type RichProfile } from "@/lib/rich-text/format";
+import { ARTICLE_HEADING_LEVELS, IMAGE_SIZES, IMAGE_SRC, RICH_CONTENT_MAX_LENGTH, RICH_HEADING_LEVELS, RICH_LINK_SCHEMES, VIDEO_EMBED, isRichTextEmpty, richTextBudget, toRichHtml, type RichProfile } from "@/lib/rich-text/format";
+import { fileToInlineImage } from "@/lib/rich-text/inline-image";
 import { cn } from "@/lib/utils";
 
 /**
@@ -58,8 +60,9 @@ import { cn } from "@/lib/utils";
  * horizontal rules and tables. Pasted content from Word or web pages is reduced to that vocabulary too.
  * The output is still sanitized on the server before it is saved and before it is rendered.
  *
- * `profile="article"` (news) adds: section headings (H2), text alignment, highlight, sub/superscript (K₂O, m²),
- * images by link (alt text + small / medium / full width) and YouTube videos – the same extra vocabulary the
+ * Both profiles: images – uploaded from the computer (stored as text, see ImageForm) or by link – with alt text and
+ * small / medium / full width. `profile="article"` (news) adds: section headings (H2), text alignment, highlight,
+ * sub/superscript (K₂O, m²) and YouTube videos – the same extra vocabulary the
  * "article" sanitizer accepts (lib/rich-text/sanitize.*.ts).
  *
  * Flow:
@@ -116,9 +119,10 @@ export function RichTextEditor({
       TableKit.configure({ table: { resizable: false } }),
       Placeholder.configure({ placeholder }),
       CharacterCount,
+      // images in both profiles: by link or uploaded from the computer and stored as text (data URI)
+      ArticleImage.configure({ inline: false, allowBase64: true }),
       ...(article
         ? [
-            ArticleImage.configure({ inline: false, allowBase64: false }),
             TextAlign.configure({ types: ["heading", "paragraph"], alignments: ["left", "center", "right", "justify"] }),
             Highlight,
             Subscript,
@@ -184,6 +188,9 @@ const ArticleImage = Image.extend({
         parseHTML: (el: HTMLElement) => el.getAttribute("data-size") || "full",
         renderHTML: (attrs: Record<string, unknown>) => ({ "data-size": attrs["data-size"] }),
       },
+      // real pixel size – the page reserves the space before the image loads (no layout shift)
+      width: { default: null, parseHTML: (el: HTMLElement) => el.getAttribute("width"), renderHTML: (a: Record<string, unknown>) => (a.width ? { width: a.width } : {}) },
+      height: { default: null, parseHTML: (el: HTMLElement) => el.getAttribute("height"), renderHTML: (a: Record<string, unknown>) => (a.height ? { height: a.height } : {}) },
     };
   },
 });
@@ -285,11 +292,9 @@ function Toolbar({ editor, article }: { editor: Editor; article: boolean }) {
         <ToolButton icon={Quote} label="Trích dẫn / lưu ý" active={s.quote} onClick={() => chain().toggleBlockquote().run()} />
         <ToolButton icon={Minus} label="Đường kẻ ngang" onClick={() => chain().setHorizontalRule().run()} />
         <Sep />
+        <ToolButton icon={ImagePlus} label="Chèn ảnh" active={panel === "image"} onClick={() => setPanel((p) => (p === "image" ? null : "image"))} />
         {article && (
-          <>
-            <ToolButton icon={ImagePlus} label="Chèn ảnh" active={panel === "image"} onClick={() => setPanel((p) => (p === "image" ? null : "image"))} />
-            <ToolButton icon={YoutubeIcon} label="Chèn video YouTube" active={panel === "video"} onClick={() => setPanel((p) => (p === "video" ? null : "video"))} />
-          </>
+          <ToolButton icon={YoutubeIcon} label="Chèn video YouTube" active={panel === "video"} onClick={() => setPanel((p) => (p === "video" ? null : "video"))} />
         )}
         <ToolButton icon={Link2} label={s.link ? "Sửa liên kết" : "Chèn liên kết"} active={s.link || linkOpen} onClick={() => setLinkOpen((o) => !o)} />
         {s.link && <ToolButton icon={Link2Off} label="Gỡ liên kết" onClick={() => chain().extendMarkRange("link").unsetLink().run()} />}
@@ -314,7 +319,7 @@ function Toolbar({ editor, article }: { editor: Editor; article: boolean }) {
         <ToolButton icon={Undo2} label="Hoàn tác (Ctrl+Z)" disabled={!s.canUndo} onClick={() => chain().undo().run()} />
         <ToolButton icon={Redo2} label="Làm lại (Ctrl+Shift+Z)" disabled={!s.canRedo} onClick={() => chain().redo().run()} />
       </div>
-      {article && s.image && (
+      {s.image && (
         <div role="group" aria-label="Kích thước ảnh" className="flex flex-wrap items-center gap-1 border-t border-hub-line px-3 py-1.5 text-[12px]">
           <span className="mr-1 font-medium text-hub-ink/60">Ảnh đang chọn:</span>
           {IMAGE_SIZES.map((size) => (
@@ -410,33 +415,90 @@ const SIZE_LABEL: Record<(typeof IMAGE_SIZES)[number], string> = { small: "Nhỏ
 const FIELD = "h-8 min-w-0 rounded-md border border-hub-line bg-white px-2 text-[13px] outline-none focus:border-hub-blue";
 
 /**
- * Insert an image by link. The backend has no general upload API yet, so the image must already be online:
- * an https:// link (e.g. copied from the website, the bucket, a CDN) or a file of this website (`/…`).
- * The alt text describes the image for screen readers and Google; the caption is shown under it.
+ * Insert an image:
+ *  - "Tải ảnh từ máy" (default): the photo is shrunk to WebP in the browser and stored AS TEXT in the content
+ *    (data URI, lib/rich-text/inline-image.ts). Pages serve it from a short cached URL (inline-images.server.ts).
+ *  - "Dán link ảnh": an https:// link or a file of this website (`/…`).
+ * The whole content must stay under RICH_CONTENT_MAX_LENGTH (backend limit), so the form shows what is left.
  */
 function ImageForm({ editor, onDone }: { editor: Editor; onDone: () => void }) {
   const id = useId();
+  const [tab, setTab] = useState<"upload" | "link">("upload");
   const [src, setSrc] = useState("");
+  const [dims, setDims] = useState<{ width: number; height: number } | null>(null);
+  const [busy, setBusy] = useState(false);
   const [alt, setAlt] = useState("");
   const [caption, setCaption] = useState("");
   const [size, setSize] = useState<(typeof IMAGE_SIZES)[number]>("full");
   const [error, setError] = useState("");
+  const used = richTextBudget(editor.getHTML()).total;
+  const left = RICH_CONTENT_MAX_LENGTH - used;
+
+  async function pick(file: File | undefined) {
+    if (!file) return;
+    setBusy(true);
+    setError("");
+    try {
+      const img = await fileToInlineImage(file);
+      if (img.chars > left) {
+        setError(`Ảnh sau khi nén ${kb(img.chars)} nhưng nội dung chỉ còn chỗ ${kb(Math.max(0, left))}. Bớt ảnh khác hoặc dùng link ảnh.`);
+        return;
+      }
+      setSrc(img.src);
+      setDims({ width: img.width, height: img.height });
+      if (!alt) setAlt(file.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").slice(0, 120));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Không xử lý được ảnh");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const apply = () => {
     const url = src.trim();
     if (!IMAGE_SRC.test(url)) {
-      setError("Dán link ảnh bắt đầu bằng https:// (hoặc đường dẫn ảnh trên website bắt đầu bằng /)");
+      setError(tab === "upload" ? "Chọn một ảnh từ máy trước" : "Dán link ảnh bắt đầu bằng https:// (hoặc đường dẫn ảnh trên website bắt đầu bằng /)");
       return;
     }
     // one insert: inserting the caption separately would replace the (selected) image just inserted
-    const nodes: Record<string, unknown>[] = [{ type: "image", attrs: { src: url, alt: alt.trim() || caption.trim(), title: caption.trim() || null, "data-size": size } }];
-    if (caption.trim()) nodes.push({ type: "paragraph", attrs: { textAlign: "center" }, content: [{ type: "text", text: caption.trim(), marks: [{ type: "italic" }] }] });
+    const nodes: Record<string, unknown>[] = [
+      { type: "image", attrs: { src: url, alt: alt.trim() || caption.trim(), title: caption.trim() || null, "data-size": size, width: dims?.width ?? null, height: dims?.height ?? null } },
+    ];
+    if (caption.trim()) nodes.push({ type: "paragraph", content: [{ type: "text", text: caption.trim(), marks: [{ type: "italic" }] }] });
     editor.chain().focus().insertContent(nodes).run();
     onDone();
   };
+
+  const tabBtn = (t: "upload" | "link", label: string) => (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={tab === t}
+      onClick={() => { setTab(t); setSrc(""); setDims(null); setError(""); }}
+      className={cn("h-8 rounded-md px-3 text-[12px] font-medium", tab === t ? "bg-white text-hub-ink shadow-sm" : "text-hub-ink/60 hover:text-hub-ink")}
+    >
+      {label}
+    </button>
+  );
+
   return (
     <div className="grid gap-2 border-t border-hub-line px-3 py-2 sm:grid-cols-2">
-      <label htmlFor={`${id}-src`} className="sr-only">Link ảnh</label>
-      <input id={`${id}-src`} autoFocus value={src} onChange={(e) => { setSrc(e.target.value); setError(""); }} placeholder="Link ảnh: https://… hoặc /images/…" className={cn(FIELD, "sm:col-span-2")} aria-invalid={!!error || undefined} />
+      <div role="tablist" aria-label="Cách chèn ảnh" className="flex w-fit gap-1 rounded-lg bg-hub-ink/[0.05] p-1 sm:col-span-2">
+        {tabBtn("upload", "Tải ảnh từ máy")}
+        {tabBtn("link", "Dán link ảnh")}
+      </div>
+      {tab === "upload" ? (
+        <label htmlFor={`${id}-file`} className={cn("flex min-h-16 cursor-pointer items-center justify-center gap-2 rounded-md border border-dashed border-hub-line bg-white px-3 py-3 text-[13px] text-hub-ink/70 hover:border-hub-blue hover:text-hub-ink sm:col-span-2", busy && "pointer-events-none opacity-60")}>
+          {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ImagePlus className="size-4" aria-hidden />}
+          {busy ? "Đang nén ảnh…" : src ? "Chọn ảnh khác" : "Bấm để chọn ảnh (JPG, PNG, WebP) – ảnh được tự thu nhỏ"}
+          <input id={`${id}-file`} type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif" className="sr-only" onChange={(e) => { void pick(e.target.files?.[0]); e.target.value = ""; }} />
+        </label>
+      ) : (
+        <>
+          <label htmlFor={`${id}-src`} className="sr-only">Link ảnh</label>
+          <input id={`${id}-src`} autoFocus value={src} onChange={(e) => { setSrc(e.target.value); setDims(null); setError(""); }} placeholder="Link ảnh: https://… hoặc /images/…" className={cn(FIELD, "sm:col-span-2")} aria-invalid={!!error || undefined} />
+        </>
+      )}
       <label htmlFor={`${id}-alt`} className="sr-only">Mô tả ảnh</label>
       <input id={`${id}-alt`} value={alt} onChange={(e) => setAlt(e.target.value)} placeholder="Mô tả ảnh (alt – cho Google)" className={FIELD} />
       <label htmlFor={`${id}-cap`} className="sr-only">Chú thích</label>
@@ -450,17 +512,23 @@ function ImageForm({ editor, onDone }: { editor: Editor; onDone: () => void }) {
         ))}
         <span className="flex-1" />
         <button type="button" onClick={onDone} className="h-8 rounded-md px-2 text-[12px] text-hub-ink/60 hover:bg-hub-ink/[0.06]">Huỷ</button>
-        <button type="button" onClick={apply} className="h-8 rounded-md bg-hub-blue px-3 text-[12px] font-medium text-white hover:bg-hub-blue-hover">Chèn ảnh</button>
+        <button type="button" onClick={apply} disabled={busy} className="h-8 rounded-md bg-hub-blue px-3 text-[12px] font-medium text-white hover:bg-hub-blue-hover disabled:opacity-60">Chèn ảnh</button>
       </div>
       {src && IMAGE_SRC.test(src.trim()) && (
-        // eslint-disable-next-line @next/next/no-img-element -- preview of an arbitrary link typed by the admin
+        // eslint-disable-next-line @next/next/no-img-element -- preview of the picked file / typed link
         <img src={src.trim()} alt="" className="max-h-32 w-auto rounded-md border border-hub-line object-contain sm:col-span-2" />
       )}
-      {error && <p className="text-[12px] text-[#d1242f] sm:col-span-2">{error}</p>}
-      <p className="text-[11px] text-hub-ink/45 sm:col-span-2">Ảnh cần có sẵn trên mạng (link https) – backend chưa có API tải ảnh lên dùng chung cho nội dung bài viết.</p>
+      {error && <p role="alert" className="text-[12px] text-[#d1242f] sm:col-span-2">{error}</p>}
+      <p className="text-[11px] text-hub-ink/45 sm:col-span-2">
+        {tab === "upload"
+          ? `Ảnh lưu thẳng trong nội dung (không cần link), tự nén còn khoảng 60–140 KB/ảnh. Nội dung còn trống ${kb(Math.max(0, left))}.`
+          : "Ảnh cần có sẵn trên mạng (link https)."}
+      </p>
     </div>
   );
 }
+
+const kb = (chars: number) => `${Math.round(chars / 1000)} KB`;
 
 /** YouTube video: accepts watch / share / shorts / embed links and turns them into a privacy-friendly embed. */
 function VideoForm({ editor, onDone }: { editor: Editor; onDone: () => void }) {
@@ -492,11 +560,35 @@ function VideoForm({ editor, onDone }: { editor: Editor; onDone: () => void }) {
 }
 
 function Footer({ editor }: { editor: Editor }) {
-  const words = useEditorState({ editor, selector: ({ editor: e }) => e.storage.characterCount.words() as number });
+  const { words, images, total } = useEditorState({
+    editor,
+    // walks the document instead of serializing it on every keystroke (images can be ~100 KB of text each);
+    // the exact size is checked again when saving (richTextTooLarge)
+    selector: ({ editor: e }) => {
+      let images = 0;
+      let imageChars = 0;
+      e.state.doc.descendants((node) => {
+        const src = node.type.name === "image" ? String(node.attrs.src ?? "") : "";
+        if (src.startsWith("data:")) {
+          images++;
+          imageChars += src.length;
+        }
+      });
+      return { words: e.storage.characterCount.words() as number, images, total: imageChars + Math.round(e.state.doc.content.size * 2) };
+    },
+  });
+  const pct = Math.round((total / RICH_CONTENT_MAX_LENGTH) * 100);
   return (
     <div className="flex items-center justify-between gap-3 border-t border-hub-line bg-hub-canvas/60 px-3 py-1.5 text-[12px] text-hub-ink/45">
       <span>Mẹo: chọn chữ rồi bấm nút định dạng · Ctrl+B / I / U</span>
-      <span className="tabular-nums">{words} từ</span>
+      <span className="tabular-nums">
+        {words} từ
+        {images > 0 && (
+          <span className={cn(pct > 100 ? "font-semibold text-[#d1242f]" : pct > 85 && "text-[#9a6700]")}>
+            {" "}· {images} ảnh tải lên · đã dùng {kb(total)}/{kb(RICH_CONTENT_MAX_LENGTH)}
+          </span>
+        )}
+      </span>
     </div>
   );
 }

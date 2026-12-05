@@ -5,6 +5,7 @@ import { ProductCtaPanel } from "@/components/shared/product-detail/product-cta-
 import { ProductFaq } from "@/components/shared/product-detail/product-faq";
 import { SectorContactCard } from "@/components/shared/product-detail/sector-contact-card";
 import { TrustBadges } from "@/components/shared/product-detail/trust-badges";
+import { CollapsibleContent } from "@/components/shared/collapsible-content";
 import { RichTextHtml } from "@/components/shared/rich-text/rich-text-html";
 import { Container } from "@/components/shared/container";
 import { MoreLink } from "@/components/shared/more-link";
@@ -92,7 +93,10 @@ export function PbProductDetailView({
               <div data-preview-anchor="description" className="space-y-14 rounded-3xl bg-white p-6 shadow-soft md:p-10">
                 <DetailBlock id="mo-ta" title="Mô tả sản phẩm">
                   {/* rich text written in the admin editor – already sanitized by the caller */}
-                  <RichTextHtml safeHtml={descriptionHtml} className="max-w-[68ch] text-ink" />
+                  {/* long text: collapsed with "Xem thêm mô tả" – the visitor decides whether to read it all */}
+                  <CollapsibleContent moreLabel="Xem thêm mô tả" lessLabel="Thu gọn mô tả" buttonClassName="text-brand-800">
+                    <RichTextHtml safeHtml={descriptionHtml} className="max-w-[68ch] text-ink" />
+                  </CollapsibleContent>
                 </DetailBlock>
 
               {/* ingredients, uses, usage: not in the backend yet */}

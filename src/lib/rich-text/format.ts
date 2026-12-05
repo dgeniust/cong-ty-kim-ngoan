@@ -25,8 +25,8 @@ export const RICH_ALLOWED_TAGS = [
 
 /**
  * "article" profile (news): everything above, plus what a flexible article needs –
- * section headings (h2), highlight, sub/superscript (K₂O, P₂O₅, m²), text alignment, images (by link) and
- * YouTube videos. Products keep the small "product" profile.
+ * section headings (h2), highlight, sub/superscript (K₂O, P₂O₅, m²), text alignment and YouTube videos.
+ * Both profiles accept images (see INLINE_IMAGE / IMAGE_SRC).
  */
 export type RichProfile = "product" | "article";
 export const ARTICLE_HEADING_LEVELS = [2, 3, 4] as const;
@@ -35,15 +35,53 @@ export const ARTICLE_EXTRA_TAGS = ["h2", "mark", "sub", "sup", "img", "iframe", 
 export const IMAGE_SIZES = ["small", "medium", "full"] as const;
 /** Only these hosts may be embedded as a video (iframe). */
 export const VIDEO_EMBED = /^https:\/\/(www\.)?(youtube\.com|youtube-nocookie\.com)\/embed\/[\w-]{6,}(\?[\w=&-]*)?$/;
-/** Image `src` accepted in articles: https links and files of this website (`/…`). */
-export const IMAGE_SRC = /^(https:\/\/[^\s"'<>]+|\/(?!\/)[^\s"'<>]*)$/;
+/**
+ * Images (both profiles). `src` may be:
+ *  - an https link or a file of this website (`/…`), or
+ *  - an image stored AS TEXT inside the content: a `data:image/…;base64,…` URI. The admin picks a file, the
+ *    browser shrinks it to WebP (lib/rich-text/inline-image.ts) and the text goes into the HTML. When a page is
+ *    rendered, each data URI is replaced by a short cacheable URL `/anh-noi-dung/…` (inline-images.server.ts),
+ *    so visitors never download the text and the image is cached like any file.
+ */
+export const INLINE_IMAGE = /^data:image\/(webp|jpeg|png|gif);base64,[A-Za-z0-9+/]+={0,2}$/;
+export const IMAGE_SRC = /^(https:\/\/[^\s"'<>]+|\/(?!\/)[^\s"'<>]*|data:image\/(webp|jpeg|png|gif);base64,[A-Za-z0-9+/]+={0,2})$/;
+/** Image attributes kept by both sanitizers. */
+export const IMAGE_ATTRS = ["src", "alt", "title", "data-size", "width", "height", "loading", "decoding"] as const;
 export const TEXT_ALIGNS = ["left", "center", "right", "justify"] as const;
 
 /** Link schemes allowed in `href` (no `javascript:`, `data:`…). */
 export const RICH_LINK_SCHEMES = ["http", "https", "mailto", "tel"] as const;
 
-/** Upper bound for a stored rich-text value (characters of HTML). Plenty for a long product description. */
+/** Upper bound for the TEXT of a rich-text value (HTML characters, images stored as text not counted). */
 export const RICH_TEXT_MAX_LENGTH = 100_000;
+/**
+ * Upper bound for the WHOLE stored value, images included, in UTF-8 BYTES (Vietnamese letters take 2–3 bytes).
+ * The backend refuses a multipart text field above ~490 KB (measured 05/12/2026: 480 KiB accepted, 500 KiB → 413)
+ * and products are always saved as multipart; 460 000 keeps a safety margin.
+ */
+export const RICH_CONTENT_MAX_LENGTH = 460_000;
+/** Target size of one image stored as text (characters of the data URI) – about 100 KB of WebP. */
+export const INLINE_IMAGE_TARGET = 140_000;
+
+/** Size report of a value: total UTF-8 bytes, text characters (images excluded), images stored as text and their size. */
+export function richTextBudget(html: string): { total: number; text: number; images: number; imageChars: number } {
+  let imageChars = 0;
+  let images = 0;
+  for (const m of html.matchAll(/data:image\/[a-z]+;base64,[A-Za-z0-9+/=]+/g)) {
+    images++;
+    imageChars += m[0].length; // base64 is ASCII: 1 char = 1 byte
+  }
+  return { total: new TextEncoder().encode(html).length, text: html.length - imageChars, images, imageChars };
+}
+
+/** Validation message for a value over the limits, or `undefined` when it fits. */
+export function richTextTooLarge(html: string): string | undefined {
+  const b = richTextBudget(html);
+  if (b.text > RICH_TEXT_MAX_LENGTH) return "Nội dung chữ quá dài";
+  if (b.total > RICH_CONTENT_MAX_LENGTH)
+    return `Ảnh trong nội dung quá nặng (${Math.round(b.total / 1000)}/${RICH_CONTENT_MAX_LENGTH / 1000} KB). Bớt ảnh, chọn cỡ ảnh nhỏ hơn hoặc dùng link ảnh.`;
+  return undefined;
+}
 
 const HTML_TAG = /<\/?(p|br|h[1-6]|ul|ol|li|strong|b|em|i|u|s|a|blockquote|hr|table|thead|tbody|tr|th|td|div|span|img|iframe|mark|sub|sup|figure)\b[^>]*>/i;
 
