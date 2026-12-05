@@ -28,6 +28,8 @@ export type Product = {
   isNew?: boolean;
   /** Backend product id (set when the product comes from the API). */
   beId?: number;
+  /** `false` = draft (admin only). Public getters never return drafts. */
+  published?: boolean;
   /** Category name embedded in the backend payload (saves a category lookup). */
   categoryName?: string;
 };

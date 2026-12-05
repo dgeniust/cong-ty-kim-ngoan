@@ -18,7 +18,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ kind: s
   try {
     stored =
       (kind as InlineImageKind) === "san-pham"
-        ? ((await serverApi.products.getBySlug(slug)).long_description ?? "")
+        ? await serverApi.products.getBySlug(slug).then((p) => (p.is_published === false ? "" : (p.long_description ?? ""))) // drafts: nothing
         : ((await serverApi.news.getBySlug(slug)).content ?? "");
   } catch (error) {
     if (isApiError(error) && error.status === 404) return notFound();

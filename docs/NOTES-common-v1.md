@@ -260,3 +260,35 @@ phân bón, lốp xe, sắt thép (và khung xem trước admin).
 **Đã kiểm tra:** E2E trên backend giả: tải ảnh thật vào mô tả sản phẩm và tin tức → lưu → trang hiện ảnh qua
 `/anh-noi-dung/…` (200 image/webp, cache immutable), trang không còn base64; ảnh thứ 5 bị chặn đúng thông báo;
 thu gọn/mở rộng desktop & mobile. Đo giới hạn trên backend thật bằng bài nháp, đã xoá hết.
+
+## 11. Sản phẩm nháp, nhập Excel hàng loạt, nhân bản (05/12/2026)
+
+**Nháp / đăng (`is_published`)** – backend đã có trường này (tạo: mặc định `true`; sửa: gửi `true/false`).
+- API công khai `GET /products` và `/products/{slug}` **trả cả bản nháp** và chưa có tham số lọc → web tự ẩn:
+  danh sách, trang chi tiết (nháp = 404), sitemap, sản phẩm liên quan, đếm danh mục, ảnh trong mô tả
+  (`lib/products/server.ts`: hàm công khai lọc nháp; `getAdmin…` giữ nháp cho admin).
+- ⚠ **Deploy web mới TRƯỚC khi tạo bản nháp trên backend** – bản web cũ chưa biết lọc nháp sẽ hiện nháp ra ngoài.
+- Admin → Sản phẩm: tab **Tất cả / Đã đăng / Nháp**, cột Trạng thái, ô chọn từng dòng + chọn tất cả, thanh thao tác
+  **“Đăng công khai (n)” / “Chuyển về nháp (n)”** (mỗi sản phẩm 1 PUT, làm mới cache web 1 lần ở cuối –
+  `batchAdminWrites`). Trong form: “Đăng công khai / Nháp”. Nháp không có link “Xem trên web”.
+
+**Nhân bản** – nút ⧉ ở mỗi dòng: mở form “Sản phẩm mới” đã điền sẵn danh mục, mô tả ngắn, mô tả chi tiết (cả ảnh
+trong mô tả) và **ảnh sản phẩm** (tải lại từ ảnh gốc), tên “… (bản sao)”, đường dẫn “…-ban-sao”, trạng thái Nháp.
+Ảnh nào trình duyệt không đọc được (bucket chặn) thì bỏ qua và báo để tải lại.
+
+**Nhập Excel** – Admin → Sản phẩm → “Nhập từ Excel” (`/admin/san-pham/nhap-excel`):
+1. Tải **file mẫu chuẩn** `mau-nhap-san-pham-kim-ngoan.xlsx` (tạo theo danh mục đang có):
+   - trang **Sản phẩm**: cột `Ngành *` (danh sách chọn), `Danh mục *` (danh sách chọn, dạng “Nhóm › Danh mục”),
+     `Tên sản phẩm *` (1–200), `Mô tả ngắn *`, `Đường dẫn (tuỳ chọn)` (trống = tự tạo từ tên),
+     `Mô tả chi tiết (tuỳ chọn)` (mỗi dòng Alt+Enter = 1 đoạn); tối đa 500 dòng;
+   - trang **Danh mục** (ngành · tên · mã) và **Hướng dẫn**.
+2. Chọn file đã điền (.xlsx từ Excel / Google Sheets / LibreOffice, hoặc .csv UTF-8) → web đọc theo **tên cột**
+   (đổi thứ tự cột vẫn được) và kiểm tra từng dòng: thiếu ô bắt buộc, ngành sai, danh mục chưa có / khác ngành / trùng
+   tên, đường dẫn sai dạng / trùng trong file / đã có sản phẩm khác; cảnh báo mô tả ngắn > 160 ký tự.
+3. “Thêm N sản phẩm dạng nháp” → tạo lần lượt (`is_published=false`), gặp giới hạn 100 request/phút thì tự chờ rồi
+   thử lại; xong có nút mở thẳng tab Nháp của từng ngành.
+- Ảnh chưa nhập từ Excel (thêm trong admin sau). Đọc/ghi .xlsx tự viết trên `fflate` (`lib/admin/xlsx.ts`) – không
+  dùng `exceljs` vì kéo theo thư viện có lỗ hổng; `npm audit` vẫn 0.
+- Đã kiểm tra: file mẫu mở đúng bằng openpyxl và LibreOffice (danh sách chọn, cố định dòng tiêu đề); nhập file đã điền
+  bằng openpyxl, file lưu lại bằng LibreOffice và CSV đảo cột; 7 dòng thử (2 hợp lệ, 5 lỗi đủ loại) báo đúng; tạo nháp,
+  đăng hàng loạt, nhân bản có ảnh – trên backend giả (không tạo dữ liệu thử trên backend thật).

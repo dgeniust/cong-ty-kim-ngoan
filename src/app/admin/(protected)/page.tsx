@@ -5,7 +5,7 @@ import { ArrowUpRight, BookOpenText, FileText, Newspaper, PackagePlus, Package, 
 import { GuideLauncher } from "@/components/admin/guide/guide-provider";
 import { ProductArt } from "@/components/shared/product-art";
 import { AdminGreeting } from "@/components/admin/admin-greeting";
-import { getCatalogProducts, getFertilizerProducts } from "@/lib/products/server";
+import { getAdminCatalogProducts, getAdminFertilizerProducts } from "@/lib/products/server";
 import { countArticles } from "@/lib/articles/server";
 import { getRawSettings } from "@/lib/settings/server";
 import { cn } from "@/lib/utils";
@@ -17,7 +17,7 @@ export default async function AdminOverview() {
   // Backend lists fall back to [] here so the overview (and its backend-status panel) still renders when the backend fails.
   const none = () => [];
   const zero = () => ({ published: 0, drafts: 0, total: 0 });
-  const [settings, pb, lx, st, apb, alx, ast] = await Promise.all([getRawSettings(), getFertilizerProducts().catch(none), getCatalogProducts("lopxe").catch(none), getCatalogProducts("satthep").catch(none), countArticles("phanbon").catch(zero), countArticles("lopxe").catch(zero), countArticles("satthep").catch(zero)]);
+  const [settings, pb, lx, st, apb, alx, ast] = await Promise.all([getRawSettings(), getAdminFertilizerProducts().catch(none), getAdminCatalogProducts("lopxe").catch(none), getAdminCatalogProducts("satthep").catch(none), countArticles("phanbon").catch(zero), countArticles("lopxe").catch(zero), countArticles("satthep").catch(zero)]);
   const hour = new Date().getHours();
   const greet = hour < 11 ? "Chào buổi sáng" : hour < 18 ? "Chào buổi chiều" : "Chào buổi tối";
 

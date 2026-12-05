@@ -91,7 +91,7 @@ export const GUIDES: Guide[] = [
     route: (s) => `/admin/san-pham/${s}`,
     cleanup: "close-peek",
     steps: [
-      { target: "db-views", placement: "bottom", title: "Chế độ xem", body: "Chuyển nhanh giữa Tất cả, chỉ sản phẩm Bán chạy hoặc chỉ hàng Mới. Số nhỏ bên cạnh là số lượng." },
+      { target: "db-views", placement: "bottom", title: "Chế độ xem", body: "Chuyển nhanh giữa Tất cả, sản phẩm Đã đăng và bản Nháp (chưa hiện trên website). Ở tab Nháp: tick chọn nhiều sản phẩm rồi bấm “Đăng công khai” để đăng một lần. Số nhỏ bên cạnh là số lượng." },
       { target: "db-search", placement: "bottom", title: "Tìm kiếm", body: "Gõ tên, mã hoặc thông số – gõ không dấu cũng được (VD: “phan huu co”, “d10”, “michelin”)." },
       { target: "db-filter", placement: "bottom", title: "Lọc theo danh mục", body: "Chỉ hiện sản phẩm trong một danh mục. Chọn “Mọi danh mục” để bỏ lọc." },
       { target: "db-row", placement: "bottom", title: "Một dòng sản phẩm", body: "Gồm ảnh, tên, đường dẫn, danh mục và nhãn. Bấm vào tên sản phẩm để mở khung sửa." },

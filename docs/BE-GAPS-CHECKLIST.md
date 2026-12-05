@@ -111,3 +111,10 @@ KN_ADMIN_USER=admin KN_ADMIN_PASS='<mật khẩu>' node tools/api-smoke/check.mj
 - [ ] **Tự động xoá lời nhắn liên hệ sau 06 tháng** (job định kỳ, vd hằng ngày `DELETE … WHERE created_at < now() - interval '6 months'`).
   Chính sách bảo mật trên web đã cam kết điều này; hiện admin phải bấm nút xoá ở trang Lời nhắn liên hệ.
 - [ ] (Tuỳ chọn) trường riêng `consent_version` cho lời nhắn – hiện lưu trong `content` ("Chính sách bảo mật: Đã đồng ý (bản …)").
+
+## Đề xuất thêm (05/12/2026 – sản phẩm nháp)
+
+- [ ] `GET /api/v1/products` và `/products/{slug}` công khai **không trả sản phẩm nháp** (hoặc thêm `?is_published=true`);
+  thêm bộ lọc `is_published` cho admin. Hiện web tự lọc, nhưng ai gọi API trực tiếp vẫn thấy nháp.
+- [ ] API cập nhật / tạo hàng loạt (vd `PATCH /admin/products/publish` nhận danh sách id) – hiện web gọi từng sản phẩm.
+- [ ] API sao chép ảnh giữa sản phẩm (nhân bản không phải tải lại ảnh).

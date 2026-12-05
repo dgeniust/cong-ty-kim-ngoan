@@ -23,6 +23,9 @@ import type { Category, Product } from "@/types/phanbon";
 import { toRichHtml } from "@/lib/rich-text/format";
 import { toMediaUrl } from "@/lib/media/url";
 
+/** Draft = `is_published === false`; records written before the field existed count as published. */
+export const isPublished = (be: { is_published?: boolean }) => be.is_published !== false;
+
 /** Upper bound of pages read per site (100 items each). Raise if a catalog grows beyond it. */
 const MAX_PAGES = 10;
 
@@ -76,6 +79,7 @@ function flagFields(raw: string | undefined): { flag?: string; featured: boolean
 export function toFertilizerProduct(be: ProductListItem | BeProduct): Product {
   return {
     beId: be.id,
+    published: isPublished(be),
     slug: be.slug,
     name: be.name,
     categorySlug: be.category?.slug ?? "",
@@ -124,6 +128,7 @@ export function toCatalogProduct(site: "lopxe" | "satthep", be: ProductListItem 
   return {
     site,
     beId: be.id,
+    published: isPublished(be),
     slug: be.slug,
     name: be.name,
     categorySlug: be.category?.slug ?? "",

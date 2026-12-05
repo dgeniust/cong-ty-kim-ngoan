@@ -3,11 +3,12 @@
 import { MAX_PRODUCT_IMAGES } from "@/lib/api/constants";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowUpRight, Columns2, Eye, Loader2, Monitor, Package, PencilLine, Plus, Search, Smartphone, Trash2, X } from "lucide-react";
+import { ArrowUpRight, Columns2, Copy, Eye, EyeOff, FileSpreadsheet, Loader2, Monitor, Package, PencilLine, Plus, Search, Send, Smartphone, Trash2, X } from "lucide-react";
+import Link from "next/link";
 import { Segmented, useWide, WIDE, type PreviewDevice, type PreviewMode } from "./preview/live-preview";
 import { ProductPreviewPane, type ProductPreviewData } from "./product-preview-pane";
 import type { FieldErrors } from "@/app/admin/actions";
-import { deleteProduct, loadProductForEdit, saveProduct, type ProductCore } from "@/lib/admin/backend-writes";
+import { copyProductImages, deleteProduct, loadProductForEdit, saveProduct, setProductsPublished, type ProductCore } from "@/lib/admin/backend-writes";
 import { useNotify } from "@/hooks/use-notify";
 import { failure } from "./notify-helpers";
 import { ProductArt } from "@/components/shared/product-art";
@@ -23,6 +24,10 @@ export type AdminSite = "phanbon" | "lopxe" | "satthep";
 type Pair = { name: string; value: string };
 /** Shared shape for both product kinds – unused fields are dropped before submitting. */
 export type AdminProduct = {
+  /** Backend id (bulk publish / duplicate). */
+  beId?: number;
+  /** `false` = draft: hidden on the website (Excel imports start as drafts). */
+  published?: boolean;
   slug: string;
   name: string;
   categorySlug: string;
@@ -74,12 +79,13 @@ function slugify(s: string) {
 
 const blank = (site: AdminSite): AdminProduct =>
   site === "phanbon"
-    ? { slug: "", name: "", categorySlug: "", sku: "", shortDescription: "", description: "", images: [], packing: [], origin: "", ingredients: [], uses: [], usage: [], crops: [] }
-    : { slug: "", name: "", categorySlug: "", sku: "", shortDescription: "", description: "", images: [], brand: "", keySpec: "", specs: [], highlights: [], art: site === "lopxe" ? "tyre" : "rebar" };
+    ? { published: true, slug: "", name: "", categorySlug: "", sku: "", shortDescription: "", description: "", images: [], packing: [], origin: "", ingredients: [], uses: [], usage: [], crops: [] }
+    : { published: true, slug: "", name: "", categorySlug: "", sku: "", shortDescription: "", description: "", images: [], brand: "", keySpec: "", specs: [], highlights: [], art: site === "lopxe" ? "tyre" : "rebar" };
 
 /** Keeps only the fields of the right product kind before validating / submitting. */
 function payload(site: AdminSite, p: AdminProduct) {
-  const common = { slug: p.slug, name: p.name, categorySlug: p.categorySlug, sku: p.sku, shortDescription: p.shortDescription, description: p.description, flag: (p.flag ?? "").trim() };
+  const common = { slug: p.slug, name: p.name, categorySlug: p.categorySlug, sku: p.sku, shortDescription: p.shortDescription, description: p.description, featured: p.featured || undefined, isNew: p.isNew || undefined, published: p.published !== false, flag: (p.flag ?? "").trim() };
+
   if (site === "phanbon") return { ...common, images: p.images ?? [], packing: p.packing ?? [], origin: p.origin ?? "", ingredients: p.ingredients ?? [], uses: p.uses ?? [], usage: p.usage ?? [], crops: p.crops ?? [] };
   return { ...common, brand: p.brand ?? "", keySpec: p.keySpec ?? "", specs: p.specs ?? [], highlights: p.highlights ?? [], art: p.art, images: p.images?.length ? p.images : undefined };
 }
@@ -106,10 +112,14 @@ function Thumb({ p, className }: { p: AdminProduct; className?: string }) {
  * Product database of one site (list + editor). `preview` carries what the live preview needs besides the
  * form (company settings, categories with their parents) – see product-preview-pane.tsx.
  */
-export function ProductManager({ site, products, categories, brands, preview }: { site: AdminSite; products: AdminProduct[]; categories: { slug: string; name: string }[]; brands: string[]; preview: ProductPreviewData }) {
+export function ProductManager({ site, products, categories, brands, preview, initialView = "all" }: { site: AdminSite; products: AdminProduct[]; categories: { slug: string; name: string }[]; brands: string[]; preview: ProductPreviewData; initialView?: "all" | "draft" }) {
   const meta = META[site];
   const router = useRouter();
-  const [view, setView] = useState<"all" | "featured" | "new">("all");
+  const [view, setView] = useState<"all" | "published" | "draft">(initialView);
+  /** Selected rows (backend ids) for the bulk "Đăng / Chuyển về nháp" bar. */
+  const [selected, setSelected] = useState<Set<number>>(new Set());
+  const [bulk, setBulk] = useState<{ done: number; total: number } | null>(null);
+  const [duplicating, setDuplicating] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("");
   const [editing, setEditing] = useState<{ original: string | null; data: AdminProduct } | null>(null);
@@ -125,7 +135,7 @@ export function ProductManager({ site, products, categories, brands, preview }: 
     const term = slugify(q);
     return products.filter(
       (p) =>
-        (view === "all" || (view === "featured" ? p.featured : p.isNew)) &&
+        (view === "all" || (view === "draft" ? p.published === false : p.published !== false)) &&
         (!cat || p.categorySlug === cat) &&
         (!term || slugify(`${p.name} ${p.sku} ${p.brand ?? ""} ${p.keySpec ?? ""}`).includes(term)),
     );
@@ -133,9 +143,58 @@ export function ProductManager({ site, products, categories, brands, preview }: 
 
   const views = [
     { id: "all" as const, label: "Tất cả", n: products.length },
-    { id: "featured" as const, label: "Bán chạy", n: products.filter((p) => p.featured).length },
-    { id: "new" as const, label: "Mới", n: products.filter((p) => p.isNew).length },
+    { id: "published" as const, label: "Đã đăng", n: products.filter((p) => p.published !== false).length },
+    { id: "draft" as const, label: "Nháp", n: products.filter((p) => p.published === false).length },
   ];
+
+  const selectable = rows.filter((p) => p.beId !== undefined);
+  const selectedRows = products.filter((p) => p.beId !== undefined && selected.has(p.beId));
+  const selectedDrafts = selectedRows.filter((p) => p.published === false);
+  const selectedPublished = selectedRows.filter((p) => p.published !== false);
+  const allShownSelected = selectable.length > 0 && selectable.every((p) => selected.has(p.beId!));
+  const toggle = (id: number) => setSelected((s) => { const n2 = new Set(s); if (n2.has(id)) n2.delete(id); else n2.add(id); return n2; });
+  const toggleAll = () => setSelected(allShownSelected ? new Set() : new Set(selectable.map((p) => p.beId!)));
+
+  /** Bulk publish / unpublish the selected products (one request each, one cache refresh at the end). */
+  async function bulkPublish(publish: boolean) {
+    const targets = publish ? selectedDrafts : selectedPublished;
+    if (!targets.length || bulk) return;
+    setBulk({ done: 0, total: targets.length });
+    const res = await setProductsPublished(targets.map((p) => p.beId!), publish, (done, total) => setBulk({ done, total }));
+    setBulk(null);
+    if (res.ok) n.success(publish ? `Đã đăng ${res.ok} sản phẩm` : `Đã chuyển ${res.ok} sản phẩm về nháp`, { description: publish ? `Đã hiện trên chuyên trang ${meta.title}.` : "Đã ẩn khỏi website." });
+    if (res.failed.length) n.error(`${res.failed.length} sản phẩm chưa cập nhật được`, { description: res.failed[0].error });
+    setSelected(new Set());
+    router.refresh();
+  }
+
+  /**
+   * Duplicate a product: same category, descriptions (images inside the description included) and photos, a new
+   * name/slug, saved as a DRAFT. Opens the editor so the admin changes what differs before saving.
+   */
+  async function duplicate(p: AdminProduct) {
+    if (duplicating || opening) return;
+    setDuplicating(p.slug);
+    try {
+      const res = await loadProductForEdit(site, p.slug);
+      if (!res.ok) {
+        n.error("Chưa nhân bản được", { description: res.error, record: false });
+        return;
+      }
+      const photos = await copyProductImages(res.product.images);
+      const taken = new Set(products.map((x) => x.slug));
+      const base = `${p.slug}-ban-sao`.slice(0, 200);
+      let slug = base;
+      for (let i = 2; taken.has(slug); i++) slug = `${base}-${i}`;
+      setEditing({
+        original: null,
+        data: { ...structuredClone(p), ...res.product, beId: undefined, published: false, name: `${p.name} (bản sao)`, slug, images: photos.images },
+      });
+      if (photos.skipped) n.warning(`${photos.skipped} ảnh chưa sao chép được`, { description: "Hãy tải lại ảnh đó trong bản sao trước khi lưu.", record: false });
+    } finally {
+      setDuplicating(null);
+    }
+  }
 
   /**
    * Open the editor with the FULL backend product. The list (`GET /products`) only has `short_description`;
@@ -182,9 +241,14 @@ export function ProductManager({ site, products, categories, brands, preview }: 
         title={meta.title}
         description={meta.description}
         actions={
-          <button type="button" data-tour="product-add" onClick={() => setEditing({ original: null, data: blank(site) })} className={BTN_PRIMARY}>
-            <Plus /> Thêm sản phẩm
-          </button>
+          <>
+            <Link href={`/admin/san-pham/nhap-excel?nganh=${site}`} className={BTN_TEXT}>
+              <FileSpreadsheet /> Nhập từ Excel
+            </Link>
+            <button type="button" data-tour="product-add" onClick={() => setEditing({ original: null, data: blank(site) })} className={BTN_PRIMARY}>
+              <Plus /> Thêm sản phẩm
+            </button>
+          </>
         }
       />
 
@@ -198,7 +262,7 @@ export function ProductManager({ site, products, categories, brands, preview }: 
                 type="button"
                 role="tab"
                 aria-selected={view === v.id}
-                onClick={() => setView(v.id)}
+                onClick={() => { setView(v.id); setSelected(new Set()); }}
                 className={cn("relative inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm transition-colors", view === v.id ? "font-medium text-hub-ink after:absolute after:inset-x-2 after:-bottom-2 after:h-0.5 after:rounded-full after:bg-hub-ink" : "text-hub-ink/55 hover:bg-hub-ink/5 hover:text-hub-ink")}
               >
                 {v.label} <span className="text-[12px] tabular-nums text-hub-ink/40">{v.n}</span>
@@ -220,22 +284,56 @@ export function ProductManager({ site, products, categories, brands, preview }: 
           </div>
         </div>
 
+        {/* bulk actions on the selected rows */}
+        {selected.size > 0 && (
+          <div role="region" aria-label="Thao tác hàng loạt" className="sticky top-2 z-10 mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-hub-line bg-hub-paper px-3 py-2 text-sm shadow-[0_6px_20px_rgb(0_0_0/0.08)]">
+            <span className="font-medium text-hub-ink">Đã chọn {selected.size}</span>
+            <button type="button" onClick={() => setSelected(new Set())} className={cn(BTN_TEXT, "h-8 px-2")}>Bỏ chọn</button>
+            <span className="flex-1" />
+            {bulk ? (
+              <span className="inline-flex items-center gap-2 text-hub-ink/70" aria-live="polite">
+                <Loader2 className="size-4 animate-spin" /> Đang cập nhật {bulk.done}/{bulk.total}…
+              </span>
+            ) : (
+              <>
+                {selectedPublished.length > 0 && (
+                  <button type="button" onClick={() => bulkPublish(false)} className={cn(BTN_TEXT, "h-8")}>
+                    <EyeOff /> Chuyển về nháp ({selectedPublished.length})
+                  </button>
+                )}
+                <button type="button" onClick={() => bulkPublish(true)} disabled={!selectedDrafts.length} className={cn(BTN_PRIMARY, "h-8")}>
+                  <Send /> Đăng công khai ({selectedDrafts.length})
+                </button>
+              </>
+            )}
+          </div>
+        )}
+
         {/* table */}
         <div className="relative mt-2 overflow-x-auto">
           <table className="w-full min-w-[720px] border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-hub-line text-[12px] text-hub-ink/50">
+                <th scope="col" className="w-8 py-2 pl-1 font-normal">
+                  <input type="checkbox" checked={allShownSelected} onChange={toggleAll} disabled={!selectable.length || !!bulk} aria-label="Chọn tất cả sản phẩm đang hiện" className="size-4 cursor-pointer accent-[var(--color-hub-blue)]" />
+                </th>
                 <th scope="col" className="py-2 pl-1 pr-3 font-normal">Tên</th>
+                <th scope="col" className="px-3 py-2 font-normal">Trạng thái</th>
                 <th scope="col" className="px-3 py-2 font-normal">Danh mục</th>
                 {site !== "phanbon" && <th scope="col" className="px-3 py-2 font-normal">Thương hiệu</th>}
                 <th scope="col" className="px-3 py-2 font-normal">{site === "phanbon" ? "Mã SP" : "Thông số chính"}</th>
                 <th scope="col" className="px-3 py-2 font-normal">Nhãn</th>
-                <th scope="col" className="w-20 py-2 font-normal"><span className="sr-only">Thao tác</span></th>
+                <th scope="col" className="w-28 py-2 font-normal"><span className="sr-only">Thao tác</span></th>
               </tr>
             </thead>
             <tbody>
               {rows.map((p, i) => (
-                <tr key={p.slug} data-tour={i === 0 ? "db-row" : undefined} className="group border-b border-hub-line transition-colors hover:bg-hub-ink/[0.025]">
+                <tr key={p.slug} data-tour={i === 0 ? "db-row" : undefined} className={cn("group border-b border-hub-line transition-colors hover:bg-hub-ink/[0.025]", p.beId !== undefined && selected.has(p.beId) && "bg-hub-blue-tint/40")}>
+                  <td className="py-2 pl-1">
+                    {p.beId !== undefined && (
+                      <input type="checkbox" checked={selected.has(p.beId)} onChange={() => toggle(p.beId!)} disabled={!!bulk} aria-label={`Chọn ${p.name}`} className="size-4 cursor-pointer accent-[var(--color-hub-blue)]" />
+                    )}
+                  </td>
                   <td className="py-2 pl-1 pr-3">
                     <button type="button" onClick={() => openEdit(p)} disabled={opening !== null} aria-busy={opening === p.slug} className="flex w-full items-center gap-3 text-left disabled:cursor-wait">
                       <Thumb p={p} className="size-10" />
@@ -247,6 +345,13 @@ export function ProductManager({ site, products, categories, brands, preview }: 
                     </button>
                   </td>
                   <td className="px-3 py-2">
+                    {p.published === false ? (
+                      <span className="inline-flex items-center gap-1 whitespace-nowrap rounded bg-hub-ink/[0.06] px-1.5 py-0.5 text-[12px] text-hub-ink/70"><span aria-hidden className="size-1.5 rounded-full bg-hub-ink/40" />Nháp</span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 whitespace-nowrap rounded bg-hub-mint-soft px-1.5 py-0.5 text-[12px] text-[#1a6b46]"><span aria-hidden className="size-1.5 rounded-full bg-[#1a6b46]" />Đã đăng</span>
+                    )}
+                  </td>
+                  <td className="px-3 py-2">
                     <span className={cn("inline-block whitespace-nowrap rounded px-1.5 py-0.5 text-[12px]", catTone.get(p.categorySlug) ?? TAG_TONES[5])}>{catName.get(p.categorySlug) ?? p.categorySlug}</span>
                   </td>
                   {site !== "phanbon" && <td className="px-3 py-2 text-hub-ink/75">{p.brand}</td>}
@@ -256,9 +361,18 @@ export function ProductManager({ site, products, categories, brands, preview }: 
                   </td>
                   <td className="py-2 pr-1">
                     <span data-tour={i === 0 ? "db-row-actions" : undefined} className="flex justify-end gap-0.5 opacity-60 transition-opacity group-hover:opacity-100">
-                      <a href={`${meta.path}/${p.slug}`} target="_blank" rel="noopener" aria-label={`Xem ${p.name} trên website`} className="grid size-8 place-items-center rounded-md text-hub-ink/60 hover:bg-hub-ink/5 hover:text-hub-ink">
-                        <ArrowUpRight className="size-4" />
-                      </a>
+                      <button type="button" onClick={() => duplicate(p)} disabled={duplicating !== null} aria-label={`Nhân bản ${p.name}`} title="Nhân bản (tạo bản nháp giống hệt)" className="grid size-8 place-items-center rounded-md text-hub-ink/60 hover:bg-hub-ink/5 hover:text-hub-ink disabled:cursor-wait">
+                        {duplicating === p.slug ? <Loader2 className="size-4 animate-spin" /> : <Copy className="size-4" />}
+                      </button>
+                      {p.published === false ? (
+                        <span title="Bản nháp chưa hiện trên website" className="grid size-8 place-items-center text-hub-ink/25">
+                          <ArrowUpRight className="size-4" aria-hidden />
+                        </span>
+                      ) : (
+                        <a href={`${meta.path}/${p.slug}`} target="_blank" rel="noopener" aria-label={`Xem ${p.name} trên website`} className="grid size-8 place-items-center rounded-md text-hub-ink/60 hover:bg-hub-ink/5 hover:text-hub-ink">
+                          <ArrowUpRight className="size-4" />
+                        </a>
+                      )}
                       <button type="button" onClick={() => setConfirmDelete(p)} aria-label={`Xoá ${p.name}`} className="grid size-8 place-items-center rounded-md text-hub-ink/60 hover:bg-[#d1242f]/10 hover:text-[#d1242f]">
                         <Trash2 className="size-4" />
                       </button>
@@ -395,8 +509,8 @@ function ProductPeek({ site, original, initial, categories, brands: _brands /* T
         loading: { title: original ? "Đang lưu thay đổi…" : "Đang thêm sản phẩm…", description: p.name },
         success: {
           title: original ? "Đã lưu thay đổi" : "Đã thêm sản phẩm mới",
-          description: `“${p.name}” đã cập nhật trên chuyên trang ${meta.title}`,
-          link: { label: "Xem trên web", href: `${meta.path}/${p.slug}`, external: true },
+          description: p.published === false ? `“${p.name}” đã lưu dạng nháp – chưa hiện trên website` : `“${p.name}” đã cập nhật trên chuyên trang ${meta.title}`,
+          ...(p.published === false ? {} : { link: { label: "Xem trên web", href: `${meta.path}/${p.slug}`, external: true } }),
         },
         error: failure(original ? "Chưa lưu được thay đổi" : "Chưa thêm được sản phẩm"),
       });
@@ -462,7 +576,7 @@ function ProductPeek({ site, original, initial, categories, brands: _brands /* T
                 ]}
               />
             )}
-            {original && (
+            {original && initial.published !== false && (
               <a href={`${meta.path}/${original}`} target="_blank" rel="noopener" className={cn(BTN_TEXT, "hidden h-8 px-2.5 xl:inline-flex")}>
                 Mở trên web <ArrowUpRight />
               </a>
@@ -513,6 +627,22 @@ function ProductPeek({ site, original, initial, categories, brands: _brands /* T
                 />
               </div>
               <SlugHint status={slugStatus} />
+            </PropRow>
+            <PropRow label="Trạng thái">
+              <div role="radiogroup" aria-label="Trạng thái" className="flex gap-1 py-0.5">
+                {([[true, "Đăng công khai"], [false, "Nháp (chưa hiện trên web)"]] as const).map(([v, label]) => (
+                  <button
+                    key={label}
+                    type="button"
+                    role="radio"
+                    aria-checked={(p.published !== false) === v}
+                    onClick={() => setP((d) => ({ ...d, published: v }))}
+                    className={cn("h-8 rounded-md px-2.5 text-[13px]", (p.published !== false) === v ? (v ? "bg-hub-mint-soft font-medium text-[#1a6b46]" : "bg-hub-ink/[0.07] font-medium text-hub-ink") : "text-hub-ink/55 hover:bg-hub-ink/5")}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
             </PropRow>
             <div data-tour="peek-props" className="space-y-1">
             <PropRow label="Danh mục" error={err("categorySlug")}>
