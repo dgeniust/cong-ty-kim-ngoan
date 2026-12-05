@@ -12,6 +12,8 @@ import { telHref } from "@/lib/verticals";
 import { cn } from "@/lib/utils";
 import { FacebookIcon } from "@/components/shared/social-icons";
 import { BrandText } from "@/components/shared/brand-text";
+import { FooterLegal } from "@/components/shared/legal/footer-legal";
+import { isRealEmail } from "@/constants/legal";
 
 const HOURS = "Thứ 2 – Chủ nhật, 7:00 – 17:00";
 
@@ -45,7 +47,7 @@ export async function PbFooter({ site, footer }: { site: SiteContent["site"]; fo
               <Clock className="mt-0.5 size-4 shrink-0 text-sun-300" aria-hidden />
               {HOURS}
             </p>
-            {site.email && (
+            {isRealEmail(site.email) && (
               <p className="flex gap-2">
                 <Mail className="mt-0.5 size-4 shrink-0 text-sun-300" aria-hidden />
                 <a href={`mailto:${site.email}`} className="hover:text-white">{site.email}</a>
@@ -117,6 +119,11 @@ export async function PbFooter({ site, footer }: { site: SiteContent["site"]; fo
             Liên hệ ngay <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden />
           </Link>
         </div>
+      </div>
+
+      {/* company identity + Chính sách bảo mật / Điều khoản sử dụng + "Đã thông báo Bộ Công Thương" slot */}
+      <div className="mx-auto max-w-[1280px] px-5 sm:px-8 lg:px-12">
+        <FooterLegal company={COMPANY} tone="dark" className="border-t border-white/15 py-6" />
       </div>
 
       {/* orchard hills + leaf sprigs in both corners; the copyright sits on the near hill */}

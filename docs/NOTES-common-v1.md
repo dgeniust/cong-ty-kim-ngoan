@@ -203,3 +203,26 @@ Sản phẩm, danh mục, tin tức và lời nhắn liên hệ vẫn dùng API 
 - Bảo mật: khung xem trước bài viết tự làm sạch HTML lần nữa (như sản phẩm); không có mật khẩu/secret trong repo;
   các điểm khác đã đạt (xem README › Quality status).
 - Checklist việc còn lại: README › *Checklist – still to do*.
+
+## 9. Trang pháp lý & footer (05/12/2026)
+
+- Trang mới: `/chinh-sach-bao-mat` (8 mục: mục đích & phạm vi thu thập, phạm vi sử dụng, lưu trữ 06 tháng,
+  người được tiếp cận, bảo vệ thông tin, đơn vị thu thập & quyền chủ thể dữ liệu, khiếu nại, thay đổi) và
+  `/dieu-khoan-su-dung` (6 mục: quy định chung, sở hữu trí tuệ, thông tin sản phẩm & báo giá, trách nhiệm người dùng,
+  giới hạn trách nhiệm, sửa đổi & luật áp dụng). Có khối tóm tắt cam kết, mục lục, ngày hiệu lực, SEO, sitemap.
+- Căn cứ pháp lý cập nhật: Luật BVDLCN 91/2025/QH15 + NĐ 356/2025 (thay NĐ 13/2023); Luật TMĐT 122/2025/QH15 +
+  NĐ 248/2026 (thay NĐ 52/2013, NĐ 85/2021). Cần luật sư rà soát trước khi nộp hồ sơ.
+- Thông tin doanh nghiệp: thêm **Mã số thuế** và **Link xác nhận Bộ Công Thương** vào Admin → Thông tin chung
+  (không tạo `src/constants/company.ts` riêng vì dự án đã có một nguồn chung: `lib/verticals.ts` → COMPANY + common key
+  `web.settings`).
+- Footer cả 4 trang: dải pháp lý (tên DN, MST, địa chỉ, điện thoại, email) + 2 link + chỗ gắn logo Bộ Công Thương
+  (`components/shared/legal/moit-badge.tsx` – hướng dẫn trong comment; chỉ hiện khi đã dán link).
+- Giữ đúng cam kết trong chính sách:
+  - ô **đồng ý** (không tick sẵn) ở 4 form; lời nhắn lưu kèm "Chính sách bảo mật: Đã đồng ý (bản 05/12/2026)";
+  - form "Để lại số, kỹ thuật viên gọi lại" ở /phanbon trước đây **không gửi gì** (chỉ giả vờ thành công) – đã nối
+    vào backend;
+  - Admin → Lời nhắn liên hệ: banner + nút xoá các lời nhắn quá 6 tháng;
+  - email mẫu `@example.com` không còn hiện ra ngoài web.
+- Đã kiểm tra: Lighthouse 2 trang pháp lý desktop 100/100/100/100, mobile 87/100/100/100; không tràn ngang;
+  tất cả link nội bộ ở footer trả 200; gửi thử form trên backend thật (chặn khi chưa tick, gửi được khi tick, admin thấy
+  dòng đồng ý) rồi đã xoá tin thử.

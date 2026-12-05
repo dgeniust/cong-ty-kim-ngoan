@@ -10,6 +10,7 @@
  * reading sheet on phones. Opening an unread message marks it as read (the backend GET never does);
  * "Đánh dấu chưa xem" undoes it. The list refreshes every 60 s, so new messages show up on their own.
  */
+import { ContactRetention } from "./contact-retention";
 import { useMemo, useState } from "react";
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, Copy, Inbox, Loader2, Mail, MailOpen, MessageCircle, Phone, RefreshCw, Search, Trash2, X } from "lucide-react";
 import { useContactMessages, useDeleteContact, useSetContactRead } from "@/hooks/use-contact-messages";
@@ -161,6 +162,7 @@ export function ContactInbox() {
           </button>
         }
       >
+        <ContactRetention />
         <div data-tour="contact-filters" className="mt-6 space-y-3">
           <div role="tablist" aria-label="Chuyên trang" className="-mx-1 flex gap-1 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {SITES.map((s) => (

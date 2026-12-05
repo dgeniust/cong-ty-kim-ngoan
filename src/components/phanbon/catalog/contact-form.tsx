@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { ContactHoneypot, useContactSubmit } from "@/components/shared/contact/use-contact-submit";
+import { ContactConsent, ContactHoneypot, useContactSubmit } from "@/components/shared/contact/use-contact-submit";
 import { contactEmailSchema, contactNameSchema, contactPhoneSchema, textSchema } from "@/validations/contact.schema";
 
 const schema = z.object({
@@ -128,6 +128,7 @@ export function ContactForm({ defaultMessage = "" }: { defaultMessage?: string }
         <Textarea {...field("message")} rows={5} placeholder="Bạn cần tư vấn sản phẩm cho loại cây trồng nào, diện tích bao nhiêu…" />
         {err("message")}
       </div>
+      <ContactConsent className="text-ink" />
       <Button type="submit" variant="sun" size="lg" disabled={status === "sending"} className="w-full sm:w-auto">
         {status === "sending" ? <Loader2 className="animate-spin" /> : <Send />} {status === "sending" ? "Đang gửi…" : "Gửi lời nhắn"}
       </Button>

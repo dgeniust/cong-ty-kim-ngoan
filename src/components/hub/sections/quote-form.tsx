@@ -6,7 +6,7 @@ import * as z from "zod/mini";
 import { useNotify } from "@/hooks/use-notify";
 import { cn } from "@/lib/utils";
 import { SlideArrow, bizButton } from "@/components/hub/ui";
-import { ContactHoneypot, useContactSubmit } from "@/components/shared/contact/use-contact-submit";
+import { ContactConsent, ContactHoneypot, useContactSubmit } from "@/components/shared/contact/use-contact-submit";
 import { isVerticalId } from "@/lib/verticals";
 import { contactNameSchema, contactPhoneSchema, textSchema } from "@/validations/contact.schema";
 
@@ -131,6 +131,7 @@ export function QuoteForm({ sectors }: { sectors: { id: string; name: string }[]
         </label>
         <textarea {...field("message")} rows={3} placeholder="Loại hàng, quy cách, số lượng, nơi giao…" className={cn(FIELD, "mt-2 resize-none")} />
       </div>
+      <ContactConsent className="text-hub-ink sm:col-span-2" />
       <div className="sm:col-span-2">
         <button type="submit" disabled={status === "sending"} className={cn(bizButton.solid, "disabled:opacity-70")}>
           {status === "sending" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : null}

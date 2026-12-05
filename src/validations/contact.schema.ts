@@ -62,11 +62,12 @@ export type ContactField = "name" | "phone" | "email" | "message" | "site";
  * Lines: the visitor's message (or a default), then the optional details, one per line, so the admin
  * reads everything in one place: "Email: …", "Gửi từ trang: …".
  */
-export function composeContactContent(input: { message: string; email?: string; source?: string }) {
+export function composeContactContent(input: { message: string; email?: string; source?: string; consent?: string }) {
   const lines = [input.message.trim() || "Khách để lại số điện thoại, nhờ Kim Ngoan gọi lại tư vấn / báo giá."];
   const extra: string[] = [];
   if (input.email) extra.push(`Email: ${input.email}`);
   if (input.source) extra.push(`Gửi từ trang: ${input.source}`);
+  if (input.consent) extra.push(`Chính sách bảo mật: Đã đồng ý (bản ${input.consent})`);
   if (extra.length) lines.push("", "———", ...extra);
   return lines.join("\n").slice(0, CONTACT_LIMITS.content);
 }

@@ -122,6 +122,10 @@ export function SettingsForm({ initial }: { initial: SiteSettings }) {
             <TextField label="Tên pháp lý" required value={c.legalName} onChange={setC("legalName")} error={errors["company.legalName"]} />
             <TextField label="Slogan" value={c.slogan} onChange={setC("slogan")} error={errors["company.slogan"]} />
           </Grid>
+          <Grid>
+            <TextField label="Mã số thuế" value={c.taxId} onChange={setC("taxId")} error={errors["company.taxId"]} placeholder="3801234567" hint="Hiện ở footer, Chính sách bảo mật và Điều khoản sử dụng (bắt buộc khi thông báo website với Bộ Công Thương)." />
+            <TextField label="Link xác nhận Bộ Công Thương" value={c.moitUrl} onChange={setC("moitUrl")} error={errors["company.moitUrl"]} placeholder="http://online.gov.vn/Home/WebDetails/…" hint="Dán sau khi hồ sơ thông báo được duyệt – biểu tượng “Đã thông báo Bộ Công Thương” sẽ hiện ở footer. Để trống nếu chưa có." />
+          </Grid>
         </Card>
 
         <Card tour="settings-contact" title="Liên hệ" description="Hotline chung hiện ở landing tổng; mỗi chuyên trang có số riêng ở thẻ bên dưới.">

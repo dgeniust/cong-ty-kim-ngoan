@@ -16,7 +16,8 @@ import { queryKeys } from "./query-keys";
 
 /** Window event telling the sidebar badge to refetch the unread count. */
 export const CONTACT_CHANGED_EVENT = "kn-contact-changed";
-const announce = () => window.dispatchEvent(new Event(CONTACT_CHANGED_EVENT));
+export const announceContactChange = () => window.dispatchEvent(new Event(CONTACT_CHANGED_EVENT));
+const announce = announceContactChange;
 
 export function useContactMessages(query: ContactMessageListQuery) {
   return useQuery({

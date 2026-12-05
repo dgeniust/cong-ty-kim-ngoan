@@ -9,6 +9,8 @@ import { cn } from "@/lib/utils";
 import { FooterLandscape } from "./footer-landscape";
 import { FacebookIcon } from "@/components/shared/social-icons";
 import { BrandText } from "@/components/shared/brand-text";
+import { isRealEmail } from "@/constants/legal";
+import { FooterLegal } from "@/components/shared/legal/footer-legal";
 
 const LABEL = "text-[13px] font-semibold uppercase tracking-[0.12em] text-white";
 const LINK = "inline-block py-1 text-body text-white/70 transition-colors duration-200 hover:text-white";
@@ -65,7 +67,7 @@ export async function HubFooter() {
                 </a>
               </li>
             )}
-            {COMPANY.email && (
+            {isRealEmail(COMPANY.email) && (
               <li>
                 <a href={`mailto:${COMPANY.email}`} aria-label={`Gửi email ${COMPANY.email}`} className={SOCIAL}>
                   <Mail className="size-[18px]" aria-hidden />
@@ -73,7 +75,7 @@ export async function HubFooter() {
               </li>
             )}
           </ul>
-          <p className="mt-5 text-small text-white/60">{COMPANY.email}</p>
+          {isRealEmail(COMPANY.email) && <p className="mt-5 text-small text-white/60">{COMPANY.email}</p>}
         </div>
 
         {/* call block – separated by a vertical rule on desktop */}
@@ -91,6 +93,11 @@ export async function HubFooter() {
         </div>
       </div>
 
+      {/* company identity + Chính sách bảo mật / Điều khoản sử dụng + "Đã thông báo Bộ Công Thương" slot */}
+      <div className="mx-auto max-w-[1280px] px-5 sm:px-8 lg:px-12">
+        <FooterLegal company={COMPANY} tone="dark" className="border-t border-white/15 py-6" />
+      </div>
+
       {/* orchard hills + leaf sprigs in both corners; the copyright sits on the near hill */}
       <div className="relative h-[170px] sm:h-[210px] lg:h-[230px]">
         <FooterLandscape className="absolute inset-0 size-full" />
@@ -103,7 +110,7 @@ export async function HubFooter() {
         <div className="absolute inset-x-0 bottom-0">
           <div className="mx-auto flex max-w-[1280px] flex-col gap-1 px-5 pb-5 text-caption text-white/60 sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-12">
             <p>© {new Date().getFullYear()} <BrandText text={COMPANY.legalName} />. Bảo lưu mọi quyền.</p>
-            <p>{COMPANY.address}</p>
+            <p>{COMPANY.slogan}</p>
           </div>
         </div>
       </div>

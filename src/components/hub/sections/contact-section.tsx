@@ -6,6 +6,7 @@ import {
   Phone,
   type LucideIcon,
 } from "lucide-react";
+import { isRealEmail } from "@/constants/legal";
 import type { ReactNode } from "react";
 import { Reveal } from "@/components/shared/reveal";
 import { getWebContent } from "@/lib/common/server";
@@ -67,7 +68,7 @@ export async function ContactSection({
             <Info icon={MapPin} label="Cửa hàng & kho" tone="leaf">
               <address className="not-italic">{company.address}</address>
             </Info>
-            {company.email && (
+            {isRealEmail(company.email) && (
               <Info icon={Mail} label="Email" tone="sky">
                 <a
                   href={`mailto:${company.email}`}

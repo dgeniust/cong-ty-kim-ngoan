@@ -7,6 +7,7 @@ application serves a company landing hub and three sector sites, plus a small bu
 | --- | --- | --- |
 | `/` | Landing hub: hero slideshow of the three sectors, about, product showrooms, news, contact form + map | `.theme-hub` (Editorial Industrial – "Golden Harvest & Great Forest") |
 | `/tin-tuc` | All news across sectors, filter `?nganh=phanbon\|lopxe\|satthep` | `.theme-hub` |
+| `/chinh-sach-bao-mat` · `/dieu-khoan-su-dung` | Privacy policy and terms of use (required for the website notice on online.gov.vn), linked from every footer | `.theme-hub` |
 | `/phanbon/**` | Fertilizer & crop-protection site: video hero, crop picker with suggestions, plant doctor, catalog, search, guides | `.theme-pb` ("Vườn Xanh") |
 | `/lopxe/**` | Car-tyre site: full-width video hero, size finder, tiers, photo blocks, catalog, **quote-only** contact flow | `.theme-lopxe` (white, orange accent) |
 | `/satthep/**` | Roofing sheet & steel site: video hero, quotation-document layout, weight calculators, photo blocks, catalog, quote-only flow | `.theme-satthep` (white/grey) |
@@ -260,6 +261,26 @@ Backend image URLs are presigned for 16 min, so pages are never served stale for
 `SmartImage` refreshes the page data once (max every 30 s). Photos picked in the admin are shrunk in the browser to
 ≤ 2000 px WebP before upload (`optimizeImage`), so phone photos up to 25 MB are accepted and load faster.
 
+## Legal pages & personal data
+
+- `/chinh-sach-bao-mat` and `/dieu-khoan-su-dung` (`app/(hub)/…`, layout `components/shared/legal/legal-document.tsx`):
+  summary of the key commitments, table of contents, numbered sections, company identity card, legal basis.
+  Fixed facts (paths, effective date, version, 6-month retention, laws) live in `src/constants/legal.ts`; company
+  details (legal name, **tax id**, address, phone, e-mail) come from Admin → *Thông tin chung*.
+- Laws cited are the ones in force in 12/2026: Luật BVDLCN 91/2025/QH15 + Nghị định 356/2025/NĐ-CP (replaced
+  Nghị định 13/2023), Luật TMĐT 122/2025/QH15 + Nghị định 248/2026/NĐ-CP (replaced Nghị định 52/2013 & 85/2021).
+  **Have the texts reviewed by a lawyer before submitting the notice.**
+- Every footer (hub, phân bón, lốp xe, sắt thép) shows the company identity + links to both pages
+  (`components/shared/legal/footer-legal.tsx`) and a slot for the **"Đã thông báo Bộ Công Thương"** badge
+  (`moit-badge.tsx`): paste the online.gov.vn link in Admin → *Thông tin chung* and it appears; empty = hidden.
+- The promises in the policy are enforced in code:
+  - every contact form has an unticked **consent checkbox** (`ContactConsent`); the message records
+    "Chính sách bảo mật: Đã đồng ý (bản dd/mm/yyyy)" as proof;
+  - the forms send only name, phone, message, optional e-mail and the page URL;
+  - Admin → *Lời nhắn liên hệ* shows a banner when messages are older than 6 months, with one button to delete
+    them (`contact-retention.tsx`). TODO(BE): a scheduled backend job would make it automatic.
+  - placeholder e-mails (`@example.com`) are never shown publicly.
+
 ## SEO
 
 - Root `metadataBase`, title templates per site; `fitTitle()` drops the brand suffix past 60 characters
@@ -349,3 +370,7 @@ Checked on a production build against the real backend:
 | 9 | Mobile LCP: lighter hero (poster image first, video later) | Dev (optional) |
 | 10 | E-mail/Zalo notification on new contact messages | Backend (optional) |
 | 11 | Change the admin password that was shared for testing | Client |
+| 12 | Enter the **tax id (MST)** and a real **e-mail** in Admin → Thông tin chung (legal pages show "đang cập nhật" until then) | Client |
+| 13 | Legal review of `/chinh-sach-bao-mat` and `/dieu-khoan-su-dung`, then submit the notice on online.gov.vn; paste the confirmation link in Admin → Thông tin chung | Client / lawyer |
+| 14 | Backend job that deletes contact messages after 6 months (today: admin button) | Backend |
+| 15 | Create the category `thuoc-bao-ve-thuc-vat` in the backend (menu links to it, currently 404) | Client / admin |

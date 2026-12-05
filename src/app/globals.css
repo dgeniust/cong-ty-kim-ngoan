@@ -377,6 +377,43 @@
     @apply max-w-[68ch] text-[1.0625rem] leading-[1.8] text-ink;
   }
 
+  /* Legal pages (Chính sách bảo mật, Điều khoản sử dụng): long, numbered text that must stay easy to scan. */
+  .legal-body {
+    @apply max-w-[72ch] text-[1.0625rem] leading-[1.8] text-hub-graphite;
+  }
+  .legal-body > * + * {
+    margin-top: 0.9em;
+  }
+  .legal-body h3 {
+    @apply text-title font-semibold text-hub-ink;
+    margin-top: 1.5em;
+  }
+  .legal-body ul,
+  .legal-body ol {
+    padding-left: 1.4em;
+  }
+  .legal-body ul {
+    list-style: disc;
+  }
+  .legal-body ol {
+    list-style: decimal;
+  }
+  .legal-body li + li {
+    margin-top: 0.4em;
+  }
+  .legal-body li::marker {
+    color: var(--color-mv-emerald);
+  }
+  .legal-body strong {
+    @apply font-semibold text-hub-ink;
+  }
+  .legal-body a {
+    @apply font-medium text-hub-blue underline underline-offset-4;
+  }
+  .legal-body .callout {
+    @apply rounded-xl border-l-4 border-mv-emerald bg-mv-mint/70 px-5 py-4 text-hub-ink;
+  }
+
   /* Rich text written in the admin editor (product long description…). The SAME class styles the
      public page and the editor area, so editors see what customers will see. Colours derive from
      the surrounding text colour (currentColor), so it fits the fertilizer, tyre and steel themes. */

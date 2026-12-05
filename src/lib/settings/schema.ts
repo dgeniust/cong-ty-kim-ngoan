@@ -20,6 +20,11 @@ const companySchema = z.object({
   founded: text.regex(/^\d{4}$/, "Năm gồm 4 chữ số"),
   zalo: url,
   facebook: url,
+  // .default: values saved before these fields existed stay valid
+  taxId: text.regex(/^(\d{10}(-\d{3})?)?$/, "Mã số thuế gồm 10 số (chi nhánh: 10 số-3 số)").default(""),
+  moitUrl: text
+    .refine((v) => v === "" || /^https?:\/\/(www\.)?online\.gov\.vn\//.test(v), "Dán link xác nhận trên online.gov.vn (bắt đầu bằng http://online.gov.vn/)")
+    .default(""),
 });
 
 /** Editable part of each sector site (paths, ids and colours are fixed in code). */

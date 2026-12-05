@@ -1,4 +1,5 @@
 import type { Viewport } from "next";
+import { isRealEmail } from "@/constants/legal";
 import { HubFooter } from "@/components/hub/hub-footer";
 import { HubFloating } from "@/components/hub/hub-floating";
 import { HubHeader } from "@/components/hub/hub-header";
@@ -21,7 +22,7 @@ export default async function HubLayout({ children }: { children: React.ReactNod
     slogan: COMPANY.slogan,
     url: absoluteUrl("/"),
     logo: absoluteUrl("/brand/kim-ngoan-logo.png"),
-    email: COMPANY.email,
+    email: isRealEmail(COMPANY.email) ? COMPANY.email : undefined,
     telephone: COMPANY.hotline,
     address: { "@type": "PostalAddress", streetAddress: COMPANY.address, addressCountry: "VN" },
     sameAs: [COMPANY.facebook, COMPANY.zalo],

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { CheckCircle2, Loader2, Send } from "lucide-react";
 import * as z from "zod/mini";
 import { useNotify } from "@/hooks/use-notify";
-import { ContactHoneypot, useContactSubmit } from "@/components/shared/contact/use-contact-submit";
+import { ContactConsent, ContactHoneypot, useContactSubmit } from "@/components/shared/contact/use-contact-submit";
 import type { CatalogSite } from "@/lib/verticals";
 import { contactNameSchema, contactPhoneSchema, textSchema } from "@/validations/contact.schema";
 import { VButton } from "./v-button";
@@ -99,6 +99,7 @@ export function VContactForm({ site, defaultMessage = "" }: { site: CatalogSite;
         <textarea {...props("message")} rows={5} placeholder="Quy cách, số lượng, địa điểm giao hàng…" />
         {err("message")}
       </div>
+      <ContactConsent className="text-v-fg" />
       <VButton type="submit" size="lg" disabled={status === "sending"}>
         {status === "sending" ? <Loader2 className="animate-spin" /> : <Send />} Gửi yêu cầu báo giá
       </VButton>

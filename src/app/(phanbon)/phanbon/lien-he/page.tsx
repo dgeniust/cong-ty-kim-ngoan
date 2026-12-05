@@ -1,4 +1,5 @@
 import { getSettings } from "@/lib/settings/server";
+import { isRealEmail } from "@/constants/legal";
 import type { Metadata } from "next";
 import { Clock, Mail, MapPin, Phone } from "lucide-react";
 import { Container } from "@/components/shared/container";
@@ -32,7 +33,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
 
   const info = [
     { icon: Phone, label: "Điện thoại", value: site.phone, href: `tel:${site.phone}`, strong: true },
-    { icon: Mail, label: "Email", value: site.email, href: `mailto:${site.email}` },
+    ...(isRealEmail(site.email) ? [{ icon: Mail, label: "Email", value: site.email, href: `mailto:${site.email}` }] : []),
     { icon: MapPin, label: "Địa chỉ", value: site.address },
     { icon: Clock, label: "Giờ làm việc", value: WORKING_HOURS },
   ];

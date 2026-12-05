@@ -30,6 +30,8 @@ export const queryKeys = {
     list: (query: ContactMessageListQuery) => ["contact", "list", query] as const,
     detail: (id: number) => ["contact", "detail", id] as const,
     unread: ["contact", "unread"] as const,
+    /** Messages older than the retention period (privacy policy: deleted after 6 months). */
+    expired: (cutoff: string) => ["contact", "expired", cutoff] as const,
   },
   auth: {
     loginHistory: ["auth", "login-history"] as const,

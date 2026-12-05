@@ -5,6 +5,8 @@ import { MapEmbed } from "@/components/shared/map-embed";
 import { sectorPhones, telHref, type Vertical, sectorAddress } from "@/lib/verticals";
 import { getSettings } from "@/lib/settings/server";
 import { BrandText } from "@/components/shared/brand-text";
+import { FooterLegal } from "@/components/shared/legal/footer-legal";
+import { isRealEmail } from "@/constants/legal";
 
 export async function VFooter({ vertical }: { vertical: Vertical }) {
   const { COMPANY, VERTICAL_LIST } = await getSettings();
@@ -35,7 +37,7 @@ export async function VFooter({ vertical }: { vertical: Vertical }) {
             <p className="text-small font-semibold text-v-fg">Liên hệ</p>
             <ul className="mt-3 space-y-2.5 text-body">
               <li className="flex gap-2.5"><Phone className="mt-1 size-4 shrink-0 text-v-accent" aria-hidden /><span className="flex flex-col gap-1">{sectorPhones(vertical).map((p) => <a key={p} href={telHref(p)} className="font-semibold tabular-nums text-v-fg hover:text-v-accent">{p}</a>)}</span></li>
-              <li className="flex gap-2.5"><Mail className="mt-1 size-4 shrink-0 text-v-mute" aria-hidden /><a href={`mailto:${COMPANY.email}`} className={link}>{COMPANY.email}</a></li>
+              {isRealEmail(COMPANY.email) && <li className="flex gap-2.5"><Mail className="mt-1 size-4 shrink-0 text-v-mute" aria-hidden /><a href={`mailto:${COMPANY.email}`} className={link}>{COMPANY.email}</a></li>}
               <li className="flex gap-2.5"><MapPin className="mt-1 size-4 shrink-0 text-v-mute" aria-hidden /><span className="text-v-fg/65">{sectorAddress(vertical, COMPANY.address)}</span></li>
               <li className="flex gap-2.5"><Clock className="mt-1 size-4 shrink-0 text-v-mute" aria-hidden /><span className="text-v-fg/65">7:00 – 17:00, tất cả các ngày</span></li>
             </ul>
@@ -45,7 +47,9 @@ export async function VFooter({ vertical }: { vertical: Vertical }) {
             <MapEmbed query={COMPANY.mapQuery} title={`Bản đồ đường đến ${COMPANY.legalName}`} hint="Bấm để xem bản đồ" directionsLabel="Chỉ đường" compact className="mt-3 min-h-[200px] rounded-lg lg:h-[200px]" />
           </div>
         </div>
-        <p className="mt-12 border-t border-v-line pt-6 text-caption text-v-mute">© {new Date().getFullYear()} <BrandText text={COMPANY.legalName} />. Bảo lưu mọi quyền.</p>
+        {/* company identity + Chính sách bảo mật / Điều khoản sử dụng + "Đã thông báo Bộ Công Thương" slot */}
+        <FooterLegal company={COMPANY} tone="light" className="mt-12 border-t border-v-line pt-6" />
+        <p className="mt-6 text-caption text-v-mute">© {new Date().getFullYear()} <BrandText text={COMPANY.legalName} />. Bảo lưu mọi quyền.</p>
       </div>
     </footer>
   );

@@ -1,4 +1,5 @@
 import { metaDescription, socialMeta } from "@/lib/seo";
+import { isRealEmail } from "@/constants/legal";
 import type { Metadata } from "next";
 import { Clock, Mail, MapPin, MessageCircle, Phone, type LucideIcon } from "lucide-react";
 import { VContactForm } from "@/components/verticals/v-contact-form";
@@ -35,7 +36,7 @@ export default async function Contact({ params, searchParams }: Props) {
   const rows: { icon: LucideIcon; label: string; value: string; href?: string }[] = [
     ...sectorPhones(vertical).map((p, i) => ({ icon: Phone, label: i ? "Điện thoại 2" : "Điện thoại", value: p, href: telHref(p) })),
     { icon: MessageCircle, label: "Zalo", value: "Nhắn Zalo báo giá", href: COMPANY.zalo },
-    { icon: Mail, label: "Email", value: COMPANY.email, href: `mailto:${COMPANY.email}` },
+    ...(isRealEmail(COMPANY.email) ? [{ icon: Mail, label: "Email", value: COMPANY.email, href: `mailto:${COMPANY.email}` }] : []),
     { icon: MapPin, label: "Địa chỉ", value: sectorAddress(vertical, COMPANY.address) },
     { icon: Clock, label: "Giờ mở cửa", value: "07:00 – 17:00, tất cả các ngày" },
   ];

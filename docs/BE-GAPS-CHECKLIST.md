@@ -86,7 +86,7 @@ Nội dung bài viết (đoạn, tiêu đề phụ, danh sách, trích dẫn, �
 | `GET /admin/news/check-slug` | Có service; form bài viết báo trùng slug qua lỗi 409 khi lưu | ✓ |
 | `POST/PUT/DELETE /admin/news…` | Admin → Bài viết (JSON / multipart + ảnh bìa) | ✓ (`--write`) |
 | `GET /health` | Admin → Tổng quan (ô "Backend đang hoạt động") | ✓ |
-| `POST /contact-messages` | 3 form liên hệ (hub, `/phanbon/lien-he`, `/lopxe|satthep/lien-he`) qua Server Action `lib/contact/actions.ts` | ✓ (422 khi đọc, 201 với `--write`) |
+| `POST /contact-messages` | 4 form liên hệ (hub, `/phanbon` "gọi lại cho tôi", `/phanbon/lien-he`, `/lopxe|satthep/lien-he`), gửi thẳng từ trình duyệt (`components/shared/contact/use-contact-submit.tsx`) | ✓ (422 khi đọc, 201 với `--write`) |
 | `GET /admin/contact-messages` (lọc `site_id`, `is_read`, `period`, `phone_number`) | Admin → Lời nhắn liên hệ, số chưa xem ở thanh bên | ✓ |
 | `GET /admin/contact-messages/{id}` | Có service (danh sách đã đủ dữ liệu để hiển thị) | ✓ |
 | `PATCH /admin/contact-messages/{id}` | Tự đánh dấu đã xem khi mở; nút "Đánh dấu chưa xem" | ✓ (`--write`) |
@@ -105,3 +105,9 @@ KN_ADMIN_USER=admin KN_ADMIN_PASS='<mật khẩu>' node tools/api-smoke/check.mj
 # đọc + ghi: tạo bản ghi tạm "kn-smoke-<thời gian>" rồi tự xoá
 KN_ADMIN_USER=admin KN_ADMIN_PASS='<mật khẩu>' node tools/api-smoke/check.mjs --write
 ```
+
+## Đề xuất thêm (05/12/2026 – trang pháp lý)
+
+- [ ] **Tự động xoá lời nhắn liên hệ sau 06 tháng** (job định kỳ, vd hằng ngày `DELETE … WHERE created_at < now() - interval '6 months'`).
+  Chính sách bảo mật trên web đã cam kết điều này; hiện admin phải bấm nút xoá ở trang Lời nhắn liên hệ.
+- [ ] (Tuỳ chọn) trường riêng `consent_version` cho lời nhắn – hiện lưu trong `content` ("Chính sách bảo mật: Đã đồng ý (bản …)").

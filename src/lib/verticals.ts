@@ -50,6 +50,13 @@ export const COMPANY = {
   mapQuery: "Tổ 3, Ấp 2, Quốc Lộ 13, Xã Thành Tâm, Huyện Chơn Thành, Tỉnh Bình Phước, Việt Nam",
   openingHours: "Mo-Su 07:00-17:00",
   founded: "1995", // the fertilizer business started in 1995
+  /** Mã số thuế (MST) – shown in the footer and on the legal pages. TODO(client): enter in Admin → Thông tin chung. */
+  taxId: "",
+  /**
+   * Link "Đã thông báo Bộ Công Thương" (online.gov.vn) – the badge appears in every footer once it is set
+   * (components/shared/legal/moit-badge.tsx). Paste the link the Ministry gives after the notice is confirmed.
+   */
+  moitUrl: "",
 };
 
 /**

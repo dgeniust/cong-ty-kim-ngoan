@@ -6,6 +6,8 @@ import { CheckCircle2, Loader2 } from "lucide-react";
 import * as z from "zod/mini";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/shared/container";
+import { ContactConsent, ContactHoneypot, useContactSubmit } from "@/components/shared/contact/use-contact-submit";
+import { useNotify } from "@/hooks/use-notify";
 
 const schema = z.object({
   name: z.string().check(z.trim(), z.minLength(2, "Nhập họ tên để kỹ thuật viên tiện xưng hô")),
@@ -51,6 +53,8 @@ export function QuickConsult({ phone }: { phone: string }) {
   const [values, setValues] = useState<Values>({ name: "", phone: "", crop: "" });
   const [errors, setErrors] = useState<Errors>({});
   const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
+  const send = useContactSubmit("phanbon");
+  const notify = useNotify();
 
   const bind = (k: keyof Values) => ({
     name: k,
@@ -62,8 +66,10 @@ export function QuickConsult({ phone }: { phone: string }) {
     },
   });
 
-  async function onSubmit(e: React.FormEvent) {
+  // sends a real contact message (it used to only pretend: a timer, then "sent", nothing reached the admin)
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    const form = e.currentTarget; // read before any await: React clears currentTarget after dispatch
     const parsed = schema.safeParse(values);
     if (!parsed.success) {
       const next: Errors = {};
@@ -72,7 +78,15 @@ export function QuickConsult({ phone }: { phone: string }) {
       return;
     }
     setStatus("sending");
-    await new Promise((r) => setTimeout(r, 800));
+    const { name, phone: tel, crop } = parsed.data;
+    const message = `Nhờ kỹ thuật viên gọi lại tư vấn${crop ? ` cho cây ${crop}` : ""}.`;
+    const result = await send({ name, phone: tel, message }, form);
+    if (!result.ok) {
+      setStatus("idle");
+      if (result.field === "name" || result.field === "phone") setErrors({ [result.field]: result.error });
+      if (result.field !== "consent") notify.error("Chưa gửi được yêu cầu", { description: result.error });
+      return;
+    }
     setStatus("sent");
   }
 
@@ -103,7 +117,8 @@ export function QuickConsult({ phone }: { phone: string }) {
             </div>
           </div>
         ) : (
-          <form onSubmit={onSubmit} noValidate className="grid gap-x-8 gap-y-7 sm:grid-cols-2">
+          <form onSubmit={onSubmit} noValidate className="relative grid gap-x-8 gap-y-7 sm:grid-cols-2">
+            <ContactHoneypot />
             <LineField label="Họ và tên" required autoComplete="name" placeholder="Nguyễn Văn A" {...bind("name")} />
             <LineField
               label="Số điện thoại"
@@ -114,9 +129,12 @@ export function QuickConsult({ phone }: { phone: string }) {
               placeholder="0909 123 456"
               {...bind("phone")}
             />
-            <LineField label="Bạn đang trồng cây gì?" placeholder="Cà phê, sầu riêng…" {...bind("crop")} />
-            <div className="flex items-end">
-              <Button type="submit" size="lg" className="w-full" disabled={status === "sending"}>
+            <div className="sm:col-span-2">
+              <LineField label="Bạn đang trồng cây gì?" placeholder="Cà phê, sầu riêng…" {...bind("crop")} />
+            </div>
+            <ContactConsent className="text-ink sm:col-span-2" />
+            <div className="sm:col-span-2">
+              <Button type="submit" size="lg" className="w-full sm:w-auto sm:min-w-56" disabled={status === "sending"}>
                 {status === "sending" ? (
                   <>
                     <Loader2 className="animate-spin" /> Đang gửi…

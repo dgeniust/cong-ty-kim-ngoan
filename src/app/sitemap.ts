@@ -1,3 +1,4 @@
+import { LEGAL_UPDATED_AT, PRIVACY_PATH, TERMS_PATH } from "@/constants/legal";
 import type { MetadataRoute } from "next";
 import { isHiddenHref } from "@/constants/hidden-pages";
 import { getPublishedArticles } from "@/lib/articles/server";
@@ -116,7 +117,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ).flat();
 
   // ── Hub (/) ──────────────────────────────────────────────────────────────────────────────────────
-  const hub = [entry("/", 1, "weekly", newest(catalogs.concat(phanbon).map((e) => (e.lastModified ? new Date(e.lastModified) : undefined)))), entry("/tin-tuc", 0.7, "weekly")];
+  const hub = [entry("/", 1, "weekly", newest(catalogs.concat(phanbon).map((e) => (e.lastModified ? new Date(e.lastModified) : undefined)))), entry("/tin-tuc", 0.7, "weekly"), entry(PRIVACY_PATH, 0.2, "yearly", new Date(LEGAL_UPDATED_AT)), entry(TERMS_PATH, 0.2, "yearly", new Date(LEGAL_UPDATED_AT))];
 
   // De-duplicate defensively (a slug shared by two backend records must not produce two <url>).
   const seen = new Set<string>();
