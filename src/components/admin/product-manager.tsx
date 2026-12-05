@@ -12,6 +12,7 @@ import { useNotify } from "@/hooks/use-notify";
 import { failure } from "./notify-helpers";
 import { ProductArt } from "@/components/shared/product-art";
 import { SmartImage } from "@/components/shared/smart-image";
+import { FLAG_MAX_RECOMMENDED, FLAG_SUGGESTIONS, ProductFlag } from "@/components/shared/product-flag";
 import type { ArtKind } from "@/types/catalog";
 import { catalogProductSchema, fertilizerProductSchema } from "@/lib/products/schema";
 import { cn } from "@/lib/utils";
@@ -30,6 +31,8 @@ export type AdminProduct = {
   /** Long description: rich-text HTML (see components/shared/rich-text). */
   description: string;
   images?: string[];
+  /** Badge label (backend `flag`, max 100 chars, "" = none) – e.g. "Bán chạy", "Hàng mới". */
+  flag?: string;
   featured?: boolean;
   isNew?: boolean;
   // fertilizer
@@ -76,7 +79,7 @@ const blank = (site: AdminSite): AdminProduct =>
 
 /** Keeps only the fields of the right product kind before validating / submitting. */
 function payload(site: AdminSite, p: AdminProduct) {
-  const common = { slug: p.slug, name: p.name, categorySlug: p.categorySlug, sku: p.sku, shortDescription: p.shortDescription, description: p.description, featured: p.featured || undefined, isNew: p.isNew || undefined };
+  const common = { slug: p.slug, name: p.name, categorySlug: p.categorySlug, sku: p.sku, shortDescription: p.shortDescription, description: p.description, flag: (p.flag ?? "").trim() };
   if (site === "phanbon") return { ...common, images: p.images ?? [], packing: p.packing ?? [], origin: p.origin ?? "", ingredients: p.ingredients ?? [], uses: p.uses ?? [], usage: p.usage ?? [], crops: p.crops ?? [] };
   return { ...common, brand: p.brand ?? "", keySpec: p.keySpec ?? "", specs: p.specs ?? [], highlights: p.highlights ?? [], art: p.art, images: p.images?.length ? p.images : undefined };
 }
@@ -249,10 +252,7 @@ export function ProductManager({ site, products, categories, brands, preview }: 
                   {site !== "phanbon" && <td className="px-3 py-2 text-hub-ink/75">{p.brand}</td>}
                   <td className="px-3 py-2 tabular-nums text-hub-ink/75">{site === "phanbon" ? p.sku : p.keySpec}</td>
                   <td className="px-3 py-2">
-                    <span className="flex gap-1">
-                      {p.featured && <span className="rounded bg-hub-blue-tint px-1.5 py-0.5 text-[12px] text-hub-blue">Bán chạy</span>}
-                      {p.isNew && <span className="rounded bg-hub-marigold-soft px-1.5 py-0.5 text-[12px] text-[#7a5200]">Mới</span>}
-                    </span>
+                    {p.flag && <ProductFlag flag={p.flag} size="sm" />}
                   </td>
                   <td className="py-2 pr-1">
                     <span data-tour={i === 0 ? "db-row-actions" : undefined} className="flex justify-end gap-0.5 opacity-60 transition-opacity group-hover:opacity-100">
@@ -547,12 +547,7 @@ function ProductPeek({ site, original, initial, categories, brands: _brands /* T
           </div>
 
           <div className="mt-6 space-y-6">
-            {/* TODO(BE): "featured" / "new" flags are not stored by the backend yet
-            <div data-tour="peek-flags" className="grid gap-2 sm:grid-cols-2">
-              <Toggle label="Bán chạy" hint="Lên khối nổi bật" checked={!!p.featured} onChange={set("featured")} />
-              <Toggle label="Hàng mới" hint="Gắn nhãn “Mới”" checked={!!p.isNew} onChange={set("isNew")} />
-            </div>
-            */}
+            <FlagField value={p.flag ?? ""} onChange={set("flag")} error={err("flag")} />
 
             {/* two descriptions: SHORT (card + top of the detail page) and LONG (the "Chi tiết sản phẩm" block) */}
             <div data-tour="peek-short" className="space-y-6">
@@ -642,6 +637,48 @@ function ProductPeek({ site, original, initial, categories, brands: _brands /* T
           </div>
         </div>
       </aside>
+    </div>
+  );
+}
+
+/**
+ * Product label (backend `flag`): free text up to 100 chars, with one-click suggestions.
+ * Shown as a badge in the top-left corner of the product card and photo. Empty = no badge.
+ */
+function FlagField({ value, onChange, error }: { value: string; onChange: (v: string) => void; error?: string }) {
+  const current = value.trim();
+  return (
+    <div data-tour="peek-flags" className="space-y-2">
+      <TextField
+        label="Nhãn sản phẩm"
+        value={value}
+        onChange={(v) => onChange(v.slice(0, 100))}
+        error={error}
+        recommended={FLAG_MAX_RECOMMENDED}
+        placeholder="Để trống nếu không cần nhãn"
+        hint="Hiện ở góc trên bên trái ảnh sản phẩm (thẻ danh sách và trang chi tiết). Nên ngắn: 1–3 chữ."
+      />
+      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Nhãn gợi ý">
+        {FLAG_SUGGESTIONS.map((s) => {
+          const on = current.toLowerCase() === s.toLowerCase();
+          return (
+            <button
+              key={s}
+              type="button"
+              aria-pressed={on}
+              onClick={() => onChange(on ? "" : s)}
+              className={cn("rounded-full border px-2.5 py-1 text-[12px] transition-colors", on ? "border-hub-blue bg-hub-blue-tint text-hub-blue" : "border-hub-line text-hub-ink/70 hover:bg-hub-canvas")}
+            >
+              {s}
+            </button>
+          );
+        })}
+        {current && (
+          <span className="ml-auto inline-flex items-center gap-2 text-[12px] text-hub-ink/50">
+            Xem trước <ProductFlag flag={current} size="sm" />
+          </span>
+        )}
+      </div>
     </div>
   );
 }

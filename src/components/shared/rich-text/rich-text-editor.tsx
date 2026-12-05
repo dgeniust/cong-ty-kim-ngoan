@@ -257,7 +257,9 @@ function Toolbar({ editor, article }: { editor: Editor; article: boolean }) {
   };
 
   return (
-    <div className="sticky top-0 z-10 border-b border-hub-line bg-hub-canvas/95 backdrop-blur">
+    // Fixed to the top of the editor box (not sticky): the text area below scrolls on its own (max 70vh),
+    // so the toolbar never floats over the content while the admin form scrolls.
+    <div className="relative z-10 shrink-0 border-b border-hub-line bg-hub-canvas">
       <div role="toolbar" aria-label="Định dạng văn bản" className="flex flex-wrap items-center gap-0.5 px-2 py-1.5">
         <select
           aria-label="Kiểu đoạn"

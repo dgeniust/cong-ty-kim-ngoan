@@ -37,6 +37,7 @@ export const fertilizerProductSchema = z.object({
   usage: lines,
   crops: lines,
   description: richText,
+  flag: text.max(100, "Tối đa 100 ký tự").optional(),
   featured: z.boolean().optional(),
   isNew: z.boolean().optional(),
 });
@@ -58,6 +59,7 @@ export const catalogProductSchema = z.object({
   description: richText,
   art: z.enum(ART_KINDS).default("tyre"),
   images: z.array(imagePath).max(10, "Tối đa 10 ảnh").optional(),
+  flag: text.max(100, "Tối đa 100 ký tự").optional(),
   featured: z.boolean().optional(),
   isNew: z.boolean().optional(),
 });

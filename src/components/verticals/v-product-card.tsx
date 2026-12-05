@@ -3,6 +3,7 @@ import { ArrowUpRight } from "lucide-react";
 import type { CatalogProduct } from "@/types/catalog";
 import { VERTICALS } from "@/lib/verticals";
 import { ProductVisual } from "./product-visual";
+import { ProductFlag } from "@/components/shared/product-flag";
 
 /** Notion-style product card: card background, hairline border, 12px corners, image in an 8px frame; the whole card is one link. */
 export function VProductCard({ product, headingLevel: Heading = "h3" }: { product: CatalogProduct; headingLevel?: "h2" | "h3" }) {
@@ -11,10 +12,7 @@ export function VProductCard({ product, headingLevel: Heading = "h3" }: { produc
     <article className="group relative flex h-full flex-col overflow-hidden rounded-xl bg-v-raise transition-shadow duration-300 hover:shadow-[0_12px_32px_-14px_rgb(0_0_0/0.28)]">
       <div className="relative m-1.5 mb-0">
         <ProductVisual name={product.name} art={product.art} image={product.images?.[0]} className="aspect-square !rounded-lg" artClassName="v-hover-zoom" />
-        <div className="absolute left-2.5 top-2.5 flex flex-wrap gap-1">
-          {/* TODO(BE): {product.isNew && <span className="rounded-full bg-v-pill px-2.5 py-0.5 text-micro font-medium text-v-on-pill">Mới</span>} */}
-          {/* TODO(BE): {product.featured && <span className="rounded-full bg-v-card px-2.5 py-0.5 text-micro font-medium text-v-fg">Bán chạy</span>} */}
-        </div>
+        <ProductFlag flag={product.flag} className="absolute left-2.5 top-2.5" />
       </div>
       <div className="flex flex-1 flex-col p-4">
 

@@ -11,6 +11,7 @@ import { Reveal } from "@/components/shared/reveal";
 import { ProductVisual } from "./product-visual";
 import { VPageHead } from "./v-page-head";
 import { VProductCard } from "./v-product-card";
+import { ProductFlag } from "@/components/shared/product-flag";
 import { VHeading } from "./v-section";
 import type { Vertical } from "@/lib/verticals";
 import type { CatalogProduct } from "@/types/catalog";
@@ -52,8 +53,9 @@ export function VProductDetailView({
       />
 
       <Container className="grid gap-10 py-12 md:py-16 lg:grid-cols-2 lg:gap-16">
-        <div className="lg:sticky lg:top-28 lg:self-start">
+        <div className="relative lg:sticky lg:top-28 lg:self-start">
           <ProductVisual name={product.name} art={product.art} image={product.images?.[0]} preload sizes="(min-width: 1024px) 50vw, 100vw" className="animate-rise aspect-square" />
+          <ProductFlag flag={product.flag} className="absolute left-4 top-4" />
         </div>
 
         {/* SHORT part: identity, key spec, short description, highlights, quote box */}

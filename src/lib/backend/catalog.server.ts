@@ -59,6 +59,16 @@ export const fetchCategories = cache((site: VerticalId) => serverApi.categories.
 /* ------------------------------- fertilizer ------------------------------- */
 
 /**
+ * Backend `flag` (free-text label, "" when none) → `flag` for the badge, plus the sort hints the pages
+ * already use: every labelled product counts as `featured` (shown first in "Nổi bật"/home lists) and a
+ * label containing "mới" also as `isNew` ("Mới nhất" sort).
+ */
+function flagFields(raw: string | undefined): { flag?: string; featured: boolean; isNew: boolean } {
+  const flag = raw?.trim() || undefined;
+  return { flag, featured: !!flag, isNew: !!flag && /mới/i.test(flag) };
+}
+
+/**
  * Backend product → fertilizer view model. Only backend data is used (no sample/local data).
  * Fields the UI type requires but the backend does not have yet are left empty – their UI is commented
  * out (see docs/BE-GAPS-CHECKLIST.md, `TODO(BE)` in the code).
@@ -71,6 +81,7 @@ export function toFertilizerProduct(be: ProductListItem | BeProduct): Product {
     categorySlug: be.category?.slug ?? "",
     categoryName: be.category?.name,
     shortDescription: be.short_description,
+    ...flagFields(be.flag),
     // permanent same-origin links instead of 16-min presigned ones (lib/media/url.ts)
     images: (be.images ?? []).map((u) => toMediaUrl(u)),
     // rich-text HTML (legacy plain text → paragraphs); sanitized where it is rendered (RichTextContent)
@@ -118,6 +129,7 @@ export function toCatalogProduct(site: "lopxe" | "satthep", be: ProductListItem 
     categorySlug: be.category?.slug ?? "",
     categoryName: be.category?.name,
     shortDescription: be.short_description,
+    ...flagFields(be.flag),
     images: be.images?.length ? be.images.map((u) => toMediaUrl(u)) : undefined,
     // rich-text HTML (legacy plain text → paragraphs); sanitized where it is rendered (RichTextContent)
     description: "long_description" in be ? toRichHtml(be.long_description) : "",

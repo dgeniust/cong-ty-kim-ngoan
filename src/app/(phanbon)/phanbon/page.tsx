@@ -38,7 +38,7 @@ import { BrandText } from "@/components/shared/brand-text";
  * stock media live in constants/phanbon-media.ts.
  */
 
-const toLabel = (p: Product): LabelProduct => ({ slug: p.slug, name: p.name, categorySlug: p.categorySlug, categoryName: p.categoryName, shortDescription: p.shortDescription, images: p.images, ingredients: p.ingredients, crops: p.crops, packing: p.packing, featured: p.featured, isNew: p.isNew });
+const toLabel = (p: Product): LabelProduct => ({ slug: p.slug, name: p.name, categorySlug: p.categorySlug, categoryName: p.categoryName, shortDescription: p.shortDescription, images: p.images, ingredients: p.ingredients, crops: p.crops, packing: p.packing, flag: p.flag, featured: p.featured, isNew: p.isNew });
 
 function SectionHead({ id, no, kicker, title, lead, action }: { id: string; no: string; kicker: string; title: React.ReactNode; lead?: string; action?: React.ReactNode }) {
   return (
@@ -156,7 +156,8 @@ export default async function HomePage() {
                 </Link>
               </Button>
             </nav>
-            <ul className="grid gap-4 sm:grid-cols-2 lg:col-span-9 xl:grid-cols-3">
+            {/* content-start: rows keep the height of their cards instead of stretching to the tall category list */}
+            <ul className="grid content-start gap-4 sm:grid-cols-2 lg:col-span-9 xl:grid-cols-3">
               {featured.map((p, i) => (
                 <Reveal as="li" key={p.slug} delay={(i % 3) * 70} className={cn(i >= 4 && "max-sm:hidden")}>
                   <NpkLabel product={toLabel(p)} />

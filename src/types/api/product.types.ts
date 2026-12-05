@@ -16,6 +16,8 @@ export interface ProductListItem {
   slug: string;
   category_id: number;
   short_description: string;
+  /** Free-text label, max 100 chars, `""` when none (e.g. "Bán chạy", "Hàng mới"). Shown as a badge. */
+  flag?: string;
   /** Short-lived presigned GET URLs (~960 s). Never persist them. `[]` when the product has no image. */
   images: string[];
   created_at: IsoDateTime;
@@ -78,6 +80,8 @@ export interface ProductCreateInput {
   short_description: string;
   /** Required, may be empty. */
   long_description: string;
+  /** Optional label, max 100 chars (`""` = none). */
+  flag?: string;
   /** Up to 10 files, each <= 5 000 000 bytes (JPEG/PNG/GIF/WebP/AVIF). */
   images?: File[];
 }
@@ -96,6 +100,8 @@ export interface ProductUpdateInput {
   category_id?: number;
   short_description?: string;
   long_description?: string;
+  /** Omitted = keep, `""` = remove the label. */
+  flag?: string;
   images?: File[];
   image_plan?: ImagePlanItem[];
 }

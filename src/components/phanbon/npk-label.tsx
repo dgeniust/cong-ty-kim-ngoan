@@ -3,8 +3,9 @@ import { ArrowRight } from "lucide-react";
 import type { Product } from "@/types/phanbon";
 import { cn } from "@/lib/utils";
 import { SmartImage } from "@/components/shared/smart-image";
+import { ProductFlag } from "@/components/shared/product-flag";
 
-export type LabelProduct = Pick<Product, "slug" | "name" | "categorySlug" | "categoryName" | "shortDescription" | "images" | "ingredients" | "crops" | "packing" | "featured" | "isNew">;
+export type LabelProduct = Pick<Product, "slug" | "name" | "categorySlug" | "categoryName" | "shortDescription" | "images" | "ingredients" | "crops" | "packing" | "flag" | "featured" | "isNew">;
 
 const NUTRIENT = [
   { key: "Đạm", short: "N", bar: "bg-brand-500" },
@@ -49,7 +50,6 @@ export function NpkLabel({ product: p, className }: { product: LabelProduct; cla
       <div className={cn("relative px-5 pb-4 pt-4", isDrug ? "bg-brand-100 text-brand-900" : "bg-brand-900 text-white")}>
         <p className={cn("flex items-center justify-between gap-3 text-caption", isDrug ? "text-brand-800" : "text-white/70")}>
           <span className="truncate">{category}</span>
-          {/* TODO(BE): {p.featured && <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-micro font-semibold", isDrug ? "bg-brand-900 text-white" : "bg-sun-300 text-brand-900")}>Bán chạy</span>} */}
         </p>
         {/* formula / main ingredient: derived from `ingredients` – not in the backend yet */}
         {/* TODO(BE): not in the backend yet
@@ -71,15 +71,17 @@ export function NpkLabel({ product: p, className }: { product: LabelProduct; cla
         */}
       </div>
 
-      {/* product photo from the backend (first image), or the branded placeholder */}
-      <div className="relative aspect-[4/3] overflow-hidden bg-brand-100">
+      {/* product photo from the backend (first image), or the branded placeholder.
+          object-contain + padding: packshots (bags, bottles) are shown whole – never cut at the top/bottom. */}
+      <div className="relative aspect-[4/3] overflow-hidden bg-white">
         <SmartImage
           src={p.images[0]}
           alt={p.name}
           fill
           sizes="(min-width: 1280px) 22vw, (min-width: 768px) 30vw, 90vw"
-          className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+          className="object-contain p-3 transition-transform duration-700 ease-out group-hover:scale-[1.04]"
         />
+        <ProductFlag flag={p.flag} className="absolute left-3 top-3" />
       </div>
 
       <div className="flex flex-1 flex-col p-5">

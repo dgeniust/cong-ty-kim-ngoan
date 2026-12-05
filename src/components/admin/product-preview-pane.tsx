@@ -39,6 +39,7 @@ const toFertilizer = (p: AdminProduct): Product => ({
   uses: p.uses ?? [],
   usage: p.usage ?? [],
   crops: p.crops ?? [],
+  flag: p.flag?.trim() || undefined,
   featured: p.featured,
   isNew: p.isNew,
 });
@@ -57,6 +58,7 @@ const toCatalog = (site: "lopxe" | "satthep", p: AdminProduct): CatalogProduct =
   specs: p.specs ?? [],
   highlights: p.highlights ?? [],
   art: p.art ?? (site === "lopxe" ? "tyre" : "rebar"),
+  flag: p.flag?.trim() || undefined,
   featured: p.featured,
   isNew: p.isNew,
 });

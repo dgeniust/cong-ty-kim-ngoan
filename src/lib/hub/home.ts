@@ -43,7 +43,7 @@ export function buildStats(home: HubHome, company: Company): Stat[] {
 /* ------------------------------------------------------------------ products: one showroom per sector */
 
 /** One featured product line: real photo if available, else the `art` drawing; `use` = application (crops). */
-export type SpotlightLine = { name: string; group: string; spec?: string; use?: string; href: string; image?: string; art?: ArtKind };
+export type SpotlightLine = { name: string; group: string; spec?: string; use?: string; href: string; image?: string; /** product packshot → shown whole (object-contain) */ packshot?: boolean; flag?: string; art?: ArtKind };
 
 /** Real crop photo for fertilizer lines (no bag shots yet) – based on the product's first crop. */
 const CROP_IMAGE: Record<string, string> = {
@@ -83,6 +83,8 @@ export async function buildSpotlights(home: HubHome, verticals: Verticals, ferti
       use: p.crops.slice(0, 3).join(", "),
       href: `${verticals.phanbon.base}/san-pham/${p.slug}`,
       image: p.images.find((src) => !PLACEHOLDER_IMAGE.test(src)) ?? cropImage(p.crops),
+      packshot: p.images.some((src) => !PLACEHOLDER_IMAGE.test(src)),
+      flag: p.flag,
     })),
     lopxe: [...tyres].sort(byHighlight).map((p) => ({
       name: p.name,
@@ -90,6 +92,8 @@ export async function buildSpotlights(home: HubHome, verticals: Verticals, ferti
       spec: p.keySpec,
       href: `${verticals.lopxe.base}/san-pham/${p.slug}`,
       image: p.images?.[0],
+      packshot: !!p.images?.length,
+      flag: p.flag,
       art: p.art,
     })),
     satthep: [...steels].sort(byHighlight).map((p) => ({
@@ -98,6 +102,8 @@ export async function buildSpotlights(home: HubHome, verticals: Verticals, ferti
       spec: p.keySpec,
       href: `${verticals.satthep.base}/san-pham/${p.slug}`,
       image: p.images?.[0],
+      packshot: !!p.images?.length,
+      flag: p.flag,
       art: p.art,
     })),
   };

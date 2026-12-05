@@ -20,12 +20,13 @@
  *  - until a large photo is ready, its (already loaded) thumbnail is shown blurred instead of an empty box.
  */
 import { useEffect, useState } from "react";
+import { ProductFlag } from "@/components/shared/product-flag";
 import { SmartImage } from "@/components/shared/smart-image";
 import { cn } from "@/lib/utils";
 
 const MAIN_SIZES = "(min-width: 1024px) 50vw, 100vw";
 
-export function ProductGallery({ images, alt }: { images: string[]; alt: string }) {
+export function ProductGallery({ images, alt, flag }: { images: string[]; alt: string; /** label badge, top-left of the main photo */ flag?: string }) {
   const [active, setActive] = useState(0);
   // which large photos are mounted (requested) and which have finished loading
   const [warm, setWarm] = useState<Set<number>>(() => new Set([0]));
@@ -53,7 +54,8 @@ export function ProductGallery({ images, alt }: { images: string[]; alt: string 
 
   return (
     <div className="space-y-4 lg:sticky lg:top-28 lg:self-start">
-      <div className="relative aspect-square overflow-hidden rounded-lg bg-surface">
+      {/* white + object-contain: packshots are shown whole, like on the cards */}
+      <div className="relative aspect-square overflow-hidden rounded-lg bg-white ring-1 ring-brand-900/5">
         {/* placeholder while the active large photo is not ready yet: its thumbnail, blurred (already cached) */}
         {active !== 0 && !ready.has(active) && (
           <SmartImage src={images[active]} alt="" aria-hidden fill sizes="120px" className="scale-105 object-cover blur-md" />
@@ -71,10 +73,11 @@ export function ProductGallery({ images, alt }: { images: string[]; alt: string 
               aria-hidden={i !== active || undefined}
               onLoad={() => setReady((r) => (r.has(i) ? r : new Set(r).add(i)))}
               // photo 1 is visible straight away (server-rendered LCP); the others appear once loaded
-              className={cn("object-cover transition-opacity duration-200", i === active && (i === 0 || ready.has(i)) ? "opacity-100" : "opacity-0")}
+              className={cn("object-contain p-4 transition-opacity duration-200", i === active && (i === 0 || ready.has(i)) ? "opacity-100" : "opacity-0")}
             />
           ) : null,
         )}
+        <ProductFlag flag={flag} className="absolute left-4 top-4 z-10" />
       </div>
       {images.length > 1 && (
         <div className="grid grid-cols-4 gap-3" role="group" aria-label="Chọn ảnh sản phẩm">

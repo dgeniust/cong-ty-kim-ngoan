@@ -51,7 +51,7 @@ export function PbProductDetailView({
         </Container>
 
         <Container className="grid grid-cols-[minmax(0,1fr)] gap-10 pb-16 pt-8 md:pb-24 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-16">
-          <ProductGallery images={product.images} alt={product.name} />
+          <ProductGallery images={product.images} alt={product.name} flag={product.flag} />
 
           <div className="lg:pt-2">
             <div className="flex flex-wrap items-center gap-2">

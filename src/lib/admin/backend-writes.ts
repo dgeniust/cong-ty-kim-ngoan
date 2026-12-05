@@ -93,7 +93,7 @@ async function asResult(run: () => Promise<{ slug?: string } | void>): Promise<W
 /* ================================ products ================================ */
 
 /** `description` is rich-text HTML from the editor (sanitized before it is sent). */
-export type ProductCore = { slug: string; name: string; categorySlug: string; shortDescription: string; description: string; images?: string[] };
+export type ProductCore = { slug: string; name: string; categorySlug: string; shortDescription: string; description: string; flag?: string; images?: string[] };
 
 async function findBackendProduct(site: VerticalId, slug: string): Promise<BeAdminProduct | null> {
   try {
@@ -111,11 +111,11 @@ async function findBackendProduct(site: VerticalId, slug: string): Promise<BeAdm
  * detail API). Opening the form with list data would show an empty long description and the next save
  * would wipe it on the backend.
  */
-export async function loadProductForEdit(site: VerticalId, slug: string): Promise<{ ok: true; product: { shortDescription: string; description: string; images: string[] } } | { ok: false; error: string }> {
+export async function loadProductForEdit(site: VerticalId, slug: string): Promise<{ ok: true; product: { shortDescription: string; description: string; flag: string; images: string[] } } | { ok: false; error: string }> {
   try {
     const p = await browserApi.products.getBySlug(slug, undefined, { fresh: true });
     if (p.site_type !== SITE_TYPE_OF[site]) return { ok: false, error: "Sản phẩm không thuộc chuyên trang này." };
-    return { ok: true, product: { shortDescription: p.short_description, description: toRichHtml(p.long_description), images: (p.images ?? []).map((u) => toMediaUrl(u)) } };
+    return { ok: true, product: { shortDescription: p.short_description, description: toRichHtml(p.long_description), flag: p.flag ?? "", images: (p.images ?? []).map((u) => toMediaUrl(u)) } };
   } catch (e) {
     return { ok: false, error: isApiError(e) && e.status === 404 ? "Sản phẩm không còn trên hệ thống – tải lại trang." : fieldOf(e).message };
   }
@@ -134,6 +134,8 @@ export function saveProduct(site: VerticalId, input: ProductCore, originalSlug: 
       slug: input.slug,
       category_id: category.id,
       short_description: input.shortDescription,
+      // label badge ("" removes it)
+      flag: (input.flag ?? "").trim(),
       // only the allowlisted HTML reaches the backend ("" when visually empty); pages sanitize again on render
       long_description: sanitizeRichTextClient(input.description),
     };

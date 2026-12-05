@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SmartImage } from "@/components/shared/smart-image";
+import { ProductFlag } from "@/components/shared/product-flag";
 import type { Product } from "@/types/phanbon";
 
 /** Whole card is one link target (stretched link on the title) – bigger hit area, single tab stop. */
@@ -9,21 +10,17 @@ export function ProductCard({ product, headingLevel = "h3", priority = false }: 
   const category = product.categoryName;
   return (
     <article className="group relative flex flex-col">
-      <div className="relative aspect-square overflow-hidden rounded-2xl bg-surface">
+      {/* white + object-contain: packshots are shown whole (no cut top/bottom) */}
+      <div className="relative aspect-square overflow-hidden rounded-2xl bg-white ring-1 ring-brand-900/5">
         <SmartImage
           src={product.images[0]}
           alt={product.name}
           fill
           loading={priority ? "eager" : undefined}
           sizes="(min-width: 1280px) 18vw, (min-width: 768px) 30vw, 50vw"
-          className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+          className="object-contain p-3 transition-transform duration-700 ease-out group-hover:scale-[1.04]"
         />
-        {(product.isNew || product.featured) && (
-          <div className="absolute left-3 top-3 flex gap-1.5">
-            {/* TODO(BE): {product.isNew && <Badge variant="sun">Mới</Badge>} */}
-            {/* TODO(BE): {product.featured && <Badge variant="glass">Bán chạy</Badge>} */}
-          </div>
-        )}
+        <ProductFlag flag={product.flag} className="absolute left-3 top-3" />
       </div>
       <div className="flex flex-1 flex-col pt-4 sm:pt-5">
         {category && <p className="text-caption font-medium leading-snug text-brand-600">{category}</p>}

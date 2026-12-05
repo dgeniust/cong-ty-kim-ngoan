@@ -6,6 +6,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Phone } from "lucide-react";
 import { ProductArt } from "@/components/shared/product-art";
+import { ProductFlag } from "@/components/shared/product-flag";
+import { SmartImage } from "@/components/shared/smart-image";
 import type { Spotlight } from "@/lib/hub/home";
 import { cn } from "@/lib/utils";
 import { SlideArrow } from "@/components/hub/ui";
@@ -149,13 +151,22 @@ export function SpotlightTabs({ items }: { items: Spotlight[] }) {
             {cur.lines.map((line) => (
               <li key={line.href}>
                 <Link href={line.href} className="group flex h-full flex-col overflow-hidden rounded-lg bg-white shadow-sm transition-shadow duration-300 hover:shadow-[0_16px_36px_-18px_rgb(19_42_30/0.35)]">
-                  <span className={cn("relative block aspect-[4/3] overflow-hidden", st.tint)}>
+                  <span className={cn("relative block aspect-[4/3] overflow-hidden", line.packshot ? "bg-white" : st.tint)}>
                     {line.image ? (
-                      <Image src={line.image} alt={line.name} fill sizes="(min-width: 1024px) 280px, (min-width: 640px) 45vw, 100vw" className="object-cover transition-transform duration-700 ease-soft group-hover:scale-105" />
+                      // SmartImage: placeholder instead of a broken image / alt text, retries the original on error
+                      <SmartImage
+                        src={line.image}
+                        alt={line.name}
+                        fill
+                        sizes="(min-width: 1024px) 280px, (min-width: 640px) 45vw, 100vw"
+                        className={cn("transition-transform duration-700 ease-soft group-hover:scale-105", line.packshot ? "object-contain p-3" : "object-cover")}
+                      />
                     ) : (
                       line.art && <ProductArt kind={line.art} title={line.name} className="absolute inset-0 m-auto !size-[72%] transition-transform duration-500 ease-soft group-hover:scale-105" />
                     )}
-                    <span className={cn("absolute left-3 top-3 rounded-full px-2.5 py-0.5 text-[11px] font-semibold", st.badge)}>{line.group}</span>
+                    {/* label top-left (backend flag), group top-right */}
+                    <ProductFlag flag={line.flag} size="sm" className="absolute left-3 top-3" />
+                    <span className={cn("absolute right-3 top-3 max-w-[60%] truncate rounded-full px-2.5 py-0.5 text-[11px] font-semibold", st.badge)}>{line.group}</span>
                   </span>
                   <span className="flex flex-1 flex-col p-4">
                     <span className={cn("flex items-start justify-between gap-2 text-body font-semibold leading-snug text-mv-ink transition-colors", st.hover)}>

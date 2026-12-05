@@ -22,6 +22,8 @@ export type Product = {
   crops: string[];
   /** Long description as rich-text HTML (backend `long_description`; legacy plain text is converted). */
   description: string;
+  /** Label from the backend `flag` ("Bán chạy", "Hàng mới"…), shown as a badge top-left. */
+  flag?: string;
   featured?: boolean;
   isNew?: boolean;
   /** Backend product id (set when the product comes from the API). */
