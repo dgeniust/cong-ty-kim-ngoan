@@ -172,6 +172,9 @@ Sản phẩm, danh mục, tin tức và lời nhắn liên hệ vẫn dùng API 
 - Đo lại khi sửa sản phẩm 63 giây: **0 request** contact (trước: cứ 60 giây 1 request).
 
 **Ảnh lần đầu tải chậm / phải reload mới thấy:**
+
+> ⚠️ Đã thay bằng giải pháp triệt để ở nhánh `media/v1`: link cố định `/media/…` + thu nhỏ sẵn ảnh. Các bản vá bên dưới (`expireTime`, 420 giây, `router.refresh`) đã được gỡ – xem `docs/ANH-MEDIA.md`.
+
 - Nguyên nhân chính:
   - link ảnh của backend là link có chữ ký, **hết hạn sau 16 phút** (`X-Amz-Expires=960`);
   - Next.js/Vercel mặc định được phép phát lại trang cũ (stale) tới **1 năm** → khách vào sau một lúc vắng sẽ nhận trang cũ chứa link ảnh đã hết hạn → ảnh lỗi, reload (lúc trang đã dựng lại) mới thấy;

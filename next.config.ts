@@ -1,5 +1,4 @@
 import type { NextConfig } from "next";
-import { OPTIMIZED_IMAGE_HOSTS } from "./src/lib/image-hosts";
 import { resolveApiOrigin } from "./src/lib/api-origin";
 
 const IS_PROD = process.env.NODE_ENV === "production";
@@ -33,28 +32,27 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  // Pages that show backend images are rebuilt in the background (ISR, 420 s – lib/api/cache.ts). By default
-  // Next.js / the CDN may serve such a page STALE for up to a year after it was built – but the image links inside
-  // it are presigned and EXPIRE after 16 min (X-Amz-Expires=960). A visitor arriving after a quiet period then got
-  // a page whose photos no longer load until they reload (tester report). Max 13 min keeps every served link valid.
-  expireTime: 780,
   // The browser calls the backend directly (admin + contact form). Public URL, not a secret.
   env: { NEXT_PUBLIC_API_ORIGIN: API_ORIGIN },
   experimental: {
     agentFeedback: true,
   },
   images: {
-    // WebP only: the first request of every new size/photo is resized on the fly, and AVIF encoding is several
-    // times slower than WebP – it made product photos appear 2–3 s after a click (tester report). WebP is
+    // WebP only: AVIF encoding is several times slower than WebP (first resize of a photo), and WebP is
     // supported by every current browser and is still far smaller than the JPEG/PNG originals.
     formats: ["image/webp"],
     qualities: [75, 82],
+    // Fewer widths = fewer variants to resize per photo (each one is warmed in advance – lib/media/warm.server.ts,
+    // which lists the same widths from 128 up). 1920 covers full-width photos on 2× phones and desktops.
+    deviceSizes: [640, 828, 1080, 1200, 1920],
+    imageSizes: [32, 64, 128, 256, 384],
+    // Every optimized source is a permanent link (public/ files, /media/… backend photos, /anh-noi-dung/…),
+    // so variants can be kept long: a changed photo always has a new link.
     minimumCacheTTL: 60 * 60 * 24 * 30,
-    // Presigned bucket URLs change their signature every ~15 min, and each new URL is a new cache entry.
-    // Least-recently-used entries are evicted above this size (default would be 50 % of the free disk).
+    // Least-recently-used variants are evicted above this size when self-hosted (default: 50 % of free disk).
     maximumDiskCacheSize: 1_000_000_000,
-    // Backend bucket (presigned product/news images). Same list as SmartImage – lib/image-hosts.ts.
-    remotePatterns: OPTIMIZED_IMAGE_HOSTS.map((hostname) => ({ protocol: "https" as const, hostname, pathname: "/**" })),
+    // No remotePatterns: backend photos are optimized through the same-origin /media/… route, never straight
+    // from the bucket (its presigned links change every few minutes – see lib/media/url.ts).
   },
 
   //block trang lốp xe và sắt thép khi deploy lên Vercel (chỉ cho phép truy cập trang phân bón)

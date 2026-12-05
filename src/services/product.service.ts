@@ -19,11 +19,12 @@ export function createProductService(t: ApiTransport) {
      * `order`(asc|desc), `category_id`(exact category, children NOT included), `site_type`.
      * Output: `200 ProductPage { items, page, per_page, total, pages }` (items without long_description).
      * Errors: 422, 500.
-     * Flow: query serialized → server: cached 60 s (presigned image URLs), tag `products`, retried on
+     * Flow: query serialized → server: cached (lib/api/cache.ts), tag `products`, retried on
      * transient errors → browser: direct to the backend, cancelled when filters change.
      */
-    list(query: ProductListQuery = {}, signal?: AbortSignal) {
-      return t.request<ProductPage>({ path: `${API_PREFIX}/products`, query: { ...query }, signal, cache: cacheHints });
+    list(query: ProductListQuery = {}, signal?: AbortSignal, opts: { fresh?: boolean } = {}) {
+      // `fresh` bypasses the data cache (lib/media: freshly signed image links are needed).
+      return t.request<ProductPage>({ path: `${API_PREFIX}/products`, query: { ...query }, signal, cache: opts.fresh ? "no-store" : cacheHints });
     },
 
     /**

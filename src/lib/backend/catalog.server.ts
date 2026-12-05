@@ -8,7 +8,8 @@ import "server-only";
  *
  * Endpoints: GET /api/v1/products (paginated, 100/page), GET /api/v1/products/{slug},
  *            GET /api/v1/categories?site_type=  — all public, cached in the Next.js data cache
- *            (tag `products` 60 s / `categories` 600 s, see lib/api/cache.ts).
+ *            (tags `products` / `categories`, see lib/api/cache.ts).
+ *            Image links are rewritten to permanent `/media/…` links (lib/media/url.ts).
  */
 import { cache } from "react";
 import { MAX_PER_PAGE } from "@/lib/api/constants";
@@ -20,6 +21,7 @@ import type { Category as BeCategory, Product as BeProduct, ProductListItem } fr
 import type { ArtKind, CatalogCategory, CatalogProduct } from "@/types/catalog";
 import type { Category, Product } from "@/types/phanbon";
 import { toRichHtml } from "@/lib/rich-text/format";
+import { toMediaUrl } from "@/lib/media/url";
 
 /** Upper bound of pages read per site (100 items each). Raise if a catalog grows beyond it. */
 const MAX_PAGES = 10;
@@ -69,7 +71,8 @@ export function toFertilizerProduct(be: ProductListItem | BeProduct): Product {
     categorySlug: be.category?.slug ?? "",
     categoryName: be.category?.name,
     shortDescription: be.short_description,
-    images: be.images ?? [],
+    // permanent same-origin links instead of 16-min presigned ones (lib/media/url.ts)
+    images: (be.images ?? []).map((u) => toMediaUrl(u)),
     // rich-text HTML (legacy plain text → paragraphs); sanitized where it is rendered (RichTextContent)
     description: "long_description" in be ? toRichHtml(be.long_description) : "",
     // TODO(BE): not in the backend yet
@@ -115,7 +118,7 @@ export function toCatalogProduct(site: "lopxe" | "satthep", be: ProductListItem 
     categorySlug: be.category?.slug ?? "",
     categoryName: be.category?.name,
     shortDescription: be.short_description,
-    images: be.images?.length ? be.images : undefined,
+    images: be.images?.length ? be.images.map((u) => toMediaUrl(u)) : undefined,
     // rich-text HTML (legacy plain text → paragraphs); sanitized where it is rendered (RichTextContent)
     description: "long_description" in be ? toRichHtml(be.long_description) : "",
     // TODO(BE): not in the backend yet

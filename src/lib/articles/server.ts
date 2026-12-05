@@ -3,6 +3,7 @@ import { cache } from "react";
 import { getWebContent } from "@/lib/common/server";
 import { sanitizeRichText } from "@/lib/rich-text/sanitize.server";
 import { externalizeInlineImages } from "@/lib/rich-text/inline-images.server";
+import { toMediaUrl } from "@/lib/media/url";
 import { fetchPublishedNews, fetchPublishedNewsItem, toArticle, type BeArticle } from "@/lib/backend/news.server";
 import type { Article, ArticleSection } from "@/types/phanbon";
 import type { ArticleSite, StoredArticle } from "./schema";
@@ -36,10 +37,16 @@ export async function countArticles(site: ArticleSite): Promise<{ published: num
   return { published: news.length + local.length - drafts, drafts, total: news.length + local.length };
 }
 
+/** Backend news → article for public pages: the cover uses the permanent `/media/…` link (lib/media/url.ts). */
+function publicArticle(site: ArticleSite, n: Parameters<typeof toArticle>[1]): BeArticle {
+  const a = toArticle(site, n);
+  return { ...a, cover: toMediaUrl(a.cover) };
+}
+
 /** Published articles of a site (optionally one section), newest first – what the website shows. */
 export async function getPublishedArticles(site: ArticleSite, section?: ArticleSection): Promise<BeArticle[]> {
   const local = (await getLocalArticles(site)).filter((a) => !a.draft && (!section || a.section === section));
-  const news = !section || section === "tin-tuc" ? (await fetchPublishedNews(site)).map((n) => toArticle(site, n)) : [];
+  const news = !section || section === "tin-tuc" ? (await fetchPublishedNews(site)).map((n) => publicArticle(site, n)) : [];
   return [...news, ...local].sort(newestFirst);
 }
 
@@ -52,7 +59,7 @@ export async function getPublishedArticle(site: ArticleSite, section: ArticleSec
   if (section === "tin-tuc") {
     const be = await fetchPublishedNewsItem(site, slug);
     if (!be) return undefined;
-    const article = toArticle(site, be);
+    const article = publicArticle(site, be);
     // the backend stores the body as-is: sanitize with the "article" allowlist before any page renders it
     // images stored as text in the body are served from /anh-noi-dung/tin-tuc/… (cacheable), not inside the page
     return { ...article, html: externalizeInlineImages(sanitizeRichText(article.html, "article"), { kind: "tin-tuc", slug }) };

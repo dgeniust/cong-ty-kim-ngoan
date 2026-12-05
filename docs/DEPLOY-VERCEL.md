@@ -12,6 +12,7 @@ Vào Vercel → Project → **Settings → Environment Variables**.
 | --- | --- | --- | :---: | --- |
 | `NEXT_PUBLIC_SITE_URL` | ✓ | (tuỳ chọn) | ✓ | Tên miền chính thức, không có `/` ở cuối, ví dụ `https://cong-ty-kim-ngoan.vercel.app` hoặc tên miền riêng. Dùng cho canonical, sitemap, robots, Open Graph. Phải trùng tên miền khai báo với Google Search Console. |
 | `API_ORIGIN` | ✓ | ✓ | (nên đặt) | `https://backend-phanbon-production.up.railway.app` (không kèm `/api/v1`). Bỏ trống thì code tự dùng đúng giá trị này. |
+| `CRON_SECRET` | ✓ | – | ✓ | Chuỗi ngẫu nhiên ≥ 16 ký tự (ví dụ `openssl rand -hex 24`). Bảo vệ `/api/media/warm` – việc thu nhỏ sẵn ảnh mỗi đêm (Vercel Cron trong `vercel.json` tự gửi kèm). Chi tiết: `docs/ANH-MEDIA.md`. |
 | `DATA_DIR` | – | – | – | **Không còn dùng** – xoá nếu còn (nội dung lưu trên backend). |
 
 **Biến cần xoá nếu còn:**
@@ -74,6 +75,10 @@ Sau lần deploy đầu: Admin → **Nội dung website** → bấm **"Lưu mặ
 9. Thêm ảnh sản phẩm từ máy → Lưu → ảnh hiện trên trang sản phẩm.
 10. Gửi thử form liên hệ ngoài website → Admin → Lời nhắn liên hệ thấy lời nhắn mới → Xoá.
 11. Bấm **Đăng xuất**, rồi mở lại `/admin/san-pham/phanbon`: phải chuyển sang trang đăng nhập.
+12. Thu nhỏ sẵn toàn bộ ảnh (làm 1 lần sau mỗi lần deploy):
+    `curl -H "Authorization: Bearer <CRON_SECRET>" https://<tên-miền>/api/media/warm` → trả về số ảnh đã xử lý.
+13. Mở một trang sản phẩm, F12 → Network → lọc `media`: link ảnh dạng `/_next/image?url=%2Fmedia%2F…`, không còn
+    link `storageapi.dev`; tải lại trang, cột Size hiện `(disk cache)` hoặc thời gian vài ms.
 
 ---
 

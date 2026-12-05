@@ -28,6 +28,7 @@ import type { VerticalId } from "@/lib/verticals";
 import type { AdminProduct as BeAdminProduct, ImagePlanItem } from "@/types/api";
 import { pendingImage } from "./pending-images";
 import { optimizeImage } from "@/services/upload.service";
+import { imageKey, toMediaUrl } from "@/lib/media/url";
 
 /** Thrown for problems that belong to one form field. */
 class FieldError extends Error {
@@ -36,8 +37,6 @@ class FieldError extends Error {
   }
 }
 
-/** URL without query/hash — presigned URLs change their signature, not their path. */
-const stripQuery = (u: string) => u.split(/[?#]/)[0];
 
 /** Turn an image reference of the form into a File to upload (see file header). */
 async function toFile(src: string, field: string): Promise<File> {
@@ -116,7 +115,7 @@ export async function loadProductForEdit(site: VerticalId, slug: string): Promis
   try {
     const p = await browserApi.products.getBySlug(slug, undefined, { fresh: true });
     if (p.site_type !== SITE_TYPE_OF[site]) return { ok: false, error: "Sản phẩm không thuộc chuyên trang này." };
-    return { ok: true, product: { shortDescription: p.short_description, description: toRichHtml(p.long_description), images: p.images ?? [] } };
+    return { ok: true, product: { shortDescription: p.short_description, description: toRichHtml(p.long_description), images: (p.images ?? []).map((u) => toMediaUrl(u)) } };
   } catch (e) {
     return { ok: false, error: isApiError(e) && e.status === 404 ? "Sản phẩm không còn trên hệ thống – tải lại trang." : fieldOf(e).message };
   }
@@ -146,11 +145,11 @@ export function saveProduct(site: VerticalId, input: ProductCore, originalSlug: 
       await browserApi.products.create({ ...core, images: files });
       return { slug: input.slug };
     }
-    const byPath = new Map(existing.image_items.map((i) => [stripQuery(i.url), i.id]));
+    const byPath = new Map(existing.image_items.map((i) => [imageKey(i.url), i.id]));
     const files: File[] = [];
     const plan: ImagePlanItem[] = [];
     for (const src of images) {
-      const id = byPath.get(stripQuery(src));
+      const id = byPath.get(imageKey(src));
       if (id !== undefined) plan.push({ image_id: id });
       else {
         files.push(await toFile(src, "images"));
@@ -207,7 +206,7 @@ export function saveNews(site: ArticleSite, article: StoredArticle, originalSlug
   return asResult(async () => {
     const existing = originalSlug ? await findBackendNews(site, originalSlug) : null;
     const cover = article.cover?.trim();
-    const keepCover = !!cover && !!existing?.thumbnail && stripQuery(existing.thumbnail) === stripQuery(cover);
+    const keepCover = !!cover && !!existing?.thumbnail && imageKey(existing.thumbnail) === imageKey(cover);
     const input = {
       site_type: SITE_TYPE_OF[site],
       title: article.title,

@@ -17,10 +17,11 @@ export function createNewsService(t: ApiTransport) {
      * Endpoint & Method: `GET /api/v1/news` — "Danh sách tin công khai đã xuất bản" (Public).
      * Input (query): `page`, `per_page`(<=100), `sort_by`(id|title|published_at|created_at|updated_at), `order`, `site_type`.
      * Output: `200 NewsPage` (items without `content`). Errors: 422, 500.
-     * Flow: server cache 60 s (presigned thumbnails), tag `news`.
+     * Flow: server cache (lib/api/cache.ts), tag `news`.
      */
-    list(query: NewsListQuery = {}, signal?: AbortSignal) {
-      return t.request<NewsPage>({ path: `${API_PREFIX}/news`, query: { ...query }, signal, cache: cacheHints });
+    list(query: NewsListQuery = {}, signal?: AbortSignal, opts: { fresh?: boolean } = {}) {
+      // `fresh` bypasses the data cache (lib/media: freshly signed image links are needed).
+      return t.request<NewsPage>({ path: `${API_PREFIX}/news`, query: { ...query }, signal, cache: opts.fresh ? "no-store" : cacheHints });
     },
 
     /**

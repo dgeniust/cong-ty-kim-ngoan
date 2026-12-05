@@ -68,9 +68,10 @@ validates the configuration at start-up and logs every problem immediately.
 | Variable | Required in prod | Description |
 | --- | :---: | --- |
 | `NEXT_PUBLIC_SITE_URL` | ✓ | Public origin without trailing slash. Drives `metadataBase`, canonical URLs, sitemap, robots, JSON-LD. Fallback in production: `https://kimngoan.com`; in dev: `http://localhost:3000`. |
+| `CRON_SECRET` | ✓ (Vercel) | Random secret (≥ 16 chars). Protects `/api/media/warm` (daily photo pre-resize, `vercel.json` cron – Vercel sends it automatically). Unset → that endpoint is disabled (404). |
 | `API_ORIGIN` |  | Backend Phan Bon API origin. Used by the server (public pages) **and** inlined at build time for the browser as `NEXT_PUBLIC_API_ORIGIN` (admin + contact form call the backend directly). Unset → `https://backend-phanbon-production.up.railway.app`; `off` → integration disabled. A trailing `/api/v1` is stripped. Public URL, not a secret. |
 
-There is **no secret** to configure: `AUTH_SECRET` and `BFF_MAX_BODY_BYTES` were removed (auth is done by the backend).
+The only secret is `CRON_SECRET`; `AUTH_SECRET` and `BFF_MAX_BODY_BYTES` were removed (auth is done by the backend).
 
 Platform-provided: `NODE_ENV`, `NEXT_RUNTIME` (read by Next.js / instrumentation).
 
@@ -260,11 +261,18 @@ omitted = keep). There is no "undo" after deleting a product / news with a cover
 Admin → *Tổng quan* shows a live backend status (health + counts, never cached). Check every endpoint against the
 real backend with `KN_ADMIN_USER=… KN_ADMIN_PASS=… node tools/api-smoke/check.mjs [--write]`.
 
-Public reads are cached with tags (`products`/`news` 420 s, `common` 300 s, `categories` 600 s) and expired right
+Public reads are cached with tags (`products`/`news` 1 h, `common` 300 s, `categories` 600 s) and expired right
 after every admin write (the browser asks the website through the token-checked `refreshPublicCacheAction`).
-Backend image URLs are presigned for 16 min, so pages are never served stale for more than 13 min
-(`expireTime: 780` → `Cache-Control: s-maxage=300, stale-while-revalidate=480`); if a backend photo still fails,
-`SmartImage` refreshes the page data once (max every 30 s). Photos picked in the admin are shrunk in the browser to
+
+**Backend photos – `/media/…`** (details: [`docs/ANH-MEDIA.md`](./docs/ANH-MEDIA.md)). The backend returns presigned
+bucket links that expire after 16 min and change signature on every signing, which made every cache miss (slow first
+load, broken photos on old pages). Pages never show those links: `lib/media/url.ts` rewrites them to the permanent
+same-origin path `/media/<bucket path>` (the file name is a random hash, a new photo = a new name).
+`app/media/[...path]/route.ts` finds a valid signed link (`lib/media/signed.server.ts`, re-signs once if the bucket
+refuses) and returns the bytes with `Cache-Control: immutable` (1 year), so the browser, CDN and image optimizer
+keep each variant. Every width is resized **before** the first visitor (`lib/media/warm.server.ts`): after each admin
+save of products/news, daily via Vercel Cron (`/api/media/warm`), and for the other widths whenever `/media` is hit.
+Photos picked in the admin are shrunk in the browser to
 ≤ 2000 px WebP before upload (`optimizeImage`), so phone photos up to 25 MB are accepted and load faster.
 
 ## Legal pages & personal data
@@ -341,8 +349,8 @@ Notes:
 - News bodies are rich-text HTML (article editor: H2–H4, alignment, highlight, sub/superscript, tables,
   links, images, YouTube). Images inside an article are inserted **by link** only – the backend has no
   general upload API yet (cover images still upload from the computer). See `docs/NOTES-common-v1.md` §7.
-- Backend image links are presigned for 16 min (see *Backend integration*). Public, non-expiring image URLs on the
-  backend would let images be cached far longer.
+- Backend image links are presigned for 16 min; the website hides them behind permanent `/media/…` links
+  (see *Backend integration* and `docs/ANH-MEDIA.md`).
 - Mobile Lighthouse performance is 65–86 (LCP 4–6 s on throttled 4G): the hero photo/video is the LCP element.
 
 ---
@@ -367,7 +375,7 @@ Checked on a production build against the real backend:
 | --- | --- | --- |
 | 1 | Set `NEXT_PUBLIC_SITE_URL` on Vercel (canonical, sitemap) | Dev / deploy |
 | 2 | Generic image upload API → upload photos from the computer into news bodies (today: by link) | Backend |
-| 3 | Public or long-lived image URLs (instead of 16-min presigned) for faster, cacheable photos | Backend |
+| 3 | Set `CRON_SECRET` on Vercel, then call `/api/media/warm` once after deploy (pre-resizes every photo) – `docs/ANH-MEDIA.md` | Dev / deploy |
 | 4 | Fields still missing in the backend (`TODO(BE)`: brand, SKU, featured/new badges, specs, excerpt/author/tags of news…) – list in `docs/BE-GAPS-CHECKLIST.md` | Backend → then un-comment the UI |
 | 5 | Real content: phone numbers, address, Zalo/Facebook, map, products, photos, stories (`TODO(client)` in `src/constants/*`, `lib/verticals.ts`, `lib/content/default-content.ts`) | Client |
 | 6 | Replace stock Unsplash/Mixkit media with real shop photos; host remote videos locally | Client / dev |
