@@ -17,7 +17,8 @@ import "server-only";
 import { MAX_PER_PAGE } from "@/lib/api/constants";
 import { serverApi } from "@/lib/api/server";
 import { logger } from "@/lib/logger";
-import { bucketKey } from "./url";
+import { isPublicBackendImage } from "@/lib/image-hosts";
+import { bucketKey, MEDIA_PREFIX } from "./url";
 
 const log = logger("Ảnh");
 
@@ -29,6 +30,8 @@ const MAX_PAGES = 10;
 type MediaEntry = { url: string; expiresAt: number; updatedAt: number };
 
 let index = new Map<string, MediaEntry>();
+/** Permanent public links (no signing needed) seen in the last build, for warming. */
+let publicLinks = new Map<string, number>();
 let lastFresh = 0;
 let inFlight: { fresh: boolean; done: Promise<void> } | null = null;
 
@@ -72,7 +75,12 @@ async function rebuild(fresh: boolean): Promise<void> {
   const done = collect(fresh)
     .then((items) => {
       const next = fresh ? new Map<string, MediaEntry>() : new Map(index);
+      const pub = fresh ? new Map<string, number>() : new Map(publicLinks);
       for (const { url, updatedAt } of items) {
+        if (isPublicBackendImage(url)) {
+          pub.set(url.split("#")[0], updatedAt);
+          continue;
+        }
         const key = bucketKey(url);
         if (!key) continue;
         const entry = { url, expiresAt: expiryOf(url), updatedAt };
@@ -81,6 +89,7 @@ async function rebuild(fresh: boolean): Promise<void> {
         if (!old || entry.expiresAt > old.expiresAt || (!fresh && old.expiresAt < Date.now())) next.set(key, entry);
       }
       index = next;
+      publicLinks = pub;
     })
     .catch((e: unknown) => log.warn("Không tải được danh sách ảnh từ hệ thống", { fresh, error: e instanceof Error ? e.message : String(e) }))
     .finally(() => {
@@ -105,8 +114,11 @@ export async function signedUrlFor(key: string, opts: { force?: boolean } = {}):
   return usable(entry) ? entry.url : null;
 }
 
-/** Every known bucket path with the `updated_at` of its product/news (fresh from the backend). */
-export async function allMediaKeys(): Promise<{ key: string; updatedAt: number }[]> {
+/**
+ * Every backend photo as pages request it from the optimizer, with the `updated_at` of its product/news
+ * (fresh from the backend): `/media/<path>` for the private bucket, the link itself for the public bucket.
+ */
+export async function allImageSources(): Promise<{ src: string; updatedAt: number }[]> {
   await rebuild(true);
-  return [...index].map(([key, e]) => ({ key, updatedAt: e.updatedAt }));
+  return [...[...index].map(([key, e]) => ({ src: `${MEDIA_PREFIX}${key}`, updatedAt: e.updatedAt })), ...[...publicLinks].map(([src, updatedAt]) => ({ src, updatedAt }))];
 }

@@ -1,5 +1,13 @@
 # Ảnh sản phẩm / tin tức: link cố định `/media/…` và thu nhỏ sẵn
 
+> **Cập nhật 05/12/2026 tối:** backend đã chuyển ảnh sang **Cloudflare R2 công khai**
+> (`https://pub-194426ef136748488d51d87ac1bc8869.r2.dev/products/…`): link không chữ ký, không hết hạn.
+> Web tối ưu thẳng các link này (`images.remotePatterns`, chỉ đúng host đó – `src/lib/image-hosts.ts`), vẫn thu nhỏ
+> sẵn như trước. Route `/media/…` chỉ còn dùng cho ảnh cũ ở kho riêng (nếu còn).
+> Trước khi sửa, khối "Dòng sản phẩm tiêu biểu" ở trang chủ hiện chữ thay cho ảnh: bộ tối ưu từ chối host mới (HTTP 400).
+> Lưu ý cho backend: Cloudflare khuyên **không dùng `*.r2.dev` cho production** (bị giới hạn tốc độ, không có cache CDN) –
+> nên gắn tên miền riêng cho bucket (ví dụ `img.kimngoan.com`), rồi thêm host đó vào `PUBLIC_IMAGE_HOSTS`.
+
 Nhánh `media/v1` · 05/12/2026
 
 ## 1. Vấn đề cũ

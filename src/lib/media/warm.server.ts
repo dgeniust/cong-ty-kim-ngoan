@@ -16,7 +16,6 @@ import "server-only";
  */
 import { SITE_URL } from "@/lib/site";
 import { logger } from "@/lib/logger";
-import { MEDIA_PREFIX } from "./url";
 
 const log = logger("Ảnh");
 
@@ -34,12 +33,11 @@ const TIMEOUT_MS = 30_000;
 
 const recentlyWarmed = new Map<string, number>();
 
-const optimizerUrl = (key: string, width: number) =>
-  `${SITE_URL}/_next/image?url=${encodeURIComponent(`${MEDIA_PREFIX}${key}`)}&w=${width}&q=${QUALITY}`;
+const optimizerUrl = (src: string, width: number) => `${SITE_URL}/_next/image?url=${encodeURIComponent(src)}&w=${width}&q=${QUALITY}`;
 
 /** Request one variant; `true` when it was already cached. The body is read so the cache entry is complete. */
-async function hit(key: string, width: number): Promise<boolean> {
-  const res = await fetch(optimizerUrl(key, width), {
+async function hit(src: string, width: number): Promise<boolean> {
+  const res = await fetch(optimizerUrl(src, width), {
     // same negotiated format (WebP) as browsers get → same cache entry
     headers: { Accept: "image/webp,image/*;q=0.8", "User-Agent": "KimNgoan-ImageWarmup/1.0" },
     cache: "no-store",
@@ -63,7 +61,8 @@ async function warmOne(key: string, skipProbe: boolean): Promise<"cached" | "war
 }
 
 /**
- * Warm the given bucket paths (`/products/1/ab12.webp`).
+ * Warm the given image sources as pages use them: `/media/products/1/ab12.webp` (old private bucket) or a
+ * public bucket link `https://pub-….r2.dev/products/1/ab12.jpg`.
  * Output: how many were already cached / freshly warmed / failed. Never throws.
  */
 export async function warmMedia(keys: readonly string[], opts: { skipProbe?: boolean } = {}) {

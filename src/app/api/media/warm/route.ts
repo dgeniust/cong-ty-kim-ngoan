@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { CRON_SECRET } from "@/lib/env";
-import { allMediaKeys } from "@/lib/media/signed.server";
+import { allImageSources } from "@/lib/media/signed.server";
 import { warmMedia } from "@/lib/media/warm.server";
 
 /**
@@ -19,7 +19,7 @@ export async function GET(req: Request) {
   const expected = Buffer.from(`Bearer ${secret}`);
   if (given.length !== expected.length || !timingSafeEqual(given, expected)) return new Response(null, { status: 401 });
 
-  const keys = (await allMediaKeys()).map((e) => e.key);
+  const keys = (await allImageSources()).map((e) => e.src);
   const result = await warmMedia(keys);
   return Response.json({ photos: keys.length, ...result }, { headers: { "Cache-Control": "no-store" } });
 }

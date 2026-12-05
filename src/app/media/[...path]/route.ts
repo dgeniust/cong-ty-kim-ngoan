@@ -1,7 +1,7 @@
 import { after } from "next/server";
 import { logger } from "@/lib/logger";
 import { signedUrlFor } from "@/lib/media/signed.server";
-import { mediaKeyFromSegments } from "@/lib/media/url";
+import { MEDIA_PREFIX, mediaKeyFromSegments } from "@/lib/media/url";
 import { warmMedia } from "@/lib/media/warm.server";
 
 /**
@@ -43,7 +43,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ path: s
     return unavailable();
   }
 
-  after(() => warmMedia([key]));
+  after(() => warmMedia([`${MEDIA_PREFIX}${key}`]));
 
   const headers = new Headers({
     "Content-Type": type,

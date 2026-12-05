@@ -17,7 +17,7 @@ import { TAGS_TO_INVALIDATE } from "@/lib/api/cache";
 import { isApiError } from "@/lib/api/errors";
 import { verifyAdminToken } from "@/lib/auth/verify-admin.server";
 import { logger } from "@/lib/logger";
-import { allMediaKeys } from "@/lib/media/signed.server";
+import { allImageSources } from "@/lib/media/signed.server";
 import { warmMedia } from "@/lib/media/warm.server";
 
 const log = logger("Quản trị");
@@ -43,7 +43,7 @@ export async function refreshPublicCacheAction(token: string, resource: "product
   if (resource === "products" || resource === "news") {
     after(async () => {
       const since = Date.now() - RECENT_MS;
-      await warmMedia((await allMediaKeys()).filter((e) => e.updatedAt >= since).map((e) => e.key));
+      await warmMedia((await allImageSources()).filter((e) => e.updatedAt >= since).map((e) => e.src));
     });
   }
 }

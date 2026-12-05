@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { PUBLIC_IMAGE_HOSTS } from "./src/lib/image-hosts";
 import { resolveApiOrigin } from "./src/lib/api-origin";
 
 const IS_PROD = process.env.NODE_ENV === "production";
@@ -51,8 +52,10 @@ const nextConfig: NextConfig = {
     minimumCacheTTL: 60 * 60 * 24 * 30,
     // Least-recently-used variants are evicted above this size when self-hosted (default: 50 % of free disk).
     maximumDiskCacheSize: 1_000_000_000,
-    // No remotePatterns: backend photos are optimized through the same-origin /media/… route, never straight
-    // from the bucket (its presigned links change every few minutes – see lib/media/url.ts).
+    // Backend photos: the PUBLIC bucket (permanent links) is optimized directly; the old private bucket goes
+    // through the same-origin /media/… route instead (its presigned links change every few minutes).
+    // Exact hosts only (src/lib/image-hosts.ts) – never a wildcard.
+    remotePatterns: PUBLIC_IMAGE_HOSTS.map((hostname) => ({ protocol: "https" as const, hostname, pathname: "/**" })),
   },
 
   //block trang lốp xe và sắt thép khi deploy lên Vercel (chỉ cho phép truy cập trang phân bón)
