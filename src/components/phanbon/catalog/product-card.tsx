@@ -39,7 +39,9 @@ export function ProductCard({ product, headingLevel = "h3", priority = false }: 
         {/* <p className="mt-2 line-clamp-2 text-small leading-relaxed text-ink-muted max-sm:hidden sm:min-h-[2lh]">{product.shortDescription}</p>
         <p className="mt-auto pt-2 text-caption text-ink-subtle sm:pt-3">{product.packing.join(" / ")}</p> */}
 
-        <p className="mt-2 line-clamp-2 hidden text-small leading-relaxed text-ink-muted sm:block">{product.shortDescription}</p>
+        {/* max 2 lines with "…" (full text on the detail page). Hidden on phones via max-sm:hidden – NOT "hidden sm:block":
+            `block` overrides the -webkit-box display that line-clamp needs, and the whole text showed. */}
+        <p className="mt-2 line-clamp-2 text-small leading-relaxed text-ink-muted max-sm:hidden">{product.shortDescription}</p>
         {/* TODO(BE): <p className="mt-auto pt-2 text-caption text-ink-subtle sm:pt-3">{product.packing.join(" / ")}</p> */}
       </div>
     </article>
