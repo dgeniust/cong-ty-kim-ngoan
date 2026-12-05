@@ -31,6 +31,7 @@ export function buildProductCreateForm(input: ProductCreateInput): FormData {
   // both descriptions are required on create but may be empty; never append `undefined` (it would become "undefined")
   form.append("short_description", input.short_description ?? "");
   form.append("long_description", input.long_description ?? "");
+  appendIfDefined(form, "is_published", input.is_published);
   for (const file of input.images ?? []) form.append("images", file);
   return form;
 }
@@ -44,6 +45,7 @@ export function buildProductUpdateForm(input: ProductUpdateInput): FormData {
   appendIfDefined(form, "category_id", input.category_id);
   appendIfDefined(form, "short_description", input.short_description);
   appendIfDefined(form, "long_description", input.long_description);
+  appendIfDefined(form, "is_published", input.is_published);
   for (const file of input.images ?? []) form.append("images", file);
   if (input.image_plan) form.append("image_plan", JSON.stringify(input.image_plan));
   return form;

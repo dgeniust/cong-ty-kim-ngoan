@@ -249,6 +249,13 @@ read state, period and exact phone, auto mark-as-read on open, mark unread, dele
 itself (every 60 s, visible tab only); the sidebar unread badge loads once and again when the admin comes back to the
 tab after 5 min. Admin calls go straight to the backend with the bearer token.
 
+**Drafts, bulk publish, duplicate, Excel import (products).** `is_published=false` = draft. The public API returns
+drafts too, so every public getter in `lib/products/server.ts` filters them (lists, detail → 404, sitemap); the admin uses
+`getAdmin…`. Admin → Sản phẩm has tabs Tất cả / Đã đăng / Nháp, multi-select with "Đăng công khai" / "Chuyển về nháp",
+and a "Nhân bản" action (copies fields, descriptions and photos into a new draft). `/admin/san-pham/nhap-excel` downloads
+the standard template and imports up to 500 rows as drafts after checking every row (`lib/admin/product-import.ts`,
+`lib/admin/xlsx.ts`). Deploy the website before creating drafts on the backend – older builds would show them.
+
 **Short vs long description (product).** The backend has two strings (doc §3): `short_description` – in the list and
 detail API – is shown on every product card and at the top of the detail page; `long_description` – **only in the
 detail API** – is shown in the "Mô tả sản phẩm / Chi tiết sản phẩm" block of the detail page (hidden when empty).

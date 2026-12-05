@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { AdminAuthGate } from "@/components/admin/admin-auth-gate";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { QueryProvider } from "@/components/providers/query-provider";
-import { getCatalogProducts, getFertilizerProducts } from "@/lib/products/server";
+import { getAdminCatalogProducts, getAdminFertilizerProducts } from "@/lib/products/server";
 import { countArticles } from "@/lib/articles/server";
 
 export const metadata: Metadata = { title: { absolute: "Quản trị · Kim Ngoan" }, robots: { index: false, follow: false } };
@@ -17,9 +17,9 @@ export default async function ProtectedLayout({ children }: { children: React.Re
   const none = () => [];
   const zero = () => ({ published: 0, drafts: 0, total: 0 });
   const [pb, lx, st, apb, alx, ast] = await Promise.all([
-    getFertilizerProducts().catch(none),
-    getCatalogProducts("lopxe").catch(none),
-    getCatalogProducts("satthep").catch(none),
+    getAdminFertilizerProducts().catch(none),
+    getAdminCatalogProducts("lopxe").catch(none),
+    getAdminCatalogProducts("satthep").catch(none),
     countArticles("phanbon").catch(zero),
     countArticles("lopxe").catch(zero),
     countArticles("satthep").catch(zero),

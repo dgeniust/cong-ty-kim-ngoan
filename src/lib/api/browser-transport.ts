@@ -45,6 +45,25 @@ export function setAfterAdminWrite(fn: typeof afterWrite) {
   afterWrite = fn;
 }
 
+/** Resources written while a batch runs (see batchAdminWrites); `null` = no batch. */
+let batched: Set<"products" | "categories" | "news" | "common"> | null = null;
+
+/**
+ * Run many admin writes (bulk publish, Excel import…) and refresh each public cache tag ONCE at the end,
+ * instead of once per request. Resolves after the refresh, so a router.refresh() afterwards sees the new data.
+ */
+export async function batchAdminWrites<T>(run: () => Promise<T>): Promise<T> {
+  if (batched) return run(); // nested: the outer batch refreshes
+  batched = new Set();
+  try {
+    return await run();
+  } finally {
+    const resources = [...batched];
+    batched = null;
+    if (afterWrite) for (const r of resources) await afterWrite(r).catch(() => undefined);
+  }
+}
+
 async function send<T>(req: ApiRequest, token?: string): Promise<T> {
   if (!BROWSER_API_ORIGIN) throw new ApiError({ status: 0, code: "NETWORK_ERROR", message: "Website chưa được kết nối với hệ thống dữ liệu. Vui lòng báo bộ phận kỹ thuật." });
   const headers = new Headers({ Accept: "application/json" });
@@ -76,7 +95,8 @@ async function run<T>(req: ApiRequest): Promise<T> {
     const result = await (req.auth ? sendAuthenticated<T>(req) : send<T>(req));
     const resource = writtenResource(req);
     // awaited (never throws) so a router.refresh() right after the save already sees the new data
-    if (resource && afterWrite) await afterWrite(resource).catch(() => undefined);
+    if (resource && batched) batched.add(resource);
+    else if (resource && afterWrite) await afterWrite(resource).catch(() => undefined);
     return result;
   } catch (error) {
     if (error instanceof ApiError) {

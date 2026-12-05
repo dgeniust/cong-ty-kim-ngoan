@@ -2,7 +2,7 @@ import { LEGAL_UPDATED_AT, PRIVACY_PATH, TERMS_PATH } from "@/constants/legal";
 import type { MetadataRoute } from "next";
 import { isHiddenHref } from "@/constants/hidden-pages";
 import { getPublishedArticles } from "@/lib/articles/server";
-import { fetchAllProducts } from "@/lib/backend/catalog.server";
+import { fetchAllProducts, isPublished } from "@/lib/backend/catalog.server";
 import { getFertilizerCategories } from "@/lib/categories/server";
 import { getCategories } from "@/lib/data/catalog";
 import { getNews } from "@/lib/data/news";
@@ -60,7 +60,8 @@ async function section<T>(label: string, load: () => Promise<T[]>): Promise<T[]>
 const productDate = (p: ProductListItem) => new Date(p.updated_at || p.created_at);
 
 /** Products of one site, newest first (the backend already sorts by updated_at desc). */
-const productsOf = (site: VerticalId) => section(`${site} products`, () => fetchAllProducts(site));
+// drafts (is_published: false) are not public pages
+const productsOf = (site: VerticalId) => section(`${site} products`, async () => (await fetchAllProducts(site)).filter(isPublished));
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // ── Fertilizer site (/phanbon) ───────────────────────────────────────────────────────────────────

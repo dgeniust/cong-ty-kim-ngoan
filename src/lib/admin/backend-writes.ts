@@ -26,7 +26,8 @@ import { toRichHtml } from "@/lib/rich-text/format";
 import { sanitizeRichTextClient } from "@/lib/rich-text/sanitize.client";
 import type { VerticalId } from "@/lib/verticals";
 import type { AdminProduct as BeAdminProduct, ImagePlanItem } from "@/types/api";
-import { pendingImage } from "./pending-images";
+import { addPendingImage, pendingImage } from "./pending-images";
+import { batchAdminWrites } from "@/lib/api/browser-transport";
 import { optimizeImage } from "@/services/upload.service";
 
 /** Thrown for problems that belong to one form field. */
@@ -94,7 +95,16 @@ async function asResult(run: () => Promise<{ slug?: string } | void>): Promise<W
 /* ================================ products ================================ */
 
 /** `description` is rich-text HTML from the editor (sanitized before it is sent). */
-export type ProductCore = { slug: string; name: string; categorySlug: string; shortDescription: string; description: string; images?: string[] };
+export type ProductCore = {
+  slug: string;
+  name: string;
+  categorySlug: string;
+  shortDescription: string;
+  description: string;
+  images?: string[];
+  /** `false` = draft (admin only). Omitted = keep the current state (new products: published). */
+  published?: boolean;
+};
 
 async function findBackendProduct(site: VerticalId, slug: string): Promise<BeAdminProduct | null> {
   try {
@@ -137,6 +147,7 @@ export function saveProduct(site: VerticalId, input: ProductCore, originalSlug: 
       short_description: input.shortDescription,
       // only the allowlisted HTML reaches the backend ("" when visually empty); pages sanitize again on render
       long_description: sanitizeRichTextClient(input.description),
+      ...(input.published !== undefined ? { is_published: input.published } : {}),
     };
     const images = input.images ?? [];
     const existing = originalSlug ? await findBackendProduct(site, originalSlug) : null;
@@ -162,6 +173,54 @@ export function saveProduct(site: VerticalId, input: ProductCore, originalSlug: 
     await browserApi.products.update(existing.id, unchanged ? core : { ...core, images: files, image_plan: plan });
     return { slug: input.slug };
   });
+}
+
+/**
+ * Publish / unpublish several products (admin → select drafts → "Đăng"). One `PUT {is_published}` per product
+ * (the backend has no bulk endpoint), sequential so the 100 req/min limit and the bucket are not hammered.
+ * `onProgress(done, total)` drives the progress label. Returns the ids that failed with their message.
+ */
+export async function setProductsPublished(
+  ids: number[],
+  published: boolean,
+  onProgress?: (done: number, total: number) => void,
+): Promise<{ ok: number; failed: { id: number; error: string }[] }> {
+  const failed: { id: number; error: string }[] = [];
+  let ok = 0;
+  await batchAdminWrites(async () => {
+    for (const [i, id] of ids.entries()) {
+      try {
+        await browserApi.products.update(id, { is_published: published });
+        ok++;
+      } catch (e) {
+        failed.push({ id, error: fieldOf(e).message });
+        if (isApiError(e) && e.status === 401) break; // signed out: the rest would fail the same way
+      }
+      onProgress?.(i + 1, ids.length);
+    }
+  });
+  return { ok, failed };
+}
+
+/**
+ * Duplicate: copy the photos of a product into new, not-yet-saved images (they are uploaded again when the copy
+ * is saved – the backend has no "copy image" call). Photos that cannot be read (e.g. the bucket refuses the
+ * browser) are skipped; `skipped` tells the admin to add them again.
+ */
+export async function copyProductImages(urls: string[]): Promise<{ images: string[]; skipped: number }> {
+  const images: string[] = [];
+  let skipped = 0;
+  for (const [i, url] of urls.entries()) {
+    try {
+      const res = await fetch(url, { mode: "cors", credentials: "omit" });
+      if (!res.ok) throw new Error(String(res.status));
+      const blob = await res.blob();
+      images.push(addPendingImage(new File([blob], `anh-${i + 1}`, { type: blob.type || "image/webp" })));
+    } catch {
+      skipped++;
+    }
+  }
+  return { images, skipped };
 }
 
 /** Delete a product (and its images) by slug. A slug that no longer exists counts as done. */

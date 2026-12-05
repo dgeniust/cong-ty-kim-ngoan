@@ -10,6 +10,11 @@ import type { IsoDateTime, Paginated, PaginationQuery, SiteType } from "./common
 
 /** Item of the public product list (no `long_description`, no `image_items`). */
 export interface ProductListItem {
+  /**
+   * `false` = draft: visible only in the admin. The public list/detail API returns drafts too (no filter yet),
+   * so the website hides them itself (lib/products/server.ts). Older records may omit it → treat as published.
+   */
+  is_published?: boolean;
   id: number;
   site_type: SiteType;
   name: string;
@@ -78,6 +83,8 @@ export interface ProductCreateInput {
   short_description: string;
   /** Required, may be empty. */
   long_description: string;
+  /** Default `true` on the backend. `false` = draft (e.g. products imported from Excel). */
+  is_published?: boolean;
   /** Up to 10 files, each <= 5 000 000 bytes (JPEG/PNG/GIF/WebP/AVIF). */
   images?: File[];
 }
@@ -96,6 +103,8 @@ export interface ProductUpdateInput {
   category_id?: number;
   short_description?: string;
   long_description?: string;
+  /** Omit to keep the current state. */
+  is_published?: boolean;
   images?: File[];
   image_plan?: ImagePlanItem[];
 }
