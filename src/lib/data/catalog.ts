@@ -3,7 +3,8 @@ import { cache } from "react";
 import { fetchCategories, toCatalogCategories } from "@/lib/backend/catalog.server";
 import { getCatalogProduct, getCatalogProducts } from "@/lib/products/server";
 import type { CatalogSite } from "@/lib/verticals";
-import type { CatalogCategory } from "@/types/catalog";
+import { searchCatalogProducts } from "@/lib/search/server";
+import type { CatalogCategory, CatalogProduct } from "@/types/catalog";
 
 /**
  * Data access for /lopxe and /satthep.
@@ -25,19 +26,18 @@ function scopeOf(categories: CatalogCategory[], slug: string): string[] {
 /**
  * Products of a catalog site, optionally filtered.
  * Input: `category` (that category AND its descendants – the backend only filters one exact category),
- * `brand`, and `q` (case-insensitive match on name, brand and key spec).
- * Output: the matching products in backend order (newest update first).
+ * `brand`, and `q` (cleaned search text: searched BY THE BACKEND on the product name, lib/search/server.ts).
+ * Output: the matching products in backend order (newest update first); `approximate` when the backend found
+ * nothing and accent-insensitive close matches are shown instead.
  */
-export async function getProducts(site: CatalogSite, filter: { category?: string; brand?: string; q?: string } = {}) {
-  const q = filter.q?.trim().toLowerCase();
+export async function findProducts(site: CatalogSite, filter: { category?: string; brand?: string; q?: string } = {}): Promise<{ items: CatalogProduct[]; approximate: boolean }> {
   const scope = filter.category ? scopeOf(await getCategories(site), filter.category) : null;
-  return (await getCatalogProducts(site)).filter(
-    (p) =>
-      (!scope || scope.includes(p.categorySlug)) &&
-      (!filter.brand || p.brand === filter.brand) &&
-      (!q || `${p.name} ${p.brand} ${p.keySpec}`.toLowerCase().includes(q)),
-  );
+  const { items, approximate } = filter.q ? await searchCatalogProducts(site, filter.q) : { items: await getCatalogProducts(site), approximate: false };
+  return { items: items.filter((p) => (!scope || scope.includes(p.categorySlug)) && (!filter.brand || p.brand === filter.brand)), approximate };
 }
+
+/** Every published product of a catalog site (home-page teasers, counts). */
+export const getProducts = (site: CatalogSite) => getCatalogProducts(site);
 
 /** One product with its full description, or `undefined` on 404. */
 export const getProduct = (site: CatalogSite, slug: string) => getCatalogProduct(site, slug);

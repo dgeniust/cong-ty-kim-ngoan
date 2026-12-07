@@ -1,4 +1,4 @@
-import { normalize } from "@/lib/mock/search";
+import { normalize } from "@/lib/search/text";
 
 /** Crop matching key: "Cây cà phê" = "Cà phê", "Hồ tiêu" = "Tiêu". */
 export function cropKey(name: string) {

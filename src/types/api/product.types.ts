@@ -64,6 +64,13 @@ export interface ProductListQuery extends PaginationQuery {
   category_id?: number;
   /** Omit for the aggregated feed. */
   site_type?: SiteType;
+  /**
+   * Name contains this text (case-insensitive, max 200 chars). NOT accent-insensitive: "phan bon" does not
+   * match "Phân bón". `%`/`_` are literal. Omit/empty = every product.
+   */
+  name?: string;
+  /** Label (`flag`) contains this text (case-insensitive, max 100 chars). Omit = any label. */
+  flag?: string;
 }
 
 /**

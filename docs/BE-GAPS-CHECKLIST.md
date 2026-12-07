@@ -118,3 +118,9 @@ KN_ADMIN_USER=admin KN_ADMIN_PASS='<mật khẩu>' node tools/api-smoke/check.mj
   thêm bộ lọc `is_published` cho admin. Hiện web tự lọc, nhưng ai gọi API trực tiếp vẫn thấy nháp.
 - [ ] API cập nhật / tạo hàng loạt (vd `PATCH /admin/products/publish` nhận danh sách id) – hiện web gọi từng sản phẩm.
 - [ ] API sao chép ảnh giữa sản phẩm (nhân bản không phải tải lại ảnh).
+
+## Tìm kiếm (07/12/2026)
+- ☑ `GET /api/v1/products?name=` và `GET /api/v1/news?title=` đã có, web dùng ở `/phanbon/tim-kiem` và `?q=` của lốp xe/sắt thép.
+- ☐ Đề xuất: tìm **không dấu** (PostgreSQL `unaccent`): hiện "phan bon" không ra "Phân bón"; web đang bù bằng kết quả "gần đúng" khi backend trả 0.
+- ☐ Đề xuất: tìm theo **từng từ** và cả mô tả ngắn / tên danh mục ("NPK cà phê" hiện không khớp tên nào).
+- ☐ Đề xuất: lọc bỏ bản nháp (`is_published=false`) ở API công khai – tổng số `total` hiện đếm cả nháp.

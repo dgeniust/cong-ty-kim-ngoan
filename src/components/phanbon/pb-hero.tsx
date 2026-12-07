@@ -5,7 +5,7 @@ import { MediaVideo } from "@/components/shared/media-video";
 import { BrandText } from "@/components/shared/brand-text";
 import type { MediaVideo as MediaVideoData } from "@/constants/media";
 import type { Category } from "@/types/phanbon";
-import { normalize } from "@/lib/mock/search";
+import { normalize } from "@/lib/search/text";
 import { resolveHref } from "@/lib/site";
 import { telHref } from "@/lib/verticals";
 import { HeroSearch } from "./hero-search";

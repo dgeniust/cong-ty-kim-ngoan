@@ -35,6 +35,8 @@ export interface NewsListQuery extends PaginationQuery {
   /** Default `published_at`. */
   sort_by?: NewsSortBy;
   site_type?: SiteType;
+  /** Title contains this text (case-insensitive, max 240 chars, NOT accent-insensitive). Omit = every item. */
+  title?: string;
 }
 
 /**
