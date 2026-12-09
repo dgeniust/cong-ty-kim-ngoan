@@ -1,4 +1,5 @@
 import "server-only";
+import { SHOW_SAMPLE_CONTENT } from "@/constants/sample-content";
 import type { HubHome } from "@/constants/hub-home";
 import { getCategories, getProducts } from "@/lib/data/catalog";
 import type { ArtKind, NewsItem } from "@/types/catalog";
@@ -82,7 +83,9 @@ export async function buildSpotlights(home: HubHome, verticals: Verticals, ferti
       spec: p.packing[0],
       use: p.crops.slice(0, 3).join(", "),
       href: `${verticals.phanbon.base}/san-pham/${p.slug}`,
-      image: p.images.find((src) => !PLACEHOLDER_IMAGE.test(src)) ?? cropImage(p.crops),
+      // no product photo: the stock crop photo (CROP_IMAGE) was sample content – off with SHOW_SAMPLE_CONTENT,
+      // the line then shows its drawing (`art`) instead
+      image: p.images.find((src) => !PLACEHOLDER_IMAGE.test(src)) ?? (SHOW_SAMPLE_CONTENT ? cropImage(p.crops) : undefined),
       packshot: p.images.some((src) => !PLACEHOLDER_IMAGE.test(src)),
       flag: p.flag,
     })),

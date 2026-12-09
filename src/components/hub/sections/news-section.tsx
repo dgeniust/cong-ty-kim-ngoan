@@ -27,7 +27,7 @@ export async function NewsSection({ news, verticals }: { news: ReturnType<typeof
             <Eyebrow tone="sky">{HUB_NEWS.eyebrow}</Eyebrow>
             <SectionTitle id="tin-tuc-title">{HUB_NEWS.title}</SectionTitle>
           </div>
-          <ArrowLink href="/tin-tuc">{HUB_NEWS.allLabel}</ArrowLink>
+          <ArrowLink href="/tin-tuc">{HUB_NEWS.allLabel || "Xem tất cả bài viết"}</ArrowLink>
         </Reveal>
 
         <div className="mt-12 grid gap-12 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-14">
@@ -37,7 +37,7 @@ export async function NewsSection({ news, verticals }: { news: ReturnType<typeof
                 {feature.cover && <Image src={feature.cover} alt={feature.title} fill sizes="(min-width: 1024px) 58vw, 100vw" className="object-cover transition-transform duration-700 ease-soft group-hover:scale-105" />}
               </div>
               <p className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
-                <SectorTag tone={SECTOR_TONE[feature.site]}>{HUB_NEWS.featureTag}</SectorTag>
+                {HUB_NEWS.featureTag && <SectorTag tone={SECTOR_TONE[feature.site]}>{HUB_NEWS.featureTag}</SectorTag>}
                 <time dateTime={feature.date} className="text-small text-hub-ink-soft">
                   {formatDate(feature.date)}
                 </time>

@@ -14,7 +14,7 @@ export const defaultContent: SiteContent = {
     phone: "123456789",
     email: "kimngoanpb@gmail.com",
     address: "Tổ 3, Ấp 2, Quốc Lộ 13, Xã Thành Tâm, Huyện Chơn Thành, Tỉnh Bình Phước",
-    facebook: "https://facebook.com",
+    facebook: "", // mock "https://facebook.com" removed
     seoTitle: "Công ty TNHH Kim Ngoan – Đại lý phân bón & thuốc BVTV",
     seoDescription:
       "Đại lý phân bón uy tín tại Chơn Thành – Bình Phước. Cung cấp phân bón, thuốc bảo vệ thực vật chất lượng cao cho nhà nông.",

@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyNotice } from "@/components/shared/empty-notice";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Camera, Check, Cherry, Leaf as LeafIcon, Phone, Shovel, Sprout, type LucideIcon } from "lucide-react";
@@ -212,6 +213,9 @@ export function PlantDoctor({ data, phone, zalo, categorySlugs }: { data: PlantD
     });
   };
 
+  // no symptoms yet (Admin → Nội dung website → Bác sĩ cây trồng) → notice instead of an empty tool
+  if (SYMPTOMS.length === 0 || ZONES.length === 0) return <EmptyNotice text="Chưa có nội dung tra cứu triệu chứng." className="bg-white" />;
+
   return (
     <div className="grid grid-cols-1 gap-2 rounded-lg bg-white p-2 ring-1 ring-brand-900/10 lg:grid-cols-[15rem_minmax(0,1fr)_minmax(0,1.15fr)] [&>*]:min-w-0">
       {/* 1. where */}
@@ -323,7 +327,8 @@ export function PlantDoctor({ data, phone, zalo, categorySlugs }: { data: PlantD
             <p className="mt-4 text-h4 font-semibold text-brand-900">Hay gặp nhất — bấm để xem ngay</p>
             <ul className="mt-3 grid grid-cols-2 gap-2">
               {COMMON.map((id) => {
-                const x = SYMPTOMS.find((y) => y.id === id)!;
+                const x = SYMPTOMS.find((y) => y.id === id);
+                if (!x) return null; // symptom list from Admin may not contain this one (or be empty)
                 return (
                   <li key={id}>
                     <button type="button" onClick={() => pick(id)} className="flex h-full w-full flex-col items-start gap-2 rounded-2xl bg-white p-3 text-left ring-1 ring-brand-900/10 transition-colors hover:ring-brand-900/40">

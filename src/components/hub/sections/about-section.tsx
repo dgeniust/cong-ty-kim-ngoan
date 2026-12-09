@@ -44,6 +44,7 @@ export async function AboutSection({ company }: { company: Settings["COMPANY"] }
               );
             })}
           </ol>
+          {HUB_ABOUT.quote && (
           <figure className="relative mt-10 overflow-hidden rounded-md border-l-4 border-c-leaf bg-mv-mint py-7 pl-8 pr-7">
             <span
               aria-hidden
@@ -58,6 +59,7 @@ export async function AboutSection({ company }: { company: Settings["COMPANY"] }
               — <BrandText text={HUB_ABOUT.quoteBy} />
             </figcaption>
           </figure>
+          )}
         </Reveal>
 
         <Reveal delay={100} className="lg:col-span-6">
@@ -72,6 +74,9 @@ export async function AboutSection({ company }: { company: Settings["COMPANY"] }
                 className="absolute -left-4 -top-4 hidden size-24 rounded-md bg-c-leaf/80 sm:block"
               />
               <div className="relative aspect-[5/6] overflow-hidden rounded-[4px] bg-hub-stone">
+                {!HUB_ABOUT.image ? (
+                  <div className="grid size-full place-items-center text-small text-hub-ink-soft">Chưa có ảnh</div>
+                ) : (
                 <Image
                   src={HUB_ABOUT.image}
                   alt={HUB_ABOUT.alt}
@@ -79,6 +84,7 @@ export async function AboutSection({ company }: { company: Settings["COMPANY"] }
                   sizes="(min-width: 1024px) 45vw, (min-width: 640px) 576px, 100vw"
                   className="object-cover"
                 />
+                )}
               </div>
             </div>
             <figcaption className="mt-6 flex justify-between gap-4 text-caption text-hub-ink-soft">

@@ -1,3 +1,4 @@
+import { EmptyText } from "@/components/shared/empty-notice";
 import { Phone } from "lucide-react";
 import { Reveal } from "@/components/shared/reveal";
 import { getWebContent } from "@/lib/common/server";
@@ -26,7 +27,7 @@ export async function QuoteBanner({ verticalList }: { verticalList: Settings["VE
             <span aria-hidden className="h-[3px] w-6 rounded-full bg-mv-gold-soft" /> {HUB_CTA.eyebrow}
           </p>
           <h2 id="bao-gia-title" className="mt-4 max-w-[40rem] text-white text-[clamp(1.6rem,3vw,2.375rem)] font-bold leading-[1.15] tracking-[-0.02em]">
-            {HUB_CTA.title}
+            {HUB_CTA.title || <EmptyText />}
           </h2>
           <p className="mt-4 max-w-[38rem] text-body leading-relaxed text-mv-mist">{HUB_CTA.text}</p>
         </div>

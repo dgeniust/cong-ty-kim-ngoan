@@ -1,3 +1,4 @@
+import { EmptyText } from "@/components/shared/empty-notice";
 import { Kicker } from "@/components/shared/kicker";
 import { Reveal } from "@/components/shared/reveal";
 import { cn } from "@/lib/utils";
@@ -27,7 +28,7 @@ export function VSectionHead({
     <Reveal className={cn("mb-10 text-v-fg md:mb-14", className)}>
       <Kicker no={no}>{kicker}</Kicker>
       <div className="mt-7 grid gap-5 lg:mt-9 lg:grid-cols-12 lg:items-end lg:gap-8">
-        <h2 id={id} className="text-h1 v-display lg:col-span-7">{title}</h2>
+        <h2 id={id} className="text-h1 v-display lg:col-span-7">{title === "" || title == null ? <EmptyText /> : title}</h2>
         {(lead || action) && (
           <div className="lg:col-span-4 lg:col-start-9">
             {lead && <p className="text-lead leading-relaxed text-v-mute">{lead}</p>}

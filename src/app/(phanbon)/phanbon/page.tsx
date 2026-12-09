@@ -1,11 +1,11 @@
 import Link from "next/link";
+import { EmptyText } from "@/components/shared/empty-notice";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { QuickConsult } from "@/components/phanbon/quick-consult";
 import { BrandMarquee } from "@/components/phanbon/brand-marquee";
 import { HeroCropPanel, type HeroCrop } from "@/components/phanbon/hero-crop-panel";
 import { PbHero } from "@/components/phanbon/pb-hero";
-import { cmsCategoryGroups, fertilizerCategoryGroups } from "@/lib/products/category-groups";
-import { normalize } from "@/lib/search/text";
+import { fertilizerCategoryGroups } from "@/lib/products/category-groups";
 import { getFertilizerCategories } from "@/lib/categories/server";
 import { MediaVideo } from "@/components/shared/media-video";
 import { getWebContent } from "@/lib/common/server";
@@ -48,7 +48,7 @@ function SectionHead({ id, no, kicker, title, lead, action }: { id: string; no: 
     <Reveal className="mb-10 text-brand-900 md:mb-14">
       <Kicker no={no}>{kicker}</Kicker>
       <div className="mt-7 grid gap-5 lg:mt-9 lg:grid-cols-12 lg:items-end lg:gap-8">
-        <h2 id={id} className="text-h1 font-semibold lg:col-span-7">{title}</h2>
+        <h2 id={id} className="text-h1 font-semibold lg:col-span-7">{title === "" || title == null ? <EmptyText /> : title}</h2>
         {(lead || action) && (
           <div className="lg:col-span-4 lg:col-start-9">
             {lead && <p className="text-lead leading-relaxed text-ink-muted">{lead}</p>}
@@ -70,13 +70,10 @@ export default async function HomePage() {
   const { COMPANY } = await getSettings();
   const crops: HeroCrop[] = content.crops.items.map((c) => ({ key: cropKey(c.name), name: c.name, description: c.description, image: c.image }));
   const [lead, ...rest] = news.slice(0, 4);
-  // product groups = backend categories; the admin-written groups only while the backend has none
-  const groups = categories.length
-    ? fertilizerCategoryGroups(categories)
-    : cmsCategoryGroups(content.products.items, (label) => {
-        const c = categories.find((x) => normalize(x.name) === normalize(label));
-        return c ? `/phanbon/danh-muc/${c.slug}` : `/phanbon/tim-kiem?q=${encodeURIComponent(label)}`;
-      });
+  // product groups = backend categories ONLY (GET /api/v1/categories). The admin-written sample groups
+  // (content.products.items: "Phân bón NPK", "Thuốc trừ sâu"…) are no longer used as a fallback (mock):
+  // const groups = categories.length ? fertilizerCategoryGroups(categories) : cmsCategoryGroups(content.products.items, …);
+  const groups = fertilizerCategoryGroups(categories);
 
   return (
     <div className="biz-garden relative isolate overflow-x-clip">
@@ -142,6 +139,7 @@ export default async function HomePage() {
           />
           <div className="grid gap-10 lg:grid-cols-12 lg:gap-8">
             <nav aria-label="Nhóm sản phẩm" className="lg:col-span-3">
+              {groups.length === 0 && <p className="border-t border-brand-900 py-5 text-body text-ink-muted">Chưa có danh mục sản phẩm.</p>}
               {groups.map((g) => (
                 <div key={g.href} className="border-t border-brand-900/15 py-5 first:border-brand-900 first:pt-4">
                   <h3 className="text-title font-semibold text-brand-900">
@@ -186,7 +184,13 @@ export default async function HomePage() {
           <div className="lg:col-span-5">
             <Kicker no="04" className="text-white">{PHANBON_COPY.field.kicker}</Kicker>
             <h2 id="bon-dung-title" className="mt-7 text-h1 font-semibold !text-white">
-              {PHANBON_COPY.field.title} <span className="text-sun-300">{PHANBON_COPY.field.highlight}</span>
+              {PHANBON_COPY.field.title || PHANBON_COPY.field.highlight ? (
+                <>
+                  {PHANBON_COPY.field.title} <span className="text-sun-300">{PHANBON_COPY.field.highlight}</span>
+                </>
+              ) : (
+                <EmptyText />
+              )}
             </h2>
             <p className="mt-4 text-lead leading-relaxed text-white/75">{PHANBON_COPY.field.lead}</p>
             <ol className="mt-7 grid sm:grid-cols-2 sm:gap-x-6">
@@ -246,7 +250,7 @@ export default async function HomePage() {
           <div className="lg:col-span-5 lg:col-start-8">
             <Reveal>
               <Kicker no="06" className="text-white">{about.title}</Kicker>
-              <h2 id="gioi-thieu-title" className="mt-7 whitespace-pre-line text-h2 font-semibold !text-white">{about.quote || about.title}</h2>
+              <h2 id="gioi-thieu-title" className="mt-7 whitespace-pre-line text-h2 font-semibold !text-white">{about.quote || about.title || <EmptyText />}</h2>
               <div className="mt-6 space-y-4 text-body leading-relaxed text-white/70">
                 {about.paragraphs.map((p, i) => (
                   <p key={i}>{p}</p>

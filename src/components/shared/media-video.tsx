@@ -179,6 +179,17 @@ export function MediaVideo({
     }
   };
 
+  // no video yet (Admin → Nội dung website → Ảnh & video) → say so instead of an empty dark box;
+  // background mode keeps its content (hero text) on the plain background
+  if (video.sources.length === 0 && !video.poster && !video.firstFrame)
+    return bg ? (
+      <div className={cn("relative isolate", className)}>{children}</div>
+    ) : (
+      <div className={cn("relative grid place-items-center bg-black/5", className)}>
+        <p role="note" className="text-small opacity-70">Chưa có video.</p>
+      </div>
+    );
+
   return (
     <div className={cn("relative", bg && "isolate", className)}>
       <video

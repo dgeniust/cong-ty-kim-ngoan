@@ -33,10 +33,8 @@ export function fertilizerCategoryGroups(categories: Category[]): CategoryGroup[
   return [...groups.values()];
 }
 
-/**
- * Admin-written groups (Admin → Nội dung trang phân bón → Sản phẩm), used ONLY while the backend has no category:
- * the item labels link to the category of the same name, else to the search page.
- */
-export function cmsCategoryGroups(groups: { title: string; bullets: string[]; ctaHref: string }[], resolve: (label: string) => string): CategoryGroup[] {
-  return groups.map((g) => ({ title: g.title, href: g.ctaHref || "/phanbon/san-pham", items: g.bullets.map((b) => ({ name: b, href: resolve(b) })) }));
-}
+// Admin-written sample groups (content "products.items") were the fallback while the backend had no category.
+// Disabled with the other sample content (constants/sample-content.ts) – kept here to restore if needed:
+// export function cmsCategoryGroups(groups: { title: string; bullets: string[]; ctaHref: string }[], resolve: (label: string) => string): CategoryGroup[] {
+//   return groups.map((g) => ({ title: g.title, href: g.ctaHref || "/phanbon/san-pham", items: g.bullets.map((b) => ({ name: b, href: resolve(b) })) }));
+// }

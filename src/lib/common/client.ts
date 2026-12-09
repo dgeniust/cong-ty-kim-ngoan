@@ -11,7 +11,8 @@
 import { browserApi } from "@/lib/api/browser";
 import { getErrorMessage, isApiError } from "@/lib/api/errors";
 import { logger } from "@/lib/logger";
-import { schemaOf, WEB_CONTENT, WEB_CONTENT_KEYS, type WebContentKey, type WebContentValue } from "./registry";
+import { fallbackOf, SAMPLE_CONTENT_KEYS, schemaOf, WEB_CONTENT, WEB_CONTENT_KEYS, type WebContentKey, type WebContentValue } from "./registry";
+import { SHOW_SAMPLE_CONTENT } from "@/constants/sample-content";
 
 const log = logger("Nội dung");
 
@@ -69,7 +70,7 @@ export async function resetWebContent<K extends WebContentKey>(key: K): Promise<
     const existing = await findItem(key);
     if (existing) await browserApi.common.remove(existing.id);
     log.info(`Đã khôi phục mặc định "${WEB_CONTENT[key].label}"`, { key });
-    return { ok: true, value: WEB_CONTENT[key].default as WebContentValue<K> };
+    return { ok: true, value: fallbackOf(key) };
   } catch (e) {
     return failure(e);
   }
@@ -90,6 +91,8 @@ export async function seedMissingWebContent(saved: Record<string, unknown>): Pro
   const failed: { key: WebContentKey; error: string }[] = [];
   for (const key of WEB_CONTENT_KEYS) {
     if (key in saved) continue;
+    // never write sample (demo) content to the backend while it is switched off (constants/sample-content.ts)
+    if (!SHOW_SAMPLE_CONTENT && SAMPLE_CONTENT_KEYS.includes(key)) continue;
     try {
       await browserApi.common.create({ key, value: WEB_CONTENT[key].default });
       created.push(key);

@@ -34,8 +34,10 @@ export function SmartImage({ src, alt, onError, unoptimized: forceUnoptimized, .
   const canFallBack = !!src && (src.startsWith(`${MEDIA_PREFIX}/`) || isPublicBackendImage(src));
   if (!src || tries >= (canFallBack ? 2 : 1)) {
     return (
-      <div className="grid size-full place-items-center bg-brand-100" aria-hidden>
+      <div className="grid size-full place-items-center content-center gap-2 bg-brand-100" aria-hidden={!!src}>
         <BrandMark variant="plain" className="h-auto w-1/4 max-w-24 opacity-25 grayscale" />
+        {/* empty src = no picture set yet (product without images, or empty website content) */}
+        {!src && <span className="text-caption text-brand-900/50">Chưa có ảnh</span>}
       </div>
     );
   }

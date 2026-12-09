@@ -1,3 +1,4 @@
+import { EmptyText } from "@/components/shared/empty-notice";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
@@ -58,6 +59,7 @@ export const SECTOR_TONE: Record<"phanbon" | "lopxe" | "satthep", Tone> = { phan
 
 /** Small uppercase eyebrow with a coloured rule in front (one tone per section). */
 export function Eyebrow({ children, className, tone }: { children: ReactNode; className?: string; tone?: Tone }) {
+  if (children === "" || children == null) return null; // empty website content → no bare coloured rule
   return (
     <p className={cn("flex items-center gap-2.5 text-[12px] font-semibold uppercase leading-[1.5] tracking-[0.16em]", tone ? TONE[tone].ink : "text-hub-blue", className)}>
       {tone && <span aria-hidden className={cn("h-[3px] w-6 rounded-full", TONE[tone].solid)} />}
@@ -70,7 +72,7 @@ export function Eyebrow({ children, className, tone }: { children: ReactNode; cl
 export function SectionTitle({ id, children, className }: { id: string; children: ReactNode; className?: string }) {
   return (
     <h2 id={id} className={cn("mt-4 text-[clamp(2rem,3.4vw,2.875rem)] font-bold leading-[1.1] tracking-[-0.02em] text-hub-ink", className)}>
-      {children}
+      {children === "" || children == null ? <EmptyText /> : children}
     </h2>
   );
 }

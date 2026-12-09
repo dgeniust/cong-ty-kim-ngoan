@@ -7,8 +7,8 @@ import "server-only";
  * the whole render (React `cache`) and across requests (Next.js data cache, tag `common`, 300 s, expired
  * right after each admin save through `refreshPublicCacheAction`).
  *
- * `getWebContent(key)` = saved value merged over the default (lib/common/shape.ts), validated with the key's
- * schema. Default is used when: the key was never saved, the saved value is invalid ([ WARNING ] in the log),
+ * `getWebContent(key)` = saved value merged over the fallback (registry `fallbackOf`: the default, or EMPTY for
+ * sample-content groups – constants/sample-content.ts), validated with the key's schema. The fallback is used when: the key was never saved, the saved value is invalid ([ WARNING ] in the log),
  * or the backend cannot be reached ([ ERROR ] in the log) – a page never breaks because of content.
  */
 import { cache } from "react";
@@ -16,7 +16,7 @@ import { MAX_PER_PAGE } from "@/lib/api/constants";
 import { serverApi } from "@/lib/api/server";
 import { logger } from "@/lib/logger";
 import type { CommonItem } from "@/types/api";
-import { schemaOf, WEB_CONTENT, type WebContentKey, type WebContentValue } from "./registry";
+import { fallbackOf, schemaOf, WEB_CONTENT, type WebContentKey, type WebContentValue } from "./registry";
 import { mergeWithDefault } from "./shape";
 
 const log = logger("Nội dung");
@@ -36,14 +36,15 @@ const getAll = cache(async (fresh: boolean): Promise<Map<string, CommonItem> | n
   try {
     return await loadAll(fresh);
   } catch (error) {
-    log.error("Không tải được nội dung website từ hệ thống – đang dùng nội dung mặc định", { error: error instanceof Error ? error.message : String(error) });
+    log.error("Không tải được nội dung website từ hệ thống – các khối nội dung đang trống", { error: error instanceof Error ? error.message : String(error) });
     return null;
   }
 });
 
 /** Default merged with the saved value, validated; falls back to the default (see file header). */
 function resolve<K extends WebContentKey>(key: K, item: CommonItem | undefined): WebContentValue<K> {
-  const def = WEB_CONTENT[key].default as WebContentValue<K>;
+  // sample groups fall back to EMPTY content while constants/sample-content.ts is off
+  const def = fallbackOf(key);
   if (!item) return def;
   const merged = mergeWithDefault(def, item.value);
   const parsed = schemaOf(key).safeParse(merged);

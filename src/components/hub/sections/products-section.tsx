@@ -2,6 +2,7 @@ import { cn } from "@/lib/utils";
 import { Reveal } from "@/components/shared/reveal";
 import { getWebContent } from "@/lib/common/server";
 import type { Spotlight } from "@/lib/hub/home";
+import { EmptyNotice } from "@/components/shared/empty-notice";
 import { SpotlightTabs } from "./spotlight";
 import { BIZ_WRAP, Eyebrow, SECTION_BG, SectionTitle } from "@/components/hub/ui";
 
@@ -17,7 +18,7 @@ export async function ProductsSection({ spotlights }: { spotlights: Spotlight[] 
           <SectionTitle id="san-pham-title">{HUB_PRODUCTS.title}</SectionTitle>
         </Reveal>
         <Reveal className="mt-10">
-          <SpotlightTabs items={spotlights} />
+          {spotlights.length ? <SpotlightTabs items={spotlights} /> : <EmptyNotice text="Chưa có nội dung khối sản phẩm." />}
         </Reveal>
       </div>
     </section>

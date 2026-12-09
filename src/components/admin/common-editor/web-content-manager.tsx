@@ -18,7 +18,7 @@ import { useRouter } from "next/navigation";
 import { ArrowUpRight, CheckCircle2, CircleDashed, Database, LayoutList, Loader2, RotateCcw, UploadCloud } from "lucide-react";
 import { useNotify } from "@/hooks/use-notify";
 import { resetWebContent, saveWebContent, seedMissingWebContent } from "@/lib/common/client";
-import { WEB_CONTENT, WEB_CONTENT_KEYS, type WebContentKey } from "@/lib/common/registry";
+import { fallbackOf, WEB_CONTENT, WEB_CONTENT_KEYS, type WebContentKey } from "@/lib/common/registry";
 import { cn } from "@/lib/utils";
 import { failure } from "../notify-helpers";
 import { BTN_DANGER, BTN_PRIMARY, PageHeader, SaveBar } from "../notion-ui";
@@ -107,7 +107,7 @@ export function WebContentManager({ status, values, initialKey }: { status: Cont
 function GroupEditor({ k, initial, saved, onChanged }: { k: WebContentKey; initial: unknown; saved?: { id: number; updatedAt: string }; onChanged: () => void }) {
   const def = WEB_CONTENT[k] as { label: string; description: string; editor?: string; default: unknown };
   const n = useNotify({ record: true });
-  const start = (initial ?? def.default) as Json;
+  const start = (initial ?? fallbackOf(k)) as Json;
   const [value, setValue] = useState<Json>(start);
   const [base, setBase] = useState(JSON.stringify(start));
   const [errors, setErrors] = useState<Record<string, string>>({});

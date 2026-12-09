@@ -46,6 +46,17 @@ function itemSchema(items: unknown[]): ZodType {
   );
 }
 
+/**
+ * Same shape as `v`, without its content: strings "", arrays [], objects with emptied fields; numbers and booleans
+ * (settings such as autoplay or delays) are kept. Used instead of sample content (constants/sample-content.ts).
+ */
+export function emptyLike<T>(v: T): T {
+  if (typeof v === "string") return "" as T;
+  if (Array.isArray(v)) return [] as T;
+  if (isPlainObject(v)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, emptyLike(x)])) as T;
+  return v;
+}
+
 /** Saved value merged over the default (objects key by key, everything else replaced). */
 export function mergeWithDefault<T>(def: T, saved: unknown): T {
   if (isPlainObject(def) && isPlainObject(saved)) {

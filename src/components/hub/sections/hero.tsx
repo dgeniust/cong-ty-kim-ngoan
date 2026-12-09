@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyNotice } from "@/components/shared/empty-notice";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { CalendarCheck, ChevronLeft, ChevronRight, Clock, Layers, Package, Pause, Play, type LucideIcon } from "lucide-react";
@@ -98,6 +99,17 @@ export function BizHero({ slides, stats, primaryCta }: { slides: HeroSlide[]; st
       if (!e.currentTarget.contains(e.relatedTarget as Node)) setHold(false);
     },
   };
+
+  // no slides yet (Admin → Nội dung website → Trang chủ) → a plain dark band with the notice, no carousel
+  if (n === 0)
+    return (
+      <section id="top" aria-labelledby="hero-title" className="relative isolate -mt-16 bg-mv-night pb-14 pt-32 text-white lg:-mt-[76px] lg:pt-40">
+        <div className={BIZ_WRAP}>
+          <h1 id="hero-title" className="sr-only">Trang chủ</h1>
+          <EmptyNotice tone="dark" text="Chưa có nội dung ảnh bìa trang chủ." />
+        </div>
+      </section>
+    );
 
   return (
     <section id="top" aria-labelledby="hero-title" className="relative isolate -mt-16 flex flex-col overflow-hidden bg-mv-night text-white md:min-h-[max(660px,88svh)] lg:-mt-[76px] lg:min-h-[max(680px,88vh)]">

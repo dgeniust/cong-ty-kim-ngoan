@@ -45,7 +45,9 @@ export const COMPANY = {
   /** Service area – used in "delivered across …" copy and SEO descriptions */
   area: "Chơn Thành – Bình Phước",
   zalo: "https://zalo.me/02713668112",
-  facebook: "https://facebook.com",
+  // mock link (Facebook home page) – removed until the real page is entered in Admin → Thông tin chung
+  // facebook: "https://facebook.com",
+  facebook: "",
   /** Google Maps embed query – use the exact address / coordinates. */
   mapQuery: "Tổ 3, Ấp 2, Quốc Lộ 13, Xã Thành Tâm, Huyện Chơn Thành, Tỉnh Bình Phước, Việt Nam",
   openingHours: "Mo-Su 07:00-17:00",

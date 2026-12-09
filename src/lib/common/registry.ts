@@ -43,7 +43,8 @@ import { articles as phanbonSeed } from "@/lib/mock/articles";
 import { defaultSettings } from "@/lib/settings/defaults";
 import { settingsSchema } from "@/lib/settings/schema";
 import type { CatalogContent } from "@/types/catalog";
-import { schemaFromDefault } from "./shape";
+import { emptyLike, schemaFromDefault } from "./shape";
+import { SHOW_SAMPLE_CONTENT } from "@/constants/sample-content";
 
 type Def<V> = {
   /** Name shown in the admin. */
@@ -102,3 +103,35 @@ export function schemaOf(key: WebContentKey): ZodType {
 }
 
 export const isWebContentKey = (k: string): k is WebContentKey => k in WEB_CONTENT;
+
+/**
+ * Groups whose default is SAMPLE content (demo texts, stock photos/videos, sample articles and menu links).
+ * Not listed = configuration that keeps its default: "web.settings" (company identity, sector names/paths),
+ * "web.satthep.calculator" (kg/m² factors), "web.product.detail" (product-page UI copy).
+ */
+export const SAMPLE_CONTENT_KEYS: readonly WebContentKey[] = [
+  "web.hub.home",
+  "web.hub.nav",
+  "web.phanbon.content",
+  "web.phanbon.media",
+  "web.phanbon.plant-doctor",
+  "web.phanbon.articles",
+  "web.lopxe.content",
+  "web.lopxe.media",
+  "web.lopxe.tyre-tiers",
+  "web.lopxe.articles",
+  "web.satthep.content",
+  "web.satthep.media",
+  "web.satthep.articles",
+  "web.pages.heads",
+];
+
+/**
+ * What a group falls back to when nothing valid is saved (never saved, invalid, backend unreachable) and what
+ * saved values are merged over: the default, or – for sample groups while SHOW_SAMPLE_CONTENT is off – an EMPTY
+ * value of the same shape, so no demo content reaches the website.
+ */
+export function fallbackOf<K extends WebContentKey>(key: K): WebContentValue<K> {
+  const d = WEB_CONTENT[key].default as WebContentValue<K>;
+  return !SHOW_SAMPLE_CONTENT && SAMPLE_CONTENT_KEYS.includes(key) ? emptyLike(d) : d;
+}

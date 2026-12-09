@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EmptyNotice, EmptyText } from "@/components/shared/empty-notice";
 import { ArrowRight, ArrowUpRight, Clock, MapPin, MessageCircle, Phone } from "lucide-react";
 import { Kicker } from "@/components/shared/kicker";
 import { Reveal } from "@/components/shared/reveal";
@@ -233,7 +234,7 @@ export async function LopXeHome({
           <div className="lg:col-span-5">
             <Kicker no="05" className="text-v-fg">{LOPXE_COPY.road.kicker}</Kicker>
             <h2 id="gai-lop-title" className="text-h1 v-display mt-7 text-v-fg">
-              {LOPXE_COPY.road.title} <span className="text-v-mark">{LOPXE_COPY.road.highlight}</span>
+              <Headline h={LOPXE_COPY.road} />
             </h2>
             <p className="mt-4 text-lead leading-relaxed text-v-mute">{LOPXE_COPY.road.lead}</p>
             <ul className="mt-7">
@@ -286,12 +287,16 @@ export async function LopXeHome({
             title={<Headline h={LOPXE_COPY.gallery} />}
             lead={LOPXE_COPY.gallery.lead}
           />
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:grid-rows-2">
+          {bigPhoto ? (
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:grid-rows-2">
             <Photo src={bigPhoto.src} alt={bigPhoto.alt} sizes="(min-width: 1024px) 50vw, 100vw" className="col-span-2 aspect-[16/10] lg:row-span-2 lg:aspect-auto" />
             {smallPhotos.map((p) => (
               <Photo key={p.src} src={p.src} alt={p.alt} sizes="(min-width: 1024px) 25vw, 50vw" className="aspect-square" />
             ))}
           </div>
+          ) : (
+            <EmptyNotice text="Chưa có ảnh." />
+          )}
           <div className="mt-6 flex flex-col gap-4 rounded-xl bg-v-card p-5 shadow-[0_8px_24px_-18px_rgb(80_40_10/0.35)] sm:flex-row sm:items-center sm:justify-between sm:p-6">
             <p className="flex gap-3 text-body text-v-fg">
               <MapPin className="mt-0.5 size-5 shrink-0 text-v-accent" aria-hidden />
@@ -348,7 +353,7 @@ export async function LopXeHome({
           </Reveal>
           <div className="lg:col-span-7">
             <Kicker no="09" className="text-v-fg">Cam kết</Kicker>
-            <h2 id="cam-ket-title" className="text-h1 v-display mt-7 text-v-fg">{content.about.title}</h2>
+            <h2 id="cam-ket-title" className="text-h1 v-display mt-7 text-v-fg">{content.about.title || <EmptyText />}</h2>
             <div className="mt-5 space-y-4 text-body leading-relaxed text-v-mute">
               {content.about.paragraphs.map((p) => (
                 <p key={p}>{p}</p>
@@ -421,7 +426,7 @@ export async function LopXeHome({
         <Container>
           <div className="v-band-accent grid gap-8 rounded-2xl p-7 shadow-[0_24px_60px_-30px_rgb(120_45_10/0.6)] sm:p-10 lg:grid-cols-12 lg:items-end lg:gap-8 lg:p-14">
             <div className="min-w-0 lg:col-span-6">
-              <h2 id="cta-title" className="text-h1 v-display text-v-fg">{content.cta.title}</h2>
+              <h2 id="cta-title" className="text-h1 v-display text-v-fg">{content.cta.title || <EmptyText />}</h2>
               <p className="mt-4 max-w-md text-lead leading-relaxed text-v-mute">{content.cta.description}</p>
             </div>
             <div className="flex min-w-0 flex-col gap-2 lg:col-span-5 lg:col-start-8">

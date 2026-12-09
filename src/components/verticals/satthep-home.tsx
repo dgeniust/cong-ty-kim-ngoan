@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EmptyNotice, EmptyText } from "@/components/shared/empty-notice";
 import { ArrowRight, ArrowUpRight, Clock, MapPin, Phone } from "lucide-react";
 import { Kicker } from "@/components/shared/kicker";
 import { Reveal } from "@/components/shared/reveal";
@@ -211,7 +212,7 @@ export async function SatThepHome({
           <div className="lg:col-span-5">
             <Kicker no="04" className="text-white">{SATTHEP_COPY.site.kicker}</Kicker>
             <h2 id="giao-hang-title" className="text-h1 v-display mt-7 !text-white">
-              {SATTHEP_COPY.site.title} <span className="text-[#f0b48f]">{SATTHEP_COPY.site.highlight}</span>
+              <Headline h={SATTHEP_COPY.site} pillClassName="text-[#f0b48f]" />
             </h2>
             <p className="mt-4 text-lead leading-relaxed text-white/75">{SATTHEP_COPY.site.lead}</p>
             <ol className="mt-7">
@@ -256,12 +257,16 @@ export async function SatThepHome({
       <section aria-labelledby="kho-bai-title" className="blueprint py-16 md:py-24">
         <Container>
           <VSectionHead id="kho-bai-title" no="06" kicker={SATTHEP_COPY.gallery.kicker} title={<Headline h={SATTHEP_COPY.gallery} />} lead={SATTHEP_COPY.gallery.lead} />
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:grid-rows-2">
+          {bigPhoto ? (
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:grid-rows-2">
             <Photo src={bigPhoto.src} alt={bigPhoto.alt} sizes="(min-width: 1024px) 50vw, 100vw" className="col-span-2 aspect-[16/10] border border-v-fg lg:row-span-2 lg:aspect-auto" />
             {smallPhotos.map((p) => (
               <Photo key={p.src} src={p.src} alt={p.alt} sizes="(min-width: 1024px) 25vw, 50vw" className="aspect-square border border-v-fg" />
             ))}
           </div>
+          ) : (
+            <EmptyNotice text="Chưa có ảnh." />
+          )}
           <div className="mt-6 flex flex-col gap-4 border-2 border-v-fg bg-v-bg p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
             <p className="flex gap-3 text-body text-v-fg">
               <MapPin className="mt-0.5 size-5 shrink-0 text-v-accent" aria-hidden />
@@ -345,7 +350,7 @@ export async function SatThepHome({
               <Kicker no="—" className="text-white">
                 Liên hệ
               </Kicker>
-              <h2 id="cta-title" className="text-h1 v-display mt-7 !text-current">{content.cta.title}</h2>
+              <h2 id="cta-title" className="text-h1 v-display mt-7 !text-current">{content.cta.title || <EmptyText />}</h2>
               <p className="mt-4 max-w-lg text-lead leading-relaxed opacity-70">
                 {content.cta.description} {vertical.contactLabel}.
               </p>
