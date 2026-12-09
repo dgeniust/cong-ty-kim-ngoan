@@ -40,7 +40,7 @@ export const COMPANY = {
   slogan: "Mùa thuận, đường êm, nhà vững.",
   // TODO(client): replace with real details
   hotline: "02713668112",
-  email: "kimngoan@example.com",
+  email: "kimngoanpb@gmail.com",
   address: "Tổ 3, Ấp 2, Quốc Lộ 13, Xã Thành Tâm, Huyện Chơn Thành, Tỉnh Bình Phước",
   /** Service area – used in "delivered across …" copy and SEO descriptions */
   area: "Chơn Thành – Bình Phước",

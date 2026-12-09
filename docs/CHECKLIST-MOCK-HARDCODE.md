@@ -23,7 +23,7 @@ Ký hiệu: ☑ xong · ☐ còn phải làm · **[Admin]** chỉ cần nhập t
 
 ## 2. Dữ liệu mẫu còn trên hệ thống thật (cần sửa trong admin)
 
-- ☐ **[Admin]** Email công ty đang là `kimngoan@example.com`, Facebook là `https://facebook.com` (Admin → Cài đặt, và Nội dung trang Phân bón). Web tự ẩn email `example.com`, nhưng link Facebook vẫn hiện.
+- ☐ **[Admin]** Email công ty đang là `kimngoanpb@gmail.com`, Facebook là `https://facebook.com` (Admin → Cài đặt, và Nội dung trang Phân bón). Web tự ẩn email `example.com`, nhưng link Facebook vẫn hiện.
 - ☐ **[Admin]** Chưa nhập Mã số thuế và link "Đã thông báo Bộ Công Thương".
 - ☐ **[Admin]** 4 bài mẫu Giới thiệu/Dịch vụ (Phân bón) dùng ảnh tạm `/tmp-img.jpg`. Hai trang này đang ẩn/bỏ; nên xoá các bài này hoặc thay ảnh thật.
 - ☐ **[Admin]** Danh mục thử trên backend: "phân bón đạt pigggyu" (`phan-bon-dat-an-nam-pia`). Đổi tên/xoá, rồi tạo đủ danh mục thật cho Phân bón, Lốp xe, Sắt thép (Lốp xe và Sắt thép hiện chưa có danh mục nào).

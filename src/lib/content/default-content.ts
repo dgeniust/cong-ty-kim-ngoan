@@ -12,7 +12,7 @@ export const defaultContent: SiteContent = {
     slogan: "Đại lý phân bón - Vì mùa màng bội thu",
     logo: "",
     phone: "123456789",
-    email: "kimngoan@example.com",
+    email: "kimngoanpb@gmail.com",
     address: "Tổ 3, Ấp 2, Quốc Lộ 13, Xã Thành Tâm, Huyện Chơn Thành, Tỉnh Bình Phước",
     facebook: "https://facebook.com",
     seoTitle: "Công ty TNHH Kim Ngoan – Đại lý phân bón & thuốc BVTV",
