@@ -185,8 +185,17 @@ const COMMON = ["vang-deu", "chay-mep", "rung-trai", "thoi-re"];
  * "Old leaves" is open by default so a list shows immediately; column 3 starts with common symptoms + a photo shortcut.
  */
 /** `data` = zones + symptoms from the common key "web.phanbon.plant-doctor" (Admin → Nội dung website). */
-export function PlantDoctor({ data, phone, zalo }: { data: PlantDoctorData; phone: string; zalo: string }) {
+/**
+ * `categorySlugs` = slugs of the backend categories (`GET /api/v1/categories`). The suggested-product links of the
+ * admin content point to a category page; when that category does not exist (any more) on the backend, the link
+ * opens the search for its label instead of a 404.
+ */
+export function PlantDoctor({ data, phone, zalo, categorySlugs }: { data: PlantDoctorData; phone: string; zalo: string; categorySlugs: string[] }) {
   const { zones: ZONES, symptoms: SYMPTOMS } = data;
+  const linkOf = (l: { label: string; href: string }) => {
+    const m = /^\/phanbon\/danh-muc\/([^/?#]+)/.exec(l.href);
+    return m && !categorySlugs.includes(m[1]) ? `/phanbon/tim-kiem?q=${encodeURIComponent(l.label)}` : l.href;
+  };
   const [zone, setZone] = useState<ZoneId>("la-gia");
   const [sid, setSid] = useState<string | null>(null);
   const result = useRef<HTMLDivElement>(null);
@@ -289,7 +298,7 @@ export function PlantDoctor({ data, phone, zalo }: { data: PlantDoctorData; phon
             </ul>
             <div className="mt-6 flex flex-wrap gap-2">
               {s.links.map((l) => (
-                <Link key={l.label} href={l.href} className="group inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-4 text-small font-semibold text-brand-900 hover:bg-sun-200">
+                <Link key={l.label} href={linkOf(l)} className="group inline-flex h-10 items-center gap-1.5 rounded-full bg-white px-4 text-small font-semibold text-brand-900 hover:bg-sun-200">
                   {l.label} <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
                 </Link>
               ))}

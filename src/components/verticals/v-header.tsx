@@ -4,7 +4,8 @@ import { useCallback, useState } from "react";
 import Link from "next/link";
 import { BrandMark } from "@/components/shared/brand-mark";
 import { usePathname } from "next/navigation";
-import { Menu, Phone, Search, X } from "lucide-react";
+import { Menu, Phone, X } from "lucide-react";
+import { SiteSearch } from "@/components/shared/search/site-search";
 import { sectorPhones, telHref, type Vertical } from "@/lib/verticals";
 import { cn } from "@/lib/utils";
 import { useHideOnScroll } from "@/hooks/use-hide-on-scroll";
@@ -81,9 +82,12 @@ export function VHeader({ vertical, company: COMPANY }: { vertical: Vertical; co
             </nav>
 
             <div className="flex items-center gap-0.5 sm:gap-1.5">
-              <Link href={`${vertical.base}/san-pham#tim-kiem`} aria-label="Tìm sản phẩm" className="grid size-11 place-items-center rounded-full text-v-fg transition-colors duration-200 hover:bg-v-raise">
-                <Search className="size-5" />
-              </Link>
+              {/* search as you type (backend search API), Enter → products of this site */}
+              <SiteSearch
+                scope={vertical.id}
+                placeholder={vertical.id === "lopxe" ? "Tìm lốp theo tên, cỡ lốp, bài viết…" : "Tìm thép, tôn theo tên, bài viết…"}
+                buttonClassName="grid size-11 place-items-center rounded-full text-v-fg transition-colors duration-200 hover:bg-v-raise"
+              />
               {phones.length > 1 ? (
                 // two lines (tyres): both numbers stacked inside one call button, each its own tel: link
                 <div className="hidden h-12 shrink-0 items-center gap-2.5 whitespace-nowrap rounded-md bg-v-accent pl-4 pr-3 text-v-on-accent lg:inline-flex">

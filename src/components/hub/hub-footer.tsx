@@ -1,8 +1,8 @@
+import { getHubNav } from "@/lib/hub/nav.server";
 import Image from "next/image";
 import Link from "next/link";
 import { BrandMark } from "@/components/shared/brand-mark";
 import { ArrowRight, Mail, Phone } from "lucide-react";
-import { getWebContent } from "@/lib/common/server";
 import { telHref } from "@/lib/verticals";
 import { getSettings } from "@/lib/settings/server";
 import { cn } from "@/lib/utils";
@@ -20,7 +20,7 @@ const SOCIAL = "grid size-11 place-items-center rounded-full bg-white/10 text-wh
 /** Hub footer: dark green, 4 columns + call block, orchard hills along the bottom. */
 export async function HubFooter() {
   // menu from Admin → Nội dung website → "Menu trang chủ" (common key "web.hub.nav")
-  const [{ COMPANY }, nav] = await Promise.all([getSettings(), getWebContent("web.hub.nav")]);
+  const [{ COMPANY }, nav] = await Promise.all([getSettings(), getHubNav()]);
   /** Short labels for the "Quick links" column (the header menu uses longer ones). */
   const QUICK = nav.map((m) => ({ label: m.label === "Giới thiệu" ? "Về chúng tôi" : m.label, href: m.href }));
   return (

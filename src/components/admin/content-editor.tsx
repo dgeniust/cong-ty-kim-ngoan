@@ -189,6 +189,10 @@ export function ContentEditor({ initial }: { initial: SiteContent }) {
           {/* ---------- Products ---------- */}
           <TabsContent value="products">
             <Section title="Sản phẩm">
+              <p className="mb-4 rounded-lg bg-hub-sky-soft px-3 py-2 text-[13px] text-[#0b5394]">
+                Nhóm sản phẩm ở đầu trang và mục “03 Sản phẩm” giờ lấy <b>tự động từ Admin → Danh mục</b> (danh mục cha = nhóm,
+                danh mục con = các nút). Danh sách nhóm bên dưới chỉ hiện khi hệ thống chưa có danh mục nào.
+              </p>
               <Grid>
                 <Field label="Tiêu đề section" value={products.title} onChange={(v) => patch("products", { title: v })} />
                 <Field label="Mô tả section" value={products.subtitle} onChange={(v) => patch("products", { subtitle: v })} />

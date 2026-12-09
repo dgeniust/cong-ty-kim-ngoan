@@ -5,6 +5,7 @@ import Link from "next/link";
 import { BrandMark } from "@/components/shared/brand-mark";
 import { usePathname } from "next/navigation";
 import { ArrowRight, ChevronDown, Menu, Phone, X } from "lucide-react";
+import { SiteSearch } from "@/components/shared/search/site-search";
 import { useModalMenu } from "@/hooks/use-modal-menu";
 import { useScrolled } from "@/hooks/use-scrolled";
 import type { NavItem } from "@/constants/hub-nav";
@@ -229,6 +230,13 @@ export function HubHeader({ company: COMPANY, nav: HUB_NAV }: { company: HeaderC
               })}
             </ul>
           </nav>
+
+          {/* search across the three sites (products + news, backend search API) */}
+          <SiteSearch
+            scope="all"
+            placeholder="Tìm phân bón, lốp xe, sắt thép, bài viết…"
+            buttonClassName="grid size-11 shrink-0 place-items-center rounded-full text-hub-ink transition-colors hover:bg-black/5 group-data-[dark]/hd:text-white group-data-[dark]/hd:hover:bg-white/10 max-lg:ml-auto"
+          />
 
           <div className="hidden items-center gap-5 lg:flex lg:shrink-0">
             <a

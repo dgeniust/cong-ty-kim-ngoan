@@ -14,6 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ page?: string }> }) {
-  return <ArticleListPage section="tin-tuc" page={(await searchParams).page} />;
+export default async function Page({ searchParams }: { searchParams: Promise<{ page?: string; q?: string }> }) {
+  const { page, q } = await searchParams;
+  return <ArticleListPage section="tin-tuc" page={page} q={q} />;
 }

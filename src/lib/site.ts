@@ -22,7 +22,7 @@ export const absoluteUrl = (path = "/") =>
 
 /** The fertilizer site lives under /phanbon (see src/lib/verticals.ts). */
 const PHANBON_BASE = "/phanbon";
-const PHANBON_ROUTES = /^\/(san-pham|danh-muc|dich-vu|tin-tuc|gioi-thieu|lien-he|tim-kiem)(\/|\?|#|$)/;
+const PHANBON_ROUTES = /^\/(san-pham|danh-muc|dich-vu|tin-tuc|lien-he|tim-kiem)(\/|\?|#|$)/;
 
 /**
  * Links saved in the fertilizer-site CMS:

@@ -3,7 +3,9 @@ import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { QuickConsult } from "@/components/phanbon/quick-consult";
 import { BrandMarquee } from "@/components/phanbon/brand-marquee";
 import { HeroCropPanel, type HeroCrop } from "@/components/phanbon/hero-crop-panel";
-import { categoryHref, PbHero } from "@/components/phanbon/pb-hero";
+import { PbHero } from "@/components/phanbon/pb-hero";
+import { cmsCategoryGroups, fertilizerCategoryGroups } from "@/lib/products/category-groups";
+import { normalize } from "@/lib/search/text";
 import { getFertilizerCategories } from "@/lib/categories/server";
 import { MediaVideo } from "@/components/shared/media-video";
 import { getWebContent } from "@/lib/common/server";
@@ -26,6 +28,7 @@ import type { Product } from "@/types/phanbon";
 import { getFertilizerProducts } from "@/lib/products/server";
 import { getSettings } from "@/lib/settings/server";
 import { resolveHref } from "@/lib/site";
+import { isHiddenHref } from "@/constants/hidden-pages";
 import { cn } from "@/lib/utils";
 import { BrandText } from "@/components/shared/brand-text";
 
@@ -67,6 +70,13 @@ export default async function HomePage() {
   const { COMPANY } = await getSettings();
   const crops: HeroCrop[] = content.crops.items.map((c) => ({ key: cropKey(c.name), name: c.name, description: c.description, image: c.image }));
   const [lead, ...rest] = news.slice(0, 4);
+  // product groups = backend categories; the admin-written groups only while the backend has none
+  const groups = categories.length
+    ? fertilizerCategoryGroups(categories)
+    : cmsCategoryGroups(content.products.items, (label) => {
+        const c = categories.find((x) => normalize(x.name) === normalize(label));
+        return c ? `/phanbon/danh-muc/${c.slug}` : `/phanbon/tim-kiem?q=${encodeURIComponent(label)}`;
+      });
 
   return (
     <div className="biz-garden relative isolate overflow-x-clip">
@@ -77,9 +87,8 @@ export default async function HomePage() {
         phone={site.phone}
         area={COMPANY.area}
         hours={formatOpeningHours(COMPANY.openingHours)}
-        groups={content.products.items}
+        groups={groups}
         features={content.features}
-        categories={categories}
       />
 
       {/* 01. By crop – distributors + crop photo with suggestions (moved down from the old hero) */}
@@ -117,7 +126,7 @@ export default async function HomePage() {
             title="Cây có dấu hiệu lạ? Xem nguyên nhân trong 2 bước"
             lead="Chọn chỗ cây đang bị và dấu hiệu giống nhất để xem nguyên nhân thường gặp, cách xử lý và loại phân, thuốc phù hợp."
           />
-          <PlantDoctor data={plantDoctor} phone={site.phone} zalo={COMPANY.zalo} />
+          <PlantDoctor data={plantDoctor} phone={site.phone} zalo={COMPANY.zalo} categorySlugs={categories.map((c) => c.slug)} />
         </Container>
       </section>
 
@@ -133,16 +142,16 @@ export default async function HomePage() {
           />
           <div className="grid gap-10 lg:grid-cols-12 lg:gap-8">
             <nav aria-label="Nhóm sản phẩm" className="lg:col-span-3">
-              {content.products.items.map((g) => (
-                <div key={g.title} className="border-t border-brand-900/15 py-5 first:border-brand-900 first:pt-4">
+              {groups.map((g) => (
+                <div key={g.href} className="border-t border-brand-900/15 py-5 first:border-brand-900 first:pt-4">
                   <h3 className="text-title font-semibold text-brand-900">
-                    <Link href={resolveHref(g.ctaHref || "/phanbon/san-pham")} className="hover:text-brand-600">{g.title}</Link>
+                    <Link href={resolveHref(g.href)} className="hover:text-brand-600">{g.title}</Link>
                   </h3>
                   <ul className="mt-2">
-                    {g.bullets.map((b) => (
-                      <li key={b}>
-                        <Link href={categoryHref(b, categories)} className="group flex min-h-9 items-center justify-between gap-3 text-body text-ink-muted transition-colors hover:text-brand-900">
-                          {b}
+                    {g.items.map((b) => (
+                      <li key={b.href}>
+                        <Link href={resolveHref(b.href)} className="group flex min-h-9 items-center justify-between gap-3 text-body text-ink-muted transition-colors hover:text-brand-900">
+                          {b.name}
                           <ArrowUpRight className="size-4 text-brand-600 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden />
                         </Link>
                       </li>
@@ -273,7 +282,7 @@ export default async function HomePage() {
             )}
             {about.ctaLabel && (
               <Button asChild className="mt-8 bg-mv-gold text-mv-ink hover:bg-mv-gold-soft">
-                <Link href={resolveHref(about.ctaHref || "/phanbon/gioi-thieu")}>
+                <Link href={resolveHref(about.ctaHref && !isHiddenHref(about.ctaHref) ? about.ctaHref : "/#gioi-thieu")}>
                   <BrandText text={about.ctaLabel} /> <ArrowRight aria-hidden />
                 </Link>
               </Button>

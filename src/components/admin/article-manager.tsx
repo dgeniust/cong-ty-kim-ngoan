@@ -16,6 +16,7 @@ import { failure } from "./notify-helpers";
 import { ProductArt } from "@/components/shared/product-art";
 import { SmartImage } from "@/components/shared/smart-image";
 // TODO(BE): import { ART_KINDS } from "@/lib/products/schema";
+import { isHiddenHref } from "@/constants/hidden-pages";
 import { articleSchema, SECTIONS_BY_SITE, type ArticleSite, type StoredArticle } from "@/lib/articles/schema";
 // TODO(BE): import type { ArtKind } from "@/types/catalog";
 import type { ArticleBlock } from "@/types/phanbon";
@@ -563,8 +564,12 @@ function ArticlePeek({ site, original, initial, preview, onClose, onDelete, onSa
             {sections.length > 1 && (
               <PropRow label="Chuyên mục" error={err("section")}>
                 <select value={d.section} aria-label="Chuyên mục" onChange={(e) => set("section")(e.target.value as Section)} className={PROP_INPUT}>
-                  {sections.map((s) => (
-                    <option key={s} value={s}>{SECTION_LABEL[s]}</option>
+                  {/* removed pages (e.g. "Giới thiệu" of the fertilizer site) cannot be picked for new articles */}
+                  {sections.filter((s) => s === d.section || !isHiddenHref(`/${site}/${s}`)).map((s) => (
+                    <option key={s} value={s}>
+                      {SECTION_LABEL[s]}
+                      {isHiddenHref(`/${site}/${s}`) ? " (trang đã ẩn)" : ""}
+                    </option>
                   ))}
                 </select>
               </PropRow>

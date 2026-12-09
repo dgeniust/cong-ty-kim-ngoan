@@ -80,7 +80,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     entry(`${pb}/san-pham`, 0.9, "weekly", pbLatestProduct),
     // "/phanbon/dich-vu" is temporarily hidden (constants/hidden-pages.ts); /phanbon/tim-kiem is search results.
     entry(`${pb}/tin-tuc`, 0.7, "weekly", pbLatestNews),
-    entry(`${pb}/gioi-thieu`, 0.5, "yearly"),
     entry(`${pb}/lien-he`, 0.6, "yearly"),
     ...pbCategories.map((c) =>
       entry(`${pb}/danh-muc/${c.slug}`, c.parent ? 0.7 : 0.8, "weekly", newest(pbProducts.filter((p) => p.category?.slug === c.slug).map(productDate))),

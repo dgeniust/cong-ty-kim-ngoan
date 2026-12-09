@@ -72,6 +72,14 @@ const nextConfig: NextConfig = {
   //   }
   //   return { beforeFiles: [] };
   // },
+  // Removed pages (constants/hidden-pages.ts REMOVED_PATH_PREFIXES): old links and search results land on the
+  // closest section instead of a 404. Permanent (308) so search engines drop the old URLs.
+  async redirects() {
+    return [
+      { source: "/phanbon/gioi-thieu", destination: "/phanbon#gioi-thieu", permanent: true },
+      { source: "/phanbon/gioi-thieu/:slug*", destination: "/phanbon#gioi-thieu", permanent: true },
+    ];
+  },
   async headers() {
     return [
       { source: "/:path(.*)", headers: securityHeaders },

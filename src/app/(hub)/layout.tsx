@@ -1,3 +1,4 @@
+import { getHubNav } from "@/lib/hub/nav.server";
 import type { Viewport } from "next";
 import { isRealEmail } from "@/constants/legal";
 import { HubFooter } from "@/components/hub/hub-footer";
@@ -7,13 +8,12 @@ import { JsonLd } from "@/components/shared/json-ld";
 import { absoluteUrl } from "@/lib/site";
 import { telHref } from "@/lib/verticals";
 import { getSettings } from "@/lib/settings/server";
-import { getWebContent } from "@/lib/common/server";
 
 export const viewport: Viewport = { themeColor: "#082919" };
 
 /** Company landing hub – routes visitors to the three sector sites. */
 export default async function HubLayout({ children }: { children: React.ReactNode }) {
-  const [{ COMPANY, VERTICAL_LIST }, nav] = await Promise.all([getSettings(), getWebContent("web.hub.nav")]);
+  const [{ COMPANY, VERTICAL_LIST }, nav] = await Promise.all([getSettings(), getHubNav()]);
   const organization = {
     "@context": "https://schema.org",
     "@type": "Organization",

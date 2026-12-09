@@ -5,8 +5,9 @@ import { telHref } from "@/lib/verticals";
 import { useCallback, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, Phone, Search, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Menu, Phone, X } from "lucide-react";
+import { SiteSearch } from "@/components/shared/search/site-search";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Container } from "@/components/shared/container";
 import { Logo } from "@/components/shared/logo";
 import type { SiteContent } from "@/lib/content/schema";
@@ -79,11 +80,8 @@ export function PbHeader({ site, nav }: Pick<SiteContent, "site" | "nav">) {
             </nav>
 
             <div className="flex items-center gap-0.5 sm:gap-1.5">
-              <Button asChild variant="ghost" size="icon" aria-label="Tìm kiếm">
-                <Link href="/phanbon/tim-kiem">
-                  <Search className="size-5" />
-                </Link>
-              </Button>
+              {/* search as you type (backend search API), Enter → /phanbon/tim-kiem */}
+              <SiteSearch scope="phanbon" placeholder="Tìm phân bón, thuốc BVTV, bài viết…" buttonClassName={buttonVariants({ variant: "ghost", size: "icon" })} />
               <Button asChild variant="sun" className="hidden shrink-0 whitespace-nowrap lg:inline-flex lg:px-3.5 xl:px-5">
                 <a href={telHref(site.phone)} aria-label={`Gọi ${site.phone}`}>
                   <Phone className="size-4" />

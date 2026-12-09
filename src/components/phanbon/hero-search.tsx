@@ -1,12 +1,9 @@
 import Form from "next/form";
-import Link from "next/link";
 import { SEARCH_MAX_LENGTH } from "@/lib/search/text";
 import { Search } from "lucide-react";
 
-const QUICK = ["Phân NPK", "Phân hữu cơ", "Thuốc trừ sâu", "Kích ra hoa"];
-
 /** GET form (next/form: works without JavaScript, client-side navigation with it) → backend search results. */
-export function HeroSearch({ quick = true }: { quick?: boolean } = {}) {
+export function HeroSearch() {
   return (
     <div>
       <Form action="/phanbon/tim-kiem" role="search" className="relative max-w-lg">
@@ -31,20 +28,6 @@ export function HeroSearch({ quick = true }: { quick?: boolean } = {}) {
           Tìm
         </button>
       </Form>
-      {quick && (
-      <ul className="mt-4 flex flex-wrap items-center gap-2" aria-label="Tìm nhanh">
-        {QUICK.map((q) => (
-          <li key={q}>
-            <Link
-              href={`/phanbon/tim-kiem?q=${encodeURIComponent(q)}`}
-              className="inline-flex h-8 items-center rounded-full bg-white/70 px-3 text-caption font-medium text-brand-800 transition-colors hover:bg-white"
-            >
-              {q}
-            </Link>
-          </li>
-        ))}
-      </ul>
-      )}
     </div>
   );
 }

@@ -68,7 +68,7 @@ const articlesSchema = z.array(articleSchema).max(200);
 export const WEB_CONTENT = {
   "web.settings": def({ label: "Thông tin công ty & chuyên trang", group: "Thông tin chung", description: "Tên công ty, slogan, hotline, địa chỉ, giờ mở cửa, mạng xã hội, SEO của 3 chuyên trang.", default: defaultSettings, schema: settingsSchema, editor: "/admin/thong-tin-chung" }),
   "web.hub.home": def({ label: "Trang chủ", group: "Trang chủ (hub)", description: "Banner (ảnh, slogan, nút) từng ngành, số liệu, giới thiệu, cam kết, khối sản phẩm, khối báo giá, tiêu đề tin tức và liên hệ.", default: HUB_HOME_DEFAULT }),
-  "web.hub.nav": def({ label: "Menu trang chủ", group: "Trang chủ (hub)", description: "Các mục menu, ảnh và liên kết trong menu thả xuống, liên kết nhanh ở chân trang.", default: HUB_NAV }),
+  "web.hub.nav": def({ label: "Menu trang chủ", group: "Trang chủ (hub)", description: "Các mục menu, ảnh và liên kết trong menu thả xuống, liên kết nhanh ở chân trang. Liên kết danh mục của từng ngành trong menu \"Sản phẩm\" lấy tự động từ Admin → Danh mục.", default: HUB_NAV }),
   "web.phanbon.content": def({ label: "Nội dung trang Phân bón", group: "Phân bón", description: "Logo, menu, banner, các khối nội dung trang chủ Phân bón, chân trang.", default: defaultContent, schema: siteContentSchema, editor: "/admin/noi-dung-phanbon" }),
   "web.phanbon.media": def({ label: "Ảnh & video trang Phân bón", group: "Phân bón", description: "Video nền đầu trang, video và mẹo 'Bón đúng cách', dải ảnh cây trồng.", default: PHANBON_MEDIA_DEFAULT }),
   "web.phanbon.plant-doctor": def({ label: "Bác sĩ cây trồng", group: "Phân bón", description: "Vùng trên cây, triệu chứng, nguyên nhân và cách xử lý.", default: PLANT_DOCTOR_DEFAULT }),

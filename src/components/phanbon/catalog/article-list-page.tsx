@@ -3,7 +3,10 @@ import Link from "next/link";
 import { Container } from "@/components/shared/container";
 import { articleSections } from "@/lib/mock/articles";
 import { getFertilizerArticles } from "@/lib/articles/server";
-import type { ArticleSection } from "@/types/phanbon";
+import { searchArticles } from "@/lib/search/server";
+import { cleanQuery } from "@/lib/search/text";
+import { SearchForm } from "@/components/shared/search/search-form";
+import type { Article, ArticleSection } from "@/types/phanbon";
 import { cn } from "@/lib/utils";
 import { ArticleCard } from "./article-card";
 import { EmptyState } from "./empty-state";
@@ -13,10 +16,16 @@ import { getWebContent } from "@/lib/common/server";
 
 const PER_PAGE = 7; // 1 featured + 6
 
-export async function ArticleListPage({ section, page: pageParam }: { section: ArticleSection; page?: string }) {
+/**
+ * Article list of the fertilizer site. News ("tin-tuc") has a search box: `?q=` is searched by the backend
+ * (`GET /api/v1/news?title=…`, one page at a time – lib/search/server.ts).
+ */
+export async function ArticleListPage({ section, page: pageParam, q: rawQ }: { section: ArticleSection; page?: string; q?: string }) {
   const meta = articleSections[section];
-  const all = await getFertilizerArticles(section);
-  const { items, page, totalPages } = paginate(all, Number(pageParam) || 1, PER_PAGE);
+  const q = section === "tin-tuc" ? cleanQuery(rawQ) : "";
+  const wanted = Math.max(1, Math.floor(Number(pageParam)) || 1);
+  const found = q ? await searchArticles("phanbon", q, wanted, PER_PAGE, "tin-tuc") : null;
+  const { items, page, totalPages } = found ? { items: found.items as Article[], page: found.page, totalPages: found.pages } : paginate(await getFertilizerArticles(section), wanted, PER_PAGE);
   const [first, ...rest] = items;
 
   return (
@@ -37,20 +46,30 @@ export async function ArticleListPage({ section, page: pageParam }: { section: A
             </Link>
           ))}
         </nav>
+        {section === "tin-tuc" && <SearchForm action="/phanbon/tin-tuc" q={q} placeholder="Tìm bài viết theo tiêu đề…" label="Tìm bài viết" className="mt-6" />}
       </PageHero>
 
       <Container className="py-14 md:py-20">
+        {found && (
+          <p className="mb-8 text-body text-ink-muted" aria-live="polite">
+            {found.approximate ? "Kết quả gần đúng (bỏ qua dấu) cho" : `${found.total} bài viết có tiêu đề chứa`} <b className="text-brand-900">“{q}”</b>
+          </p>
+        )}
         {first ? (
           <div className="grid gap-x-6 gap-y-14 md:grid-cols-2 lg:grid-cols-3">
-            <ArticleCard article={first} featured={page === 1} headingLevel="h2" />
+            <ArticleCard article={first} featured={page === 1 && !found} headingLevel="h2" />
             {rest.map((a) => (
               <ArticleCard key={a.slug} article={a} headingLevel="h2" />
             ))}
           </div>
         ) : (
-          <EmptyState title="Chuyên mục chưa có bài viết" description="Bài viết mới sẽ sớm được đăng. Trong lúc chờ, bạn có thể xem các chuyên mục khác." />
+          found ? (
+            <EmptyState title="Không có bài viết phù hợp" description="Thử từ khoá ngắn hơn hoặc có dấu, ví dụ “cà phê”, “sầu riêng”." />
+          ) : (
+            <EmptyState title="Chuyên mục chưa có bài viết" description="Bài viết mới sẽ sớm được đăng. Trong lúc chờ, bạn có thể xem các chuyên mục khác." />
+          )
         )}
-        <Pagination page={page} totalPages={totalPages} basePath={`/phanbon/${section}`} />
+        <Pagination page={page} totalPages={totalPages} basePath={`/phanbon/${section}`} params={{ q: q || undefined }} />
       </Container>
     </>
   );

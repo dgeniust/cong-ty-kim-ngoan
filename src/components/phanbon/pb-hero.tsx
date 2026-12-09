@@ -4,27 +4,19 @@ import { Container } from "@/components/shared/container";
 import { MediaVideo } from "@/components/shared/media-video";
 import { BrandText } from "@/components/shared/brand-text";
 import type { MediaVideo as MediaVideoData } from "@/constants/media";
-import type { Category } from "@/types/phanbon";
-import { normalize } from "@/lib/search/text";
 import { resolveHref } from "@/lib/site";
 import { telHref } from "@/lib/verticals";
+import type { CategoryGroup } from "@/lib/products/category-groups";
 import { HeroSearch } from "./hero-search";
 
 /** Icons for the four trust points (CMS "features"), in order. */
 const TRUST = [BadgeCheck, Truck, HeartHandshake, Leaf];
 
-/** The CMS stores product groups as text ("Phân bón NPK") → link to the category with that name, else to search. */
-export const categoryHref = (label: string, categories: Category[]) => {
-  const c = categories.find((x) => normalize(x.name) === normalize(label));
-  return c ? `/phanbon/danh-muc/${c.slug}` : `/phanbon/tim-kiem?q=${encodeURIComponent(label)}`;
-};
-
-type Group = { title: string; bullets: string[]; ctaHref: string };
 
 /**
  * Fertilizer hero: full-width garden video with the company, what it sells and how to order.
  *  Left: company + headline + search + call / browse + area, hours.
- *  Right: the product groups on sale (CMS "products") as quick links.
+ *  Right: the product groups on sale = backend categories (lib/products/category-groups.ts) as quick links.
  *  Bottom: the four commitments (CMS "features").
  */
 export function PbHero({
@@ -35,7 +27,6 @@ export function PbHero({
   hours,
   groups,
   features,
-  categories,
 }: {
   /** Background video – common key "web.phanbon.media" (Admin → Nội dung website), default constants/phanbon-media.ts. */
   heroVideo: MediaVideoData;
@@ -43,10 +34,9 @@ export function PbHero({
   phone: string;
   area: string;
   hours: string;
-  groups: Group[];
+  /** Top-level categories with their sub-categories (backend `GET /api/v1/categories`). */
+  groups: CategoryGroup[];
   features: { title: string; description: string }[];
-  /** Backend categories, to resolve group labels to links. */
-  categories: Category[];
 }) {
   return (
     <section aria-labelledby="hero-title" className="brand-dark overflow-hidden bg-brand-950 text-white">
@@ -77,7 +67,7 @@ export function PbHero({
               </h1>
               <p className="mt-5 max-w-xl text-lead leading-relaxed text-white/85">Phân NPK, hữu cơ, vi sinh và thuốc bảo vệ thực vật cho cà phê, cao su, sầu riêng, tiêu, lúa, cây ăn trái và rau màu. Tư vấn đúng loại, giao tận vườn.</p>
               <div className="mt-6 max-w-xl">
-                <HeroSearch quick={false} />
+                <HeroSearch />
               </div>
               <div className="mt-6 flex flex-wrap gap-2.5">
                 <a href={telHref(phone)} className="inline-flex h-12 items-center gap-2 rounded-full bg-sun-300 px-6 text-body font-semibold text-brand-950 transition-colors hover:bg-sun-200">
@@ -104,14 +94,14 @@ export function PbHero({
                 <div className="mt-3 space-y-4">
                   {groups.map((g) => (
                     <div key={g.title}>
-                      <Link href={resolveHref(g.ctaHref || "/phanbon/san-pham")} className="group inline-flex items-center gap-1.5 text-title font-semibold hover:text-sun-300">
+                      <Link href={resolveHref(g.href)} className="group inline-flex items-center gap-1.5 text-title font-semibold hover:text-sun-300">
                         {g.title} <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
                       </Link>
                       <ul className="mt-2 flex flex-wrap gap-1.5">
-                        {g.bullets.map((b) => (
-                          <li key={b}>
-                            <Link href={categoryHref(b, categories)} className="inline-flex h-8 items-center rounded-full bg-white/12 px-3 text-caption font-medium text-white transition-colors hover:bg-white hover:text-brand-900">
-                              {b}
+                        {g.items.map((b) => (
+                          <li key={b.href}>
+                            <Link href={resolveHref(b.href)} className="inline-flex h-8 items-center rounded-full bg-white/12 px-3 text-caption font-medium text-white transition-colors hover:bg-white hover:text-brand-900">
+                              {b.name}
                             </Link>
                           </li>
                         ))}

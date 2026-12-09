@@ -52,16 +52,11 @@ export function AdminShell({
   // eslint-disable-next-line react-hooks/set-state-in-effect -- close the mobile menu on navigation
   useEffect(() => setOpen(false), [pathname]);
 
-  // TODO(BE): `localOnly` screens keep their data in the local JSON store (no backend resource yet).
   const pages = [
     { href: "/admin", label: "Tổng quan", icon: Home },
     { href: "/admin/lien-he", label: "Lời nhắn liên hệ", icon: Inbox, badge: true },
-    {
-      href: "/admin/thong-tin-chung",
-      label: "Thông tin chung",
-      icon: Settings2,
-      localOnly: true,
-    },
+    // saved in the backend (common key "web.settings")
+    { href: "/admin/thong-tin-chung", label: "Thông tin chung", icon: Settings2 },
     { href: "/admin/noi-dung-web", label: "Nội dung website", icon: LayoutList },
     { href: "/admin/danh-muc", label: "Danh mục sản phẩm", icon: FolderTree },
     { href: "/admin/tai-khoan", label: "Tài khoản", icon: KeyRound },

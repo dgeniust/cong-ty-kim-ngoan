@@ -276,7 +276,7 @@ after every admin write (the browser asks the website through the token-checked 
 the `products`/`news` tags (an admin save refreshes it). Used by `/phanbon/tim-kiem` (tabs + pagination) and the
 `?q=` search of `/lopxe/san-pham`, `/satthep/san-pham`. The backend is not accent-insensitive ("phan bon" ≠ "Phân bón"):
 only when it finds nothing, an accent-insensitive word match on the cached lists is shown, labelled "gần đúng"
-(`ACCENT_FALLBACK`). Search forms use `next/form` (client-side navigation, no full reload). The admin lists keep
+(`ACCENT_FALLBACK`). Search forms use `next/form` (client-side navigation, no full reload). Every header (hub, Phân bón, Lốp xe, Sắt thép) has a search-as-you-type panel (`components/shared/search/site-search.tsx` + `lib/search/live.ts`: the browser calls the backend directly, debounced 250 ms, aborted when outdated, ≥ 2 chars, Ctrl/⌘+K or `/`); the hub has `/tim-kiem` across the three sites. Product groups of the fertilizer page and the hub "Sản phẩm" menu come from the backend categories (`lib/products/category-groups.ts`, `lib/hub/nav.server.ts`). What still uses sample data or hard-coded values: [`docs/CHECKLIST-MOCK-HARDCODE.md`](./docs/CHECKLIST-MOCK-HARDCODE.md). The admin lists keep
 their instant in-browser filter (all items are already loaded there).
 
 **Product label (`flag`)**: free text ≤ 100 chars set in the admin product form (suggestions: *Bán chạy, Hàng mới,

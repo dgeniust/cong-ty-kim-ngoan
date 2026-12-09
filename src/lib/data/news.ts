@@ -3,6 +3,7 @@ import { getPublishedArticle, getPublishedArticles } from "@/lib/articles/server
 import { ARTICLE_SITES } from "@/lib/articles/schema";
 import { VERTICALS, type VerticalId } from "@/lib/verticals";
 import type { NewsItem } from "@/types/catalog";
+import type { BeArticle } from "@/lib/backend/news.server";
 
 type NewsQuery = { site?: VerticalId; limit?: number };
 
@@ -20,11 +21,13 @@ export async function getNews({ site, limit }: NewsQuery = {}): Promise<NewsItem
   const all = lists
     .flat()
     .sort((a, b) => b.date.localeCompare(a.date))
-    .map(({ site: s, slug, title, excerpt, cover, art, date, author, readingMinutes, tags, content }) => ({
-      site: s, slug, title, excerpt, cover, art, date, author, readingMinutes, tags, content,
-      href: `${VERTICALS[s].base}/tin-tuc/${slug}`,
-    }));
+    .map(toNewsItem);
   return limit ? all.slice(0, limit) : all;
+}
+
+/** Published article → news list item (no body). */
+export function toNewsItem({ site: s, slug, title, excerpt, cover, art, date, author, readingMinutes, tags, content }: BeArticle): NewsItem {
+  return { site: s, slug, title, excerpt, cover, art, date, author, readingMinutes, tags, content, href: `${VERTICALS[s].base}/tin-tuc/${slug}` };
 }
 
 /** Full article (with content) – `GET /api/v1/news/{slug}` when the backend is enabled. */

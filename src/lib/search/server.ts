@@ -4,7 +4,7 @@ import type { CatalogProduct } from "@/types/catalog";
 import type { Product } from "@/types/phanbon";
 import type { CatalogSite } from "@/lib/verticals";
 import { MAX_PER_PAGE } from "@/lib/api/constants";
-import { SITE_TYPE_OF } from "@/lib/api/site-map";
+import { SITE_OF_TYPE, SITE_TYPE_OF } from "@/lib/api/site-map";
 import { serverApi } from "@/lib/api/server";
 import { isPublished, toCatalogProduct, toFertilizerProduct } from "@/lib/backend/catalog.server";
 import { getCatalogProducts, getFertilizerProducts } from "@/lib/products/server";
@@ -12,6 +12,11 @@ import { getLocalArticles, getPublishedArticles } from "@/lib/articles/server";
 import { toArticle, type BeArticle } from "@/lib/backend/news.server";
 import { toMediaUrl } from "@/lib/media/url";
 import type { ArticleSite } from "@/lib/articles/schema";
+import type { ArticleSection } from "@/types/phanbon";
+import { isHiddenHref } from "@/constants/hidden-pages";
+import { getNews, toNewsItem } from "@/lib/data/news";
+import type { NewsItem } from "@/types/catalog";
+import type { VerticalId } from "@/lib/verticals";
 import { normalize, wordMatcher } from "./text";
 
 /**
@@ -55,7 +60,7 @@ const key = (q: string) => q.toLocaleLowerCase("vi");
 function pageOf<T>(all: T[], page: number, size: number, approximate: boolean): SearchResult<T> {
   const pages = Math.ceil(all.length / size);
   const p = Math.min(Math.max(1, page), Math.max(1, pages));
-  return { items: all.slice((p - 1) * size, p * size), total: all.length, page: p, pages, approximate };
+  return { items: all.slice((p - 1) * size, p * size), total: all.length, page: p, pages, approximate: approximate && all.length > 0 };
 }
 
 /* -------------------------------- products -------------------------------- */
@@ -101,7 +106,8 @@ export async function searchCatalogProducts(site: CatalogSite, q: string): Promi
   const found = [first, ...rest].flatMap((r) => r.items);
   if (found.length || !ACCENT_FALLBACK) return { items: found.map((p) => toCatalogProduct(site, p)), approximate: false };
   const match = wordMatcher(q);
-  return { items: (await getCatalogProducts(site)).filter((p) => match(`${p.name} ${p.brand} ${p.keySpec}`)), approximate: true };
+  const close = (await getCatalogProducts(site)).filter((p) => match(`${p.name} ${p.brand} ${p.keySpec}`));
+  return { items: close, approximate: close.length > 0 };
 }
 
 /* --------------------------------- articles -------------------------------- */
@@ -110,14 +116,16 @@ export async function searchCatalogProducts(site: CatalogSite, q: string): Promi
  * Articles whose title contains `q`: backend news (paged) plus the site's own local articles (Giới thiệu…,
  * a handful stored in the content store, matched here – they are not in the news API) on the first page.
  */
-export async function searchArticles(site: ArticleSite, q: string, page = 1, perPage = ARTICLE_PAGE_SIZE): Promise<SearchResult<BeArticle>> {
+export async function searchArticles(site: ArticleSite, q: string, page = 1, perPage = ARTICLE_PAGE_SIZE, section?: ArticleSection): Promise<SearchResult<BeArticle>> {
+  // local sections only when asked for and still shown on the website (not "Dịch vụ"/"Giới thiệu" while hidden/removed)
+  const visible = (s: ArticleSection) => (!section || s === section) && !isHiddenHref(`/${site}/${s}`);
   if (!q) return empty(page);
   const [res, local] = await Promise.all([
     serverApi.news.list({ title: key(q), site_type: SITE_TYPE_OF[site], page, per_page: perPage, sort_by: "published_at", order: "desc" }),
     getLocalArticles(site),
   ]);
   const needle = normalize(q);
-  const localHits = local.filter((a) => !a.draft && normalize(a.title).includes(needle)) as BeArticle[];
+  const localHits = local.filter((a) => !a.draft && visible(a.section) && normalize(a.title).includes(needle)) as BeArticle[];
   const news = res.items.map((n) => {
     const a = toArticle(site, n);
     return { ...a, cover: toMediaUrl(a.cover) };
@@ -128,6 +136,25 @@ export async function searchArticles(site: ArticleSite, q: string, page = 1, per
   }
   // fallback: accent-insensitive word match on the cached published list
   const match = wordMatcher(q);
-  const all = (await getPublishedArticles(site)).filter((a) => match([a.title, a.excerpt, ...(a.tags ?? [])].join(" ")));
+  const all = (await getPublishedArticles(site)).filter((a) => visible(a.section) && match([a.title, a.excerpt, ...(a.tags ?? [])].join(" ")));
   return pageOf(all, page, perPage, true);
+}
+
+/**
+ * News whose title contains `q` (backend `GET /api/v1/news?title=…`), for the news list pages of the tyre/steel sites
+ * (`site`) and of the hub (all sites). At most 100 matches, newest first; the accent-insensitive fallback as above.
+ */
+export async function searchNewsItems(q: string, site?: VerticalId): Promise<{ items: NewsItem[]; approximate: boolean }> {
+  if (!q) return { items: [], approximate: false };
+  const res = await serverApi.news.list({ title: key(q), site_type: site ? SITE_TYPE_OF[site] : undefined, per_page: MAX_PER_PAGE, sort_by: "published_at", order: "desc" });
+  const items = res.items.flatMap((n) => {
+    const s = SITE_OF_TYPE[n.site_type];
+    if (!s) return [];
+    const a = toArticle(s, n);
+    return [toNewsItem({ ...a, cover: toMediaUrl(a.cover) })];
+  });
+  if (items.length || !ACCENT_FALLBACK) return { items, approximate: false };
+  const match = wordMatcher(q);
+  const close = (await getNews({ site })).filter((n) => match(`${n.title} ${n.excerpt} ${(n.tags ?? []).join(" ")}`));
+  return { items: close, approximate: close.length > 0 };
 }
