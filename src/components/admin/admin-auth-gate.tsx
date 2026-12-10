@@ -18,6 +18,7 @@ import { useEffect, useState } from "react";
 import { Loader2, WifiOff } from "lucide-react";
 import { refreshPublicCacheAction } from "@/app/admin/actions";
 import { redirectToLogin, setAfterAdminWrite } from "@/lib/api/browser-transport";
+import { REVALIDATE, type AdminResource } from "@/lib/api/cache";
 import { getErrorMessage, isApiError } from "@/lib/api/errors";
 import { getAccessToken, lastLogoutReason } from "@/lib/auth/admin-auth";
 import { useAdminAuth } from "@/hooks/use-admin-auth";
@@ -25,6 +26,14 @@ import { logger } from "@/lib/logger";
 import { BTN_PRIMARY } from "./notion-ui";
 
 const log = logger("Phiên đăng nhập");
+
+/** Wait before the single retry of a failed public-cache refresh. */
+const REFRESH_RETRY_MS = 2_000;
+/** Longest delay before visitors see a change when the refresh failed: the cache lifetime (lib/api/cache.ts). */
+function lifetimeLabel(resource: AdminResource): string {
+  const s = REVALIDATE[resource];
+  return s >= 86_400 ? `${Math.round(s / 86_400)} ngày` : s >= 3_600 ? `${Math.round(s / 3_600)} giờ` : `${Math.round(s / 60)} phút`;
+}
 
 export function AdminAuthGate({ children }: { children: React.ReactNode }) {
   const { status } = useAdminAuth();
@@ -54,10 +63,13 @@ export function AdminAuthGate({ children }: { children: React.ReactNode }) {
   }, [status, attempt]);
 
   useEffect(() => {
+    // Runs only AFTER the backend confirmed the write. The data is saved either way: a failing refresh is retried
+    // once and then reported – the write itself is never repeated.
+    const refresh = async (resource: AdminResource) => refreshPublicCacheAction(await getAccessToken(), resource);
     setAfterAdminWrite((resource) =>
-      getAccessToken()
-        .then((t) => refreshPublicCacheAction(t, resource))
-        .catch(() => log.warn("Chưa làm mới được trang công khai – thay đổi sẽ hiện sau tối đa 1 phút")),
+      refresh(resource)
+        .catch(() => new Promise((r) => setTimeout(r, REFRESH_RETRY_MS)).then(() => refresh(resource)))
+        .catch(() => log.warn(`Đã lưu, nhưng chưa làm mới được trang công khai – thay đổi sẽ hiện chậm nhất sau ${lifetimeLabel(resource)}. Lưu lại lần nữa để làm mới ngay.`)),
     );
     return () => setAfterAdminWrite(null);
   }, []);

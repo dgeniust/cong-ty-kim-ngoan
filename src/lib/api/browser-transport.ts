@@ -11,6 +11,7 @@
  *  5. After a successful admin write to products / categories / news / common (website content), ask the website to refresh its
  *     public pages (lib/admin/public-cache.ts) so visitors see the change at once.
  */
+import type { AdminResource } from "./cache";
 import { BROWSER_API_ORIGIN, getAccessToken } from "@/lib/auth/admin-auth";
 import { logger } from "@/lib/logger";
 import { UPLOAD_TIMEOUT_MS } from "./constants";
@@ -33,20 +34,20 @@ export function redirectToLogin(reason: "expired" | "required" = "expired") {
 }
 
 /** Resource whose public pages change after a successful admin write (`null` = nothing public). */
-function writtenResource(req: ApiRequest): "products" | "categories" | "news" | "common" | null {
+function writtenResource(req: ApiRequest): AdminResource | null {
   if ((req.method ?? "GET") === "GET") return null;
   const m = req.path.match(/^\/api\/v1\/admin\/(products|categories|news|common)\b/);
-  return m ? (m[1] as "products" | "categories" | "news" | "common") : null;
+  return m ? (m[1] as AdminResource) : null;
 }
 
 /** Hook set by the admin shell (avoids importing Server Actions into this isomorphic module). */
-let afterWrite: ((resource: "products" | "categories" | "news" | "common") => Promise<void>) | null = null;
+let afterWrite: ((resource: AdminResource) => Promise<void>) | null = null;
 export function setAfterAdminWrite(fn: typeof afterWrite) {
   afterWrite = fn;
 }
 
 /** Resources written while a batch runs (see batchAdminWrites); `null` = no batch. */
-let batched: Set<"products" | "categories" | "news" | "common"> | null = null;
+let batched: Set<AdminResource> | null = null;
 
 /**
  * Run many admin writes (bulk publish, Excel import…) and refresh each public cache tag ONCE at the end,

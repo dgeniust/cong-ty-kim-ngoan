@@ -23,14 +23,17 @@ import { cn } from "@/lib/utils";
 import { failure } from "../notify-helpers";
 import { BTN_DANGER, BTN_PRIMARY, PageHeader, SaveBar } from "../notion-ui";
 import { JsonForm } from "./json-form";
+import { ContentHistory } from "./content-history";
+import { ContentStateNotice, ContentUnreachable, ContentVersionLine } from "./content-state";
+import type { AdminContentState } from "@/lib/common/state";
 
 type Json = Parameters<typeof JsonForm>[0]["value"];
-export type ContentStatus = { reachable: boolean; saved: Record<string, { id: number; updatedAt: string }> };
+export type ContentStatus = { reachable: boolean; revision: number | null; saved: Record<string, { id: number; version: number; updatedAt: string }> };
+/** What the server read for one key (lib/common/server.ts getWebContentRecord). */
+export type EditorRecord = { value: unknown; state: AdminContentState; version: number | null; updatedAt: string | null; updatedBy: number | null };
 
 const GROUPS = ["Thông tin chung", "Trang chủ (hub)", "Phân bón", "Lốp xe", "Sắt thép", "Dùng chung"] as const;
-const fmt = (iso: string) => new Date(iso).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Asia/Ho_Chi_Minh" });
-
-export function WebContentManager({ status, values, initialKey }: { status: ContentStatus; values: Partial<Record<WebContentKey, unknown>>; initialKey?: WebContentKey }) {
+export function WebContentManager({ status, records, initialKey }: { status: ContentStatus; records: Partial<Record<WebContentKey, EditorRecord>>; initialKey?: WebContentKey }) {
   const router = useRouter();
   const n = useNotify({ record: true });
   const firstEditable = WEB_CONTENT_KEYS.find((k) => !(WEB_CONTENT[k] as { editor?: string }).editor);
@@ -64,12 +67,11 @@ export function WebContentManager({ status, values, initialKey }: { status: Cont
           ) : null
         }
       >
-        {!status.reachable && (
-          <p role="alert" className="mt-4 rounded-lg bg-hub-coral-soft px-3 py-2 text-sm text-[#9b2c1f]">
-            Chưa kết nối được hệ thống – đang hiện nội dung mặc định. Tải lại trang sau ít phút.
-          </p>
-        )}
       </PageHeader>
+
+      {!status.reachable ? (
+        <ContentUnreachable what="nội dung website" />
+      ) : (
 
       <div className="mx-auto grid max-w-6xl gap-6 px-5 pb-28 sm:px-10 lg:grid-cols-[17rem_minmax(0,1fr)]">
         <nav aria-label="Nhóm nội dung" className="space-y-5 lg:sticky lg:top-6 lg:self-start">
@@ -98,16 +100,20 @@ export function WebContentManager({ status, values, initialKey }: { status: Cont
           ))}
         </nav>
 
-        <GroupEditor key={selected} k={selected} initial={values[selected]} saved={status.saved[selected]} onChanged={() => router.refresh()} />
+        {/* keyed by version: a save/restore elsewhere reloads the editor from the new version */}
+        <GroupEditor key={`${selected}@${records[selected]?.version ?? 0}`} k={selected} record={records[selected]} onChanged={() => router.refresh()} />
       </div>
+      )}
     </>
   );
 }
 
-function GroupEditor({ k, initial, saved, onChanged }: { k: WebContentKey; initial: unknown; saved?: { id: number; updatedAt: string }; onChanged: () => void }) {
+function GroupEditor({ k, record, onChanged }: { k: WebContentKey; record?: EditorRecord; onChanged: () => void }) {
   const def = WEB_CONTENT[k] as { label: string; description: string; editor?: string; default: unknown };
   const n = useNotify({ record: true });
-  const start = (initial ?? fallbackOf(k)) as Json;
+  const saved = record?.version != null;
+  // the server already resolved the value (fallback when not stored); `fallbackOf` only covers keys with a dedicated editor
+  const start = (record?.value ?? fallbackOf(k)) as Json;
   const [value, setValue] = useState<Json>(start);
   const [base, setBase] = useState(JSON.stringify(start));
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -123,7 +129,7 @@ function GroupEditor({ k, initial, saved, onChanged }: { k: WebContentKey; initi
         <span className="inline-flex items-center gap-1">
           <Database className="size-3.5" aria-hidden /> key <code className="rounded bg-hub-canvas px-1 text-hub-ink/70">{k}</code>
         </span>
-        <span>{saved ? `Đã lưu trên hệ thống · cập nhật ${fmt(saved.updatedAt)}` : "Đang dùng nội dung mặc định (chưa lưu lên hệ thống)"}</span>
+        <ContentVersionLine version={record?.version ?? null} updatedAt={record?.updatedAt ?? null} updatedBy={record?.updatedBy} />
       </p>
     </header>
   );
@@ -177,6 +183,7 @@ function GroupEditor({ k, initial, saved, onChanged }: { k: WebContentKey; initi
   return (
     <section className="min-w-0 rounded-xl border border-hub-line bg-hub-paper p-5 sm:p-6">
       {head}
+      {record && <ContentStateNotice state={record.state} />}
       {Object.keys(errors).length > 0 && (
         <p role="alert" className="mb-4 rounded-lg bg-hub-coral-soft px-3 py-2 text-sm text-[#9b2c1f]">
           Có {Object.keys(errors).length} ô chưa hợp lệ (viền đỏ). Sửa lại rồi bấm Lưu.
@@ -192,6 +199,7 @@ function GroupEditor({ k, initial, saved, onChanged }: { k: WebContentKey; initi
         </button>
       </div>
       <SaveBar dirty={dirty} pending={pending} onSave={save} onReset={() => { setValue(JSON.parse(base)); setVersion((x) => x + 1); }} />
+      <ContentHistory k={k} currentVersion={record?.version ?? null} onRestored={onChanged} className="mt-6" />
     </section>
   );
 }

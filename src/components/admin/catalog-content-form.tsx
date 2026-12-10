@@ -11,6 +11,7 @@ import type { CatalogContent, SectionHeading } from "@/types/catalog";
 import { cn } from "@/lib/utils";
 import { failure } from "./notify-helpers";
 import { BTN_TEXT, Card, Grid, ItemsField, LinesField, PageHeader, SaveBar, TextField } from "./notion-ui";
+import type { RecordSlots } from "./common-editor/content-record";
 
 type Site = "lopxe" | "satthep";
 
@@ -51,7 +52,7 @@ function HeadlinePreview({ site, h, large }: { site: Site; h: Partial<SectionHea
 
 type Block = { id: string; label: string; render: () => React.ReactNode; errorPrefix: string[] };
 
-export function CatalogContentForm({ site, initial }: { site: Site; initial: CatalogContent }) {
+export function CatalogContentForm({ site, initial, notice, history }: { site: Site; initial: CatalogContent } & RecordSlots) {
   const meta = META[site];
   const [data, setData] = useState(initial);
   const [saved, setSaved] = useState(JSON.stringify(initial));
@@ -341,11 +342,13 @@ export function CatalogContentForm({ site, initial }: { site: Site; initial: Cat
         </nav>
 
         <div className="min-w-0 space-y-4">
+          {notice}
           {blocks.map((b) => (
             <div key={b.id} id={`khoi-${b.id}`} className="scroll-mt-16 lg:scroll-mt-6">
               {b.render()}
             </div>
           ))}
+          {history}
         </div>
       </div>
 

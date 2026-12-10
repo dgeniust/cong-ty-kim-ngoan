@@ -12,7 +12,7 @@ export interface NewsListItem {
   site_type: SiteType;
   title: string;
   slug: string;
-  /** Presigned thumbnail URL or `null`. */
+  /** Permanent public R2 URL of the cover image, or `null` (public even for drafts). */
   thumbnail: string | null;
   is_published: boolean;
   /** `null` for drafts. */

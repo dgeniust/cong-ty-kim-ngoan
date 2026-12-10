@@ -9,6 +9,7 @@ import { settingsSchema, type SiteSettings } from "@/lib/settings/schema";
 import { cn } from "@/lib/utils";
 import { failure } from "./notify-helpers";
 import { BTN_TEXT, Card, Grid, PageHeader, SaveBar, TextField } from "./notion-ui";
+import type { RecordSlots } from "./common-editor/content-record";
 
 type VId = keyof SiteSettings["verticals"];
 const VERTICAL_TABS: { id: VId; label: string; path: string; dot: string }[] = [
@@ -37,7 +38,7 @@ function SerpPreview({ title, description, url }: { title: string; description: 
   );
 }
 
-export function SettingsForm({ initial }: { initial: SiteSettings }) {
+export function SettingsForm({ initial, notice, history }: { initial: SiteSettings } & RecordSlots) {
   const [data, setData] = useState(initial);
   const [saved, setSaved] = useState(JSON.stringify(initial));
   const [tab, setTab] = useState<VId>("phanbon");
@@ -112,6 +113,7 @@ export function SettingsForm({ initial }: { initial: SiteSettings }) {
       />
 
       <div className="mx-auto max-w-5xl space-y-4 px-5 pb-32 sm:px-10">
+        {notice}
         <Card tour="settings-brand" title="Thương hiệu" description="Hiện ở logo, header, footer và thẻ tiêu đề trình duyệt.">
           <Grid cols={3}>
             <TextField label="Dòng trên logo" value={c.prefix} onChange={setC("prefix")} error={errors["company.prefix"]} />
@@ -196,6 +198,7 @@ export function SettingsForm({ initial }: { initial: SiteSettings }) {
             </div>
           </div>
         </Card>
+        {history}
       </div>
 
       <SaveBar dirty={dirty} pending={pending} onSave={save} onReset={() => setData(JSON.parse(saved))} />

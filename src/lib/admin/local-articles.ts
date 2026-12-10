@@ -8,7 +8,8 @@
  */
 import { articleSchema, readingMinutes, type ArticleSite, type StoredArticle } from "@/lib/articles/schema";
 import { loadSavedValue, saveWebContent } from "@/lib/common/client";
-import { schemaOf, WEB_CONTENT } from "@/lib/common/registry";
+import { getErrorMessage } from "@/lib/api/errors";
+import { fallbackOf, schemaOf } from "@/lib/common/registry";
 import type { WriteResult } from "./backend-writes";
 
 const keyOf = (site: ArticleSite) => `web.${site}.articles` as const;
@@ -19,13 +20,30 @@ const issuesToFields = (issues: { path: PropertyKey[]; message: string }[]) => {
   return out;
 };
 
-/** Current local articles of a site (saved list, or the default when never saved). */
+/**
+ * Current local articles of a site, read fresh from the backend.
+ * - not stored → the fallback list (empty while sample content is off) · stored JSON null → []
+ * - stored but invalid → throws: every write rewrites the WHOLE list, so continuing from a default would delete the
+ *   real articles. The admin restores a valid version first (Nội dung website → Lịch sử thay đổi).
+ * Network/server errors are thrown as well (never read as "not stored").
+ */
 export async function loadLocalArticles(site: ArticleSite): Promise<StoredArticle[]> {
   const key = keyOf(site);
   const saved = await loadSavedValue(key);
-  if (saved === undefined) return WEB_CONTENT[key].default;
+  if (saved === undefined) return fallbackOf(key) as StoredArticle[];
+  if (saved === null) return [];
   const parsed = schemaOf(key).safeParse(saved);
-  return parsed.success ? (parsed.data as StoredArticle[]).filter((a) => a.section !== "tin-tuc") : WEB_CONTENT[key].default;
+  if (!parsed.success) throw new Error(`Danh sách bài viết đã lưu (${key}) không hợp lệ nên tạm khoá chỉnh sửa để tránh mất bài. Hãy khôi phục một phiên bản cũ trong Nội dung website → Lịch sử thay đổi.`);
+  return (parsed.data as StoredArticle[]).filter((a) => a.section !== "tin-tuc");
+}
+
+/** Read the current list for a write; a read failure becomes a write failure (nothing is sent). */
+async function currentList(site: ArticleSite): Promise<{ ok: true; list: StoredArticle[] } | { ok: false; error: string }> {
+  try {
+    return { ok: true, list: await loadLocalArticles(site) };
+  } catch (e) {
+    return { ok: false, error: getErrorMessage(e) };
+  }
 }
 
 async function writeList(site: ArticleSite, list: StoredArticle[]): Promise<WriteResult> {
@@ -40,7 +58,9 @@ export async function upsertLocalArticle(site: ArticleSite, input: unknown, orig
   const next = { ...parsed.data, readingMinutes: readingMinutes(parsed.data.content) };
   if (next.section === "tin-tuc" || original?.section === "tin-tuc") return { ok: false, error: "Không thể chuyển bài giữa Tin tức và mục khác – hãy tạo bài mới." };
 
-  const list = [...(await loadLocalArticles(site))];
+  const current = await currentList(site);
+  if (!current.ok) return current;
+  const list = [...current.list];
   const idx = original ? list.findIndex((a) => a.section === original.section && a.slug === original.slug) : -1;
   const clash = list.findIndex((a) => a.section === next.section && a.slug === next.slug);
   if (clash !== -1 && clash !== idx) return { ok: false, error: "Đường dẫn (slug) đã tồn tại", fieldErrors: { slug: "Đã có bài viết dùng đường dẫn này trong chuyên mục" } };
@@ -53,6 +73,7 @@ export async function upsertLocalArticle(site: ArticleSite, input: unknown, orig
 
 /** Delete one local article. */
 export async function deleteLocalArticle(site: ArticleSite, section: string, slug: string): Promise<WriteResult> {
-  const list = await loadLocalArticles(site);
-  return writeList(site, list.filter((a) => !(a.section === section && a.slug === slug)));
+  const current = await currentList(site);
+  if (!current.ok) return current;
+  return writeList(site, current.list.filter((a) => !(a.section === section && a.slug === slug)));
 }

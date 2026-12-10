@@ -33,6 +33,10 @@ export const queryKeys = {
     /** Messages older than the retention period (privacy policy: deleted after 6 months). */
     expired: (cutoff: string) => ["contact", "expired", cutoff] as const,
   },
+  common: {
+    /** Version history of one website-content key (admin). */
+    history: (key: string, page: number, version: number | null) => ["common", "history", key, page, version] as const,
+  },
   auth: {
     loginHistory: ["auth", "login-history"] as const,
   },

@@ -18,6 +18,22 @@ export const CACHE_TAGS = {
 
 export type CacheTag = (typeof CACHE_TAGS)[keyof typeof CACHE_TAGS];
 
+/** Backend resources the admin writes; each maps to the public cache tags it changes. */
+export type AdminResource = "categories" | "products" | "news" | "common";
+
+/**
+ * How a tag is invalidated after a save:
+ * - "max": stale-while-revalidate – visitors keep the previous (good) data while the new one loads in the background,
+ *   and a failing reload never replaces it. Used for website content, which must never disappear.
+ * - `{ expire: 0 }`: the next request waits for fresh data (read-your-own-writes for catalogue edits).
+ */
+export const INVALIDATION_PROFILE: Record<AdminResource, "max" | { expire: number }> = {
+  categories: { expire: 0 },
+  products: { expire: 0 },
+  news: { expire: 0 },
+  common: "max",
+};
+
 export const REVALIDATE = {
   /** No image URLs inside — safe to cache longer. */
   categories: 600,
@@ -27,15 +43,18 @@ export const REVALIDATE = {
    */
   products: 3600,
   news: 3600,
-  /** Text/links only; expired at once after every admin save, so it can be cached longer. */
-  common: 300,
+  /**
+   * 1 day (docs/API-common-field-cach-tai-giai-phap-cache.md). Freshness comes from the admin save, which marks the
+   * tag stale with the "max" profile (stale-while-revalidate). The lifetime only bounds edits made outside this website.
+   */
+  common: 86_400,
 } as const;
 
 /**
  * Which public tags become stale after a mutation on a given admin resource.
  * Category changes also touch products because product payloads embed `category`.
  */
-export const TAGS_TO_INVALIDATE: Record<"categories" | "products" | "news" | "common", CacheTag[]> = {
+export const TAGS_TO_INVALIDATE: Record<AdminResource, CacheTag[]> = {
   categories: [CACHE_TAGS.categories, CACHE_TAGS.products],
   products: [CACHE_TAGS.products],
   news: [CACHE_TAGS.news],

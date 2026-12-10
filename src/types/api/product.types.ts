@@ -12,18 +12,18 @@ import type { IsoDateTime, Paginated, PaginationQuery, SiteType } from "./common
 export interface ProductListItem {
   /**
    * `false` = draft: visible only in the admin. The public list/detail API returns drafts too (no filter yet),
-   * so the website hides them itself (lib/products/server.ts). Older records may omit it → treat as published.
+   * so the website hides them itself (lib/products/server.ts); `total`/`pages` still count drafts.
    */
-  is_published?: boolean;
+  is_published: boolean;
   id: number;
   site_type: SiteType;
   name: string;
   slug: string;
   category_id: number;
   short_description: string;
-  /** Free-text label, max 100 chars, `""` when none (e.g. "Bán chạy", "Hàng mới"). Shown as a badge. */
-  flag?: string;
-  /** Short-lived presigned GET URLs (~960 s). Never persist them. `[]` when the product has no image. */
+  /** Free-text label, max 100 chars, `""` when none (e.g. "Bán chạy", "Hàng mới"). Shown as a badge. Never null. */
+  flag: string;
+  /** Permanent public Cloudflare R2 URLs (no signature, no expiry). `[]` when the product has no image. */
   images: string[];
   created_at: IsoDateTime;
   updated_at: IsoDateTime;
@@ -33,7 +33,7 @@ export interface ProductListItem {
 /** Public product detail `GET /api/v1/products/{slug}` (schema `Product`). */
 export interface Product extends Omit<ProductListItem, "images"> {
   long_description: string;
-  /** Presigned URLs, max 10. Schema allows `null`; runtime returns `[]` when empty. */
+  /** Permanent public R2 URLs, max 10. Schema allows `null`; runtime returns `[]` when empty. */
   images: string[] | null;
 }
 
@@ -41,7 +41,7 @@ export interface Product extends Omit<ProductListItem, "images"> {
 export interface ProductImage {
   /** Stable image id — use it in `image_plan`, never infer ids from URL or array index. */
   id: number;
-  /** Presigned GET URL (max 2048 chars). */
+  /** Permanent public R2 URL (max 2048 chars). Edit images by `id`, never by URL. */
   url: string;
   /** 0-based display position. */
   position: number;

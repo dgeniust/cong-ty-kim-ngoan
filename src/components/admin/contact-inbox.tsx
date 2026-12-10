@@ -11,9 +11,9 @@
  * "Đánh dấu chưa xem" undoes it. The list refreshes every 60 s, so new messages show up on their own.
  */
 import { ContactRetention } from "./contact-retention";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, Copy, Inbox, Loader2, Mail, MailOpen, MessageCircle, Phone, RefreshCw, Search, Trash2, X } from "lucide-react";
-import { useContactMessages, useDeleteContact, useSetContactRead } from "@/hooks/use-contact-messages";
+import { isGoneError, useContactMessage, useContactMessages, useDeleteContact, useSetContactRead } from "@/hooks/use-contact-messages";
 import { useNotify } from "@/hooks/use-notify";
 import { getErrorMessage } from "@/lib/api/errors";
 import { SITE_TYPE_OF } from "@/lib/api/site-map";
@@ -89,6 +89,7 @@ export function ContactInbox() {
   );
   const { data, isLoading, isError, error, refetch, isFetching } = useContactMessages(query);
   const setRead = useSetContactRead();
+  const detail = useContactMessage(openId);
   const del = useDeleteContact();
   const n = useNotify();
 
@@ -96,7 +97,9 @@ export function ContactInbox() {
   const pages = Math.max(1, data?.pages ?? 1);
   // Keep the open message even when a filter hides it from the current page (e.g. "Chưa xem" after reading).
   const [pinned, setPinned] = useState<ContactMessage | null>(null);
-  const open = items.find((m) => m.id === openId) ?? (pinned?.id === openId ? pinned : null);
+  // fresh copy first, then the list copy, then the copy kept when a filter hides it
+  const open = (detail.data?.id === openId ? detail.data : null) ?? items.find((m) => m.id === openId) ?? (pinned?.id === openId ? pinned : null);
+  const gone = openId !== null && isGoneError(detail.error);
   const filtered = site !== "all" || status !== "all" || period !== "all" || !!phone;
 
   const resetPage = <T,>(fn: (v: T) => void) => (v: T) => {
@@ -106,26 +109,30 @@ export function ContactInbox() {
 
   function select(m: ContactMessage) {
     setOpenId(m.id);
-    setPinned(m);
+    setPinned(m); // shown while the fresh copy loads
     // Phones show one pane at a time: bring the reading pane into view.
     if (window.matchMedia("(max-width: 1023px)").matches) requestAnimationFrame(() => document.getElementById("contact-reading-pane")?.scrollIntoView({ block: "start" }));
-    if (!m.is_read) {
-      setPinned({ ...m, is_read: true });
-      setRead.mutate({ id: m.id, isRead: true }, { onError: (e) => n.error("Chưa đánh dấu đã xem được", { description: getErrorMessage(e) }) });
-    }
   }
+
+  // Opening = reading: once the fresh copy is loaded and still unread, mark it read (once per message).
+  const autoRead = useRef(new Set<number>());
+  useEffect(() => {
+    const m = detail.data;
+    if (!m || m.is_read || autoRead.current.has(m.id)) return;
+    autoRead.current.add(m.id);
+    setRead.mutate({ id: m.id, isRead: true }, { onSuccess: setPinned, onError: (e) => n.error("Chưa đánh dấu đã xem được", { description: getErrorMessage(e) }) });
+  }, [detail.data, setRead, n]);
 
   function toggleRead(m: ContactMessage) {
     const next = !m.is_read;
-    setPinned({ ...m, is_read: next });
     setRead.mutate(
       { id: m.id, isRead: next },
       {
-        onSuccess: () => n.success(next ? "Đã đánh dấu đã xem" : "Đã đánh dấu chưa xem"),
-        onError: (e) => {
-          setPinned(m);
-          n.error("Chưa cập nhật được trạng thái", { description: getErrorMessage(e) });
+        onSuccess: (msg) => {
+          setPinned(msg);
+          n.success(next ? "Đã đánh dấu đã xem" : "Đã đánh dấu chưa xem");
         },
+        onError: (e) => n.error(isGoneError(e) ? "Lời nhắn này không còn trên hệ thống" : "Chưa cập nhật được trạng thái", { description: getErrorMessage(e) }),
       },
     );
   }
@@ -311,7 +318,15 @@ export function ContactInbox() {
 
         {/* ── Reading pane ─────────────────────────────────────── */}
         <section id="contact-reading-pane" aria-label="Nội dung lời nhắn" className={cn("rounded-xl border border-hub-line bg-hub-paper scroll-mt-16 lg:sticky lg:top-6 lg:self-start", !open && "hidden lg:block")}>
-          {!open ? (
+          {gone ? (
+            <div role="alert" className="px-6 py-20 text-center text-sm text-hub-ink/60">
+              <MailOpen className="mx-auto mb-3 size-8 text-hub-ink/25" aria-hidden />
+              Lời nhắn này không còn trên hệ thống (đã bị xoá hoặc đã quá thời hạn lưu 6 tháng).
+              <button type="button" className="mt-3 block w-full underline" onClick={() => { setOpenId(null); void refetch(); }}>
+                Đóng và tải lại danh sách
+              </button>
+            </div>
+          ) : !open ? (
             <div className="px-6 py-20 text-center text-sm text-hub-ink/50">
               <MailOpen className="mx-auto mb-3 size-8 text-hub-ink/25" aria-hidden />
               Chọn một lời nhắn để xem chi tiết.

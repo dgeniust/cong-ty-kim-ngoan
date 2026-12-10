@@ -6,13 +6,14 @@ import { ExternalLink, Image as ImageIcon, Info, LayoutTemplate, Leaf, Loader2, 
 import { useNotify } from "@/hooks/use-notify";
 import { useAdminAuth } from "@/hooks/use-admin-auth";
 import { failure } from "./notify-helpers";
+import type { RecordSlots } from "./common-editor/content-record";
 import { resetWebContent, saveWebContent } from "@/lib/common/client";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { SiteContent } from "@/lib/content/schema";
 import { Field, Grid, IconSelect, ImageField, ListEditor, Section, StringListEditor } from "./fields";
 
-export function ContentEditor({ initial }: { initial: SiteContent }) {
+export function ContentEditor({ initial, notice, history }: { initial: SiteContent } & RecordSlots) {
   const { username: user } = useAdminAuth();
   const [content, setContent] = useState(initial);
   const [saved, setSaved] = useState(JSON.stringify(initial));
@@ -77,6 +78,7 @@ export function ContentEditor({ initial }: { initial: SiteContent }) {
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-6">
+        {notice}
         <Tabs defaultValue="site">
           <TabsList data-tour="content-tabs">
             <TabsTrigger value="site"><Info /> Thông tin chung</TabsTrigger>
@@ -348,6 +350,7 @@ export function ContentEditor({ initial }: { initial: SiteContent }) {
             </div>
           </TabsContent>
         </Tabs>
+        {history}
       </main>
     </>
   );

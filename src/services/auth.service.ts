@@ -1,35 +1,19 @@
 /**
  * Admin auth endpoints (FRONTEND_API_INTEGRATION.md §4 "POST /api/v1/admin/auth/*").
  *
- * Every call is made by the browser, directly to the backend. `login` / `refresh` are wrapped by
+ * Every call is made by the browser, directly to the backend. `login` / `refresh` are implemented in
  * lib/auth/admin-auth.ts (which keeps the tokens); `changePassword` / `loginHistory` use the bearer token.
  */
 import { API_PREFIX } from "@/lib/api/constants";
 import type { ApiTransport } from "@/lib/api/http";
-import type { ChangePasswordRequest, LoginHistoryEntry, LoginRequest, MessageResponse, TokenPair } from "@/types/api";
+import type { ChangePasswordRequest, LoginHistoryEntry, MessageResponse } from "@/types/api";
 
 /** Admin auth endpoints bound to a transport (server or browser). */
 export function createAuthService(t: ApiTransport) {
   return {
-    /**
-     * Endpoint & Method: `POST /api/v1/admin/auth/login` — "Đăng nhập admin" (Public).
-     * Input: JSON `{ username, password }`.
-     * Output: `200 TokenPair { access_token, refresh_token }` (no role/profile/expires_in).
-     * Errors: 401 `INVALID_CREDENTIALS` (wrong credentials or inactive admin), 422, 429 (20 req/min/IP), 500.
-     * Flow: validate with `loginSchema` → POST JSON without token → never retried (not idempotent,
-     * counts towards the login rate limit) → lib/auth/admin-auth.ts keeps the tokens in this tab.
-     */
-    login(body: LoginRequest, opts: { signal?: AbortSignal; userAgent?: string } = {}) {
-      return t.request<TokenPair>({
-        method: "POST",
-        path: `${API_PREFIX}/admin/auth/login`,
-        body,
-        signal: opts.signal,
-        cache: "no-store",
-        // Relay the admin's real browser User-Agent (never invented) so login-history shows the device.
-        headers: opts.userAgent ? { "User-Agent": opts.userAgent } : undefined,
-      });
-    },
+    // `POST /api/v1/admin/auth/login` and `POST /api/v1/admin/auth/refresh` live in lib/auth/admin-auth.ts: they create and
+    // renew the tokens this transport injects, so they cannot go through it (circular dependency). The browser sends
+    // its own User-Agent; the website never sets or relays one.
 
     /**
      * Endpoint & Method: `POST /api/v1/admin/auth/change-password` — "Đổi mật khẩu admin" (Access JWT).

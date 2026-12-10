@@ -35,6 +35,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // The browser calls the backend directly (admin + contact form). Public URL, not a secret.
   env: { NEXT_PUBLIC_API_ORIGIN: API_ORIGIN },
+  // The build snapshot of the website content is read with fs at runtime (lib/common/server.ts): ship it with every route.
+  outputFileTracingIncludes: { "/**": ["./snapshots/common.snapshot.json"] },
   experimental: {
     agentFeedback: true,
   },

@@ -3,7 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "snapshot:common": "node scripts/snapshot-common.mjs",
+    "predev": "node scripts/snapshot-common.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/snapshot-common.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint"
