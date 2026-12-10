@@ -2,7 +2,7 @@ import { getSettings } from "@/lib/settings/server";
 import { fitTitle, metaDescription, socialMeta } from "@/lib/seo";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ProductListing } from "@/components/phanbon/catalog/product-listing";
+import { ProductListing, type ListingSearchParams } from "@/components/phanbon/catalog/product-listing";
 import type { Crumb } from "@/components/phanbon/catalog/breadcrumbs";
 import { getFertilizerCategories, getFertilizerCategory as getCategory } from "@/lib/categories/server";
 import { siteNameFor } from "@/lib/site-name";
@@ -39,7 +39,7 @@ export default async function CategoryPage({
   searchParams,
 }: {
   params: Params;
-  searchParams: Promise<{ page?: string; "sap-xep"?: string }>;
+  searchParams: Promise<ListingSearchParams>;
 }) {
   const { slug } = await params;
   const category = await getCategory(slug);

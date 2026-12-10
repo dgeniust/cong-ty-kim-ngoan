@@ -6,7 +6,13 @@ import { JsonLd } from "@/components/shared/json-ld";
 import { getContent } from "@/lib/content/store";
 import { getFertilizerCategories } from "@/lib/categories/server";
 import type { Category } from "@/types/phanbon";
-import { getFertilizerProducts } from "@/lib/products/server";
+import { getFertilizerProducts, getFlagOptions, queryFertilizerProducts } from "@/lib/products/server";
+import { fetchCategoryChildren, fetchCategoryScope } from "@/lib/backend/catalog.server";
+import { filterParams, isFiltered, parseProductFilter } from "@/lib/products/filters";
+import { ProductToolbar } from "@/components/shared/product-toolbar";
+
+/** `?a=b` from params (empty → ""). */
+const qs = (p: Record<string, string>) => (Object.keys(p).length ? `?${new URLSearchParams(p)}` : "");
 import type { Product } from "@/types/phanbon";
 import { absoluteUrl } from "@/lib/site";
 import type { Crumb } from "./breadcrumbs";
@@ -15,27 +21,12 @@ import { EmptyState } from "./empty-state";
 import { PageHero } from "./page-hero";
 import { Pagination, paginate } from "./pagination";
 import { ProductCard } from "./product-card";
-import { SortSelect } from "./sort-select";
 import { getWebContent } from "@/lib/common/server";
 import { SearchForm } from "@/components/shared/search/search-form";
 
 const PER_PAGE = 12; // 3 full rows of 4 on desktop
 
-function sortProducts(items: Product[], sort: string) {
-  const list = [...items];
-  switch (sort) {
-    case "moi-nhat":
-      return list.sort((a, b) => Number(!!b.isNew) - Number(!!a.isNew));
-    case "ten-az":
-      return list.sort((a, b) => a.name.localeCompare(b.name, "vi"));
-    case "ten-za":
-      return list.sort((a, b) => b.name.localeCompare(a.name, "vi"));
-    default:
-      return list.sort((a, b) => Number(!!b.featured) - Number(!!a.featured));
-  }
-}
-
-/** A slug plus ALL its descendants: the backend filters by the exact category only (doc §1.6), so a group lists its sub-categories' products here. */
+/** A slug plus ALL its descendants, from the local category list (only for the sidebar counts). */
 function scopeOf(categories: Category[], slug: string): string[] {
   const out = [slug];
   for (let i = 0; i < out.length; i++) for (const c of categories) if (c.parent === out[i] && !out.includes(c.slug)) out.push(c.slug);
@@ -57,16 +48,29 @@ type Props = {
   crumbs: Crumb[];
   basePath: string;
   categorySlug?: string;
-  searchParams: { page?: string; "sap-xep"?: string };
+  searchParams: ListingSearchParams;
 };
 
+/** URL params of a fertilizer listing: page + filters (lib/products/filters.ts). */
+export type ListingSearchParams = { page?: string; nhan?: string; "sap-xep"?: string; "thu-tu"?: string };
+
 export async function ProductListing({ title, description, crumbs, basePath, categorySlug, searchParams }: Props) {
-  const [products, categories] = await Promise.all([getFertilizerProducts(), getFertilizerCategories()]);
+  const filter = parseProductFilter(searchParams);
+  // label + sort by the backend (GET /api/v1/products?flag=&sort_by=&order=); category subtree from
+  // GET /api/v1/categories/{slug}; direct sub-categories from GET /api/v1/categories/{slug}/children
+  const [all, matching, categories, flags, scope, children] = await Promise.all([
+    getFertilizerProducts(),
+    queryFertilizerProducts(filter),
+    getFertilizerCategories(),
+    getFlagOptions("phanbon"),
+    categorySlug ? fetchCategoryScope("phanbon", categorySlug) : Promise.resolve(null),
+    categorySlug ? fetchCategoryChildren(categorySlug) : Promise.resolve([]),
+  ]);
   const { site } = await getContent();
-  const sort = searchParams["sap-xep"] ?? "noi-bat";
-  const scope = categorySlug ? scopeOf(categories, categorySlug) : null;
-  const filtered = sortProducts(scope ? products.filter((p) => scope.includes(p.categorySlug)) : products, sort);
+  const filtered = scope ? matching.filter((p) => scope.includes(p.categorySlug)) : matching;
   const { items, page, totalPages } = paginate(filtered, Number(searchParams.page) || 1, PER_PAGE);
+  const listPath = categorySlug ? `/phanbon/danh-muc/${categorySlug}` : "/phanbon/san-pham";
+  const filtering = isFiltered(filter);
 
   const itemList = {
     "@context": "https://schema.org",
@@ -90,22 +94,40 @@ export async function ProductListing({ title, description, crumbs, basePath, cat
       {/* wider than the default container so the sidebar sits further left and the grid fits 4 cards per row (client request) */}
       <Container className="grid max-w-[1440px] gap-12 py-12 md:py-16 lg:grid-cols-[240px_1fr] lg:gap-8 xl:gap-10">
         <div className="hidden lg:block">
-          <CategorySidebar active={categorySlug} counts={countByCategory(products, categories)} phone={site.phone} />
+          <CategorySidebar active={categorySlug} counts={countByCategory(all, categories)} phone={site.phone} query={qs(filterParams(filter))} />
         </div>
         <div className="min-w-0">
-          <CategoryChips active={categorySlug} />
-          <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-            <p className="text-body text-ink-muted" aria-live="polite">
-              <span className="font-semibold text-brand-900">{filtered.length}</span> sản phẩm
-            </p>
-            <SortSelect value={sort} />
-          </div>
+          <CategoryChips active={categorySlug} query={qs(filterParams(filter))} />
+          {children.length > 0 && (
+            <nav aria-label="Danh mục con" className="mb-6 flex flex-wrap items-center gap-2">
+              <span className="text-small text-ink-muted">Danh mục con:</span>
+              {children.map((c) => (
+                <Link key={c.slug} href={`/phanbon/danh-muc/${c.slug}${qs(filterParams(filter))}`} className="inline-flex h-8 items-center rounded-full border border-brand-900/15 px-3 text-small font-medium text-brand-900 transition-colors hover:bg-surface">
+                  {c.name}
+                </Link>
+              ))}
+            </nav>
+          )}
+          <ProductToolbar
+            tone="phanbon"
+            total={filtered.length}
+            flags={flags}
+            filter={filter}
+            clearHref="/phanbon/san-pham"
+            active={categorySlug ? [{ label: `Danh mục: ${categories.find((c) => c.slug === categorySlug)?.name ?? categorySlug}`, href: `/phanbon/san-pham${qs(filterParams(filter))}` }] : []}
+          />
           {items.length ? (
             <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:gap-x-5 sm:gap-y-12 md:grid-cols-3 xl:grid-cols-4">
               {items.map((p, i) => (
                 <ProductCard key={p.slug} product={p} headingLevel="h2" priority={i < 4} />
               ))}
             </div>
+          ) : filtering ? (
+            <EmptyState title="Không có sản phẩm khớp bộ lọc" description="Thử bỏ nhãn đang chọn hoặc đổi danh mục.">
+              <Button asChild>
+                <Link href={listPath}>Bỏ bộ lọc</Link>
+              </Button>
+            </EmptyState>
           ) : (
             <EmptyState title="Danh mục đang được cập nhật" description="Sản phẩm sẽ sớm có mặt. Bạn có thể xem các danh mục khác hoặc gọi để được tư vấn sản phẩm thay thế.">
               <Button asChild>
@@ -116,7 +138,7 @@ export async function ProductListing({ title, description, crumbs, basePath, cat
               </Button>
             </EmptyState>
           )}
-          <Pagination page={page} totalPages={totalPages} basePath={basePath} params={{ "sap-xep": searchParams["sap-xep"] }} />
+          <Pagination page={page} totalPages={totalPages} basePath={basePath} params={filterParams(filter)} />
         </div>
       </Container>
     </>

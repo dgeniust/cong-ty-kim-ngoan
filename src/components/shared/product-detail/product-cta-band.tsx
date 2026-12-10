@@ -17,10 +17,11 @@ export function ProductCtaBand({ ctx }: { ctx: ProductDetailContext }) {
     <section aria-labelledby="cta-band-title" className={cn("py-12 md:py-16", t.band)}>
       <Container className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-12">
         <div className="min-w-0">
+          {/* the contact buttons always show; the banner text only when entered in the admin */}
           <h2 id="cta-band-title" className={cn("text-h3 font-semibold text-balance", t.bandTitle)}>
-            {ctx.copy.band.title}
+            {ctx.copy.band.title || "Liên hệ Kim Ngoan"}
           </h2>
-          <p className={cn("mt-3 max-w-2xl text-lead leading-relaxed", t.bandMute)}>{ctx.copy.band.text}</p>
+          {ctx.copy.band.text && <p className={cn("mt-3 max-w-2xl text-lead leading-relaxed", t.bandMute)}>{ctx.copy.band.text}</p>}
         </div>
         <div className="grid gap-2.5 sm:grid-cols-3 lg:flex lg:flex-wrap lg:justify-end">
           <Link href={ctx.quoteHref} className={cn(DETAIL_BUTTON, t.bandPrimary)}>

@@ -3,15 +3,17 @@ import { isRealEmail } from "@/constants/legal";
 import type { Metadata } from "next";
 import { Clock, Mail, MapPin, Phone } from "lucide-react";
 import { Container } from "@/components/shared/container";
-import { ContactForm } from "@/components/phanbon/catalog/contact-form";
+// CONTACT FORM PAUSED – sending messages through the website is restricted for now:
+// import { ContactForm } from "@/components/phanbon/catalog/contact-form";
+import { ContactPaused } from "@/components/shared/contact/contact-paused";
 import { PageHero } from "@/components/phanbon/catalog/page-hero";
 import { getContent } from "@/lib/content/store";
-import { getFertilizerProduct } from "@/lib/products/server";
+// import { getFertilizerProduct } from "@/lib/products/server"; // CONTACT FORM PAUSED
 import { socialMeta } from "@/lib/seo";
 import { siteNameFor } from "@/lib/site-name";
 import { BrandText } from "@/components/shared/brand-text";
 import { getWebContent } from "@/lib/common/server";
-import { contactPrefill } from "@/constants/product-detail";
+// import { contactPrefill } from "@/constants/product-detail"; // CONTACT FORM PAUSED
 
 const TITLE = "Liên hệ";
 const DESCRIPTION = "Liên hệ Kim Ngoan để đặt hàng và được tư vấn kỹ thuật miễn phí. Địa chỉ, số điện thoại, giờ làm việc và bản đồ chỉ đường.";
@@ -26,10 +28,14 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const WORKING_HOURS = "Thứ 2 – Chủ nhật, 7:00 – 17:00";
 
-export default async function ContactPage({ searchParams }: { searchParams: Promise<{ "san-pham"?: string; "nhu-cau"?: string }> }) {
-  const [{ site }, sp] = await Promise.all([getContent(), searchParams]);
-  const product = sp["san-pham"] ? await getFertilizerProduct(sp["san-pham"]) : undefined;
-  const companyName = (await getSettings()).COMPANY.legalName;
+// CONTACT FORM PAUSED: `searchParams` (form pre-fill) is not read while the form is off
+export default async function ContactPage() {
+  // CONTACT FORM PAUSED: `?san-pham=` / `?nhu-cau=` only pre-filled the form
+  // const [{ site }, sp] = await Promise.all([getContent(), searchParams]);
+  // const product = sp["san-pham"] ? await getFertilizerProduct(sp["san-pham"]) : undefined;
+  const { site } = await getContent();
+  const { COMPANY } = await getSettings();
+  const companyName = COMPANY.legalName;
 
   const info = [
     { icon: Phone, label: "Điện thoại", value: site.phone, href: `tel:${site.phone}`, strong: true },
@@ -80,10 +86,13 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
 
         <section aria-labelledby="gui-loi-nhan" className="rounded-3xl bg-surface p-6 sm:p-8 md:p-10">
           <h2 id="gui-loi-nhan" className="text-h3 font-bold text-brand-900">
-            Gửi lời nhắn
+            {/* CONTACT FORM PAUSED – was "Gửi lời nhắn" */}
+            Tư vấn & báo giá
           </h2>
+          {/* CONTACT FORM PAUSED – bring back with:
           <p className="mb-8 mt-2 text-body text-ink-muted">Các ô có dấu * là bắt buộc.</p>
-          <ContactForm defaultMessage={contactPrefill(product?.name, sp["nhu-cau"], "phanbon")} />
+          <ContactForm defaultMessage={contactPrefill(product?.name, sp["nhu-cau"], "phanbon")} /> */}
+          <ContactPaused phone={site.phone} zalo={COMPANY.zalo} className="mt-6 text-brand-900" />
         </section>
       </Container>
 

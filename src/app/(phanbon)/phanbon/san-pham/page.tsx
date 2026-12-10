@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ProductListing } from "@/components/phanbon/catalog/product-listing";
+import { ProductListing, type ListingSearchParams } from "@/components/phanbon/catalog/product-listing";
 import { socialMeta } from "@/lib/seo";
 import { siteNameFor } from "@/lib/site-name";
 
@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function ProductsPage({ searchParams }: { searchParams: Promise<{ page?: string; "sap-xep"?: string }> }) {
+export default async function ProductsPage({ searchParams }: { searchParams: Promise<ListingSearchParams> }) {
   return (
     <ProductListing
       title="Sản phẩm"

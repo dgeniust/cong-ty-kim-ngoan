@@ -14,6 +14,7 @@ import { DETAIL_THEME } from "./theme";
 export function ProductFaq({ ctx, id = "hoi-dap-title", className }: { ctx: ProductDetailContext; id?: string; className?: string }) {
   const t = DETAIL_THEME[ctx.theme];
   const { faq, faqTitle } = ctx.copy;
+  if (faq.length === 0) return null; // nothing entered in Admin → Nội dung website → Trang chi tiết sản phẩm
   return (
     <section aria-labelledby={id} className={className}>
       <JsonLd

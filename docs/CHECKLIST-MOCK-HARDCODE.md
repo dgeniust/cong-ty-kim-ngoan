@@ -36,7 +36,8 @@ Ký hiệu: ☑ xong · ☐ còn phải làm · **[Admin]** chỉ cần nhập t
 ## 3. Fallback vẫn đang dùng (giữ lại có chủ ý)
 
 - ☐ **[Admin]** `web.settings` (Thông tin chung: tên công ty, số điện thoại, địa chỉ, giờ mở cửa…): vẫn dự phòng bằng `src/lib/verticals.ts` vì là thông tin thật; thiếu thì web không gọi/chỉ đường được. Kiểm tra lại cho đúng.
-- ☐ **[Admin]** `web.satthep.calculator` (barem kg/m, hệ số ước tính) và `web.product.detail` (nhãn khối chi tiết sản phẩm): là cấu hình, không phải chữ mẫu, nên giữ mặc định.
+- ☐ **[Admin]** `web.satthep.calculator` (barem kg/m, hệ số ước tính): là cấu hình kỹ thuật, giữ mặc định.
+- ☑ `web.product.detail`: khi chưa lưu chỉ giữ nhãn nút; cam kết dịch vụ, câu hỏi thường gặp và dải kêu gọi mẫu đã bỏ (khối trống tự ẩn). Nhập nội dung thật trong admin.
 - ☑ Ảnh lỗi/thiếu (`SmartImage`): logo KN mờ; nếu chưa có ảnh thì kèm chữ "Chưa có ảnh". Ảnh lỗi được tải lại 1 lần trước khi hiện khung này.
 - ☑ Tìm kiếm "gần đúng" (`src/lib/search/server.ts`): khi backend trả 0 kết quả, web tự tìm không dấu trên **dữ liệu thật** (chỉ hiện nhãn "gần đúng" khi có kết quả).
 - ☑ Bác sĩ cây trồng: link tới danh mục không còn trên backend → trang tìm kiếm (không ra 404).

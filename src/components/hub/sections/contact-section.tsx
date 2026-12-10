@@ -15,7 +15,9 @@ import type { Settings } from "@/lib/settings/server";
 import { sectorPhones, telHref } from "@/lib/verticals";
 import { cn } from "@/lib/utils";
 import { MapEmbed } from "@/components/shared/map-embed";
-import { QuoteForm } from "./quote-form";
+// CONTACT FORM PAUSED – sending messages through the website is restricted for now:
+// import { QuoteForm } from "./quote-form";
+import { ContactPaused } from "@/components/shared/contact/contact-paused";
 import { Eyebrow, SECTION_BG, SectionTitle, SECTOR_TONE, TONE, type Tone } from "@/components/hub/ui";
 
 /** Split-screen contact block: details + underline form on the left, full-height map on the right. */
@@ -109,9 +111,8 @@ export async function ContactSection({
             {HUB_CONTACT.formTitle}
           </h3>
           <div className="mt-6">
-            <QuoteForm
-              sectors={verticalList.map((v) => ({ id: v.id, name: v.name }))}
-            />
+            {/* CONTACT FORM PAUSED – bring back with: <QuoteForm sectors={verticalList.map((v) => ({ id: v.id, name: v.name }))} /> */}
+            <ContactPaused phone={company.hotline} zalo={company.zalo} className="text-hub-ink" />
           </div>
         </Reveal>
 

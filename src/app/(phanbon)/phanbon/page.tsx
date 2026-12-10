@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { EmptyText } from "@/components/shared/empty-notice";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { QuickConsult } from "@/components/phanbon/quick-consult";
+// CONTACT FORM PAUSED – the call-back form sends a contact message:
+// import { QuickConsult } from "@/components/phanbon/quick-consult";
 import { BrandMarquee } from "@/components/phanbon/brand-marquee";
 import { HeroCropPanel, type HeroCrop } from "@/components/phanbon/hero-crop-panel";
 import { PbHero } from "@/components/phanbon/pb-hero";
@@ -338,9 +339,10 @@ export default async function HomePage() {
         </section>
       )}
 
+      {/* CONTACT FORM PAUSED – bring back with:
       <div data-garden="3" className={SECTION_BG.ivory}>
         <QuickConsult phone={site.phone} />
-      </div>
+      </div> */}
     </div>
   );
 }

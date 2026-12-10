@@ -3,7 +3,8 @@
 import { MAX_PRODUCT_IMAGES } from "@/lib/api/constants";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowUpRight, Columns2, Copy, Eye, EyeOff, FileSpreadsheet, Loader2, Monitor, Package, PencilLine, Plus, Search, Send, Smartphone, Trash2, X } from "lucide-react";
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, ArrowUpRight, Columns2, Copy, Eye, EyeOff, FileSpreadsheet, Loader2, Monitor, Package, PencilLine, Plus, Search, Send, Smartphone, Trash2, X } from "lucide-react";
+import type { SortOrder } from "@/types/api";
 import Link from "next/link";
 import { Segmented, useWide, WIDE, type PreviewDevice, type PreviewMode } from "./preview/live-preview";
 import { ProductPreviewPane, type ProductPreviewData } from "./product-preview-pane";
@@ -112,6 +113,32 @@ function Thumb({ p, className }: { p: AdminProduct; className?: string }) {
  * Product database of one site (list + editor). `preview` carries what the live preview needs besides the
  * form (company settings, categories with their parents) – see product-preview-pane.tsx.
  */
+/** Sentinel of the label filter: products without a label. */
+const NO_FLAG = "__none";
+const FILTER_SELECT = "h-8 max-w-44 truncate rounded-md bg-hub-canvas px-2 text-sm text-hub-ink/80 outline-none focus:shadow-[0_0_0_1px_var(--color-hub-blue)]";
+
+/** Sort fields of the admin list = the backend's `sort_by` values (FRONTEND_API_INTEGRATION.md §1.6). */
+type AdminSortBy = "updated_at" | "created_at" | "name" | "id";
+const ADMIN_SORTS: { value: AdminSortBy; label: string }[] = [
+  { value: "updated_at", label: "Ngày cập nhật" },
+  { value: "created_at", label: "Ngày tạo" },
+  { value: "name", label: "Tên" },
+  { value: "id", label: "Mã (ID)" },
+];
+const orderLabel = (by: AdminSortBy, order: SortOrder) => (by === "name" ? (order === "asc" ? "A → Z" : "Z → A") : by === "id" ? (order === "asc" ? "Nhỏ → lớn" : "Lớn → nhỏ") : order === "asc" ? "Cũ → mới" : "Mới → cũ");
+
+/** Same ordering as the backend: by field, then by id (stable). Products not saved yet (no id/date) go last. */
+function sortAdminProducts<T extends { name: string; beId?: number; createdAt?: string; updatedAt?: string }>(list: T[], by: AdminSortBy, order: SortOrder): T[] {
+  const dir = order === "asc" ? 1 : -1;
+  const key = (p: T): string | number | undefined => (by === "name" ? p.name : by === "id" ? p.beId : by === "created_at" ? p.createdAt : p.updatedAt);
+  return [...list].sort((a, b) => {
+    const x = key(a), y = key(b);
+    if (x === undefined || y === undefined) return x === y ? 0 : x === undefined ? 1 : -1;
+    const c = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), "vi");
+    return c !== 0 ? dir * c : dir * ((a.beId ?? 0) - (b.beId ?? 0));
+  });
+}
+
 export function ProductManager({ site, products, categories, brands, preview, initialView = "all" }: { site: AdminSite; products: AdminProduct[]; categories: { slug: string; name: string }[]; brands: string[]; preview: ProductPreviewData; initialView?: "all" | "draft" }) {
   const meta = META[site];
   const router = useRouter();
@@ -122,6 +149,10 @@ export function ProductManager({ site, products, categories, brands, preview, in
   const [duplicating, setDuplicating] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("");
+  // label filter: "" = every product, NO_FLAG = products without a label, otherwise one label (case-insensitive)
+  const [flagFilter, setFlagFilter] = useState("");
+  const [sortBy, setSortBy] = useState<AdminSortBy>("updated_at");
+  const [order, setOrder] = useState<SortOrder>("desc");
   const [editing, setEditing] = useState<{ original: string | null; data: AdminProduct } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<AdminProduct | null>(null);
   const [deleting, startDelete] = useTransition();
@@ -131,15 +162,32 @@ export function ProductManager({ site, products, categories, brands, preview, in
   const catName = useMemo(() => new Map(categories.map((c) => [c.slug, c.name])), [categories]);
   const catTone = useMemo(() => new Map(categories.map((c, i) => [c.slug, TAG_TONES[i % TAG_TONES.length]])), [categories]);
 
+  // labels in use (the admin list holds every product, drafts included, so filtering/sorting happens here)
+  const flags = useMemo(() => {
+    const m = new Map<string, { flag: string; n: number }>();
+    for (const p of products) {
+      const f = p.flag?.trim();
+      if (!f) continue;
+      const k = f.toLocaleLowerCase("vi");
+      const hit = m.get(k);
+      if (hit) hit.n++;
+      else m.set(k, { flag: f, n: 1 });
+    }
+    return [...m.values()].sort((a, b) => b.n - a.n || a.flag.localeCompare(b.flag, "vi"));
+  }, [products]);
+
   const rows = useMemo(() => {
     const term = slugify(q);
-    return products.filter(
+    const wantFlag = flagFilter.toLocaleLowerCase("vi");
+    const list = products.filter(
       (p) =>
         (view === "all" || (view === "draft" ? p.published === false : p.published !== false)) &&
         (!cat || p.categorySlug === cat) &&
-        (!term || slugify(`${p.name} ${p.sku} ${p.brand ?? ""} ${p.keySpec ?? ""}`).includes(term)),
+        (!flagFilter || (flagFilter === NO_FLAG ? !p.flag?.trim() : p.flag?.trim().toLocaleLowerCase("vi") === wantFlag)) &&
+        (!term || slugify(`${p.name} ${p.sku} ${p.brand ?? ""} ${p.keySpec ?? ""} ${p.flag ?? ""}`).includes(term)),
     );
-  }, [products, view, cat, q]);
+    return sortAdminProducts(list, sortBy, order);
+  }, [products, view, cat, flagFilter, q, sortBy, order]);
 
   const views = [
     { id: "all" as const, label: "Tất cả", n: products.length },
@@ -275,12 +323,34 @@ export function ProductManager({ site, products, categories, brands, preview, in
               <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-hub-ink/40" aria-hidden />
               <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm tên, mã, thông số…" className="h-8 w-56 rounded-md bg-hub-canvas pl-8 pr-2 text-sm outline-none placeholder:text-hub-ink/40 focus:bg-hub-paper focus:shadow-[0_0_0_1px_var(--color-hub-blue),0_0_0_4px_var(--color-hub-blue-tint)]" />
             </label>
-            <select value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Lọc theo danh mục" data-tour="db-filter" className="h-8 rounded-md bg-hub-canvas px-2 text-sm text-hub-ink/80 outline-none focus:shadow-[0_0_0_1px_var(--color-hub-blue)]">
+            <select value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Lọc theo danh mục" data-tour="db-filter" className={FILTER_SELECT}>
               <option value="">Mọi danh mục</option>
               {categories.map((c) => (
                 <option key={c.slug} value={c.slug}>{c.name}</option>
               ))}
             </select>
+            <select value={flagFilter} onChange={(e) => setFlagFilter(e.target.value)} aria-label="Lọc theo nhãn" className={FILTER_SELECT}>
+              <option value="">Mọi nhãn</option>
+              <option value={NO_FLAG}>Không có nhãn</option>
+              {flags.map((f) => (
+                <option key={f.flag} value={f.flag}>{f.flag} ({f.n})</option>
+              ))}
+            </select>
+            <span className="mx-1 hidden h-5 w-px bg-hub-line sm:block" aria-hidden />
+            <select value={sortBy} onChange={(e) => { const v = e.target.value as AdminSortBy; setSortBy(v); setOrder(v === "name" ? "asc" : "desc"); }} aria-label="Sắp xếp theo" className={FILTER_SELECT}>
+              {ADMIN_SORTS.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </select>
+            <button type="button" onClick={() => setOrder((o) => (o === "asc" ? "desc" : "asc"))} className={cn(FILTER_SELECT, "inline-flex items-center gap-1.5 px-2.5 hover:bg-hub-ink/5")} aria-label={`Thứ tự ${orderLabel(sortBy, order)} – bấm để đảo`}>
+              {order === "desc" ? <ArrowDownWideNarrow className="size-4" aria-hidden /> : <ArrowUpNarrowWide className="size-4" aria-hidden />}
+              {orderLabel(sortBy, order)}
+            </button>
+            {(cat || flagFilter || q || sortBy !== "updated_at" || order !== "desc") && (
+              <button type="button" onClick={() => { setCat(""); setFlagFilter(""); setQ(""); setSortBy("updated_at"); setOrder("desc"); }} className={cn(BTN_TEXT, "h-8 px-2 text-[13px]")}>
+                Xoá lọc
+              </button>
+            )}
           </div>
         </div>
 

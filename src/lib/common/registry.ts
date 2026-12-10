@@ -27,7 +27,7 @@ import { z, type ZodType } from "zod";
 import { HUB_HOME_DEFAULT } from "@/constants/hub-home";
 import { HUB_NAV } from "@/constants/hub-nav";
 import { PAGE_HEADS_DEFAULT } from "@/constants/page-heads";
-import { PRODUCT_DETAIL_COPY } from "@/constants/product-detail";
+import { PRODUCT_DETAIL_COPY, type ProductDetailCopy } from "@/constants/product-detail";
 import { PLANT_DOCTOR_DEFAULT } from "@/constants/plant-doctor";
 import { STEEL_CALC_DEFAULT, TYRE_TIERS } from "@/constants/vertical-extras";
 import { LOPXE_MEDIA_DEFAULT } from "@/constants/lopxe-media";
@@ -58,9 +58,17 @@ type Def<V> = {
   schema?: ZodType;
   /** Dedicated admin screen; groups without one use the generic editor (Admin → Nội dung website). */
   editor?: string;
+  /**
+   * Configuration groups that mix real settings with sample wording: what the fallback keeps while sample content is
+   * off (constants/sample-content.ts). Not set = the whole default is kept.
+   */
+  withoutSample?: (d: V) => V;
 };
 
 const def = <V,>(d: Def<V>) => d;
+
+/** Product-page copy of one sector without the sample commitments, FAQ and banner (labels kept). */
+const withoutClaims = (c: ProductDetailCopy): ProductDetailCopy => ({ ...c, trust: [], faq: [], band: { title: "", text: "" } });
 
 /** Local articles (non-news sections) of the fertilizer site, as stored. */
 const PHANBON_ARTICLES: StoredArticle[] = phanbonSeed.filter((a) => a.section !== "tin-tuc").map((a) => ({ ...a, site: "phanbon" as const }));
@@ -83,7 +91,15 @@ export const WEB_CONTENT = {
   "web.satthep.calculator": def({ label: "Ước tính khối lượng thép", group: "Sắt thép", description: "Hệ số kg thép/m² sàn, tỷ lệ theo nhóm đường kính, chiều dài cây thép.", default: STEEL_CALC_DEFAULT }),
   "web.satthep.articles": def({ label: "Bài viết riêng (Sắt thép)", group: "Sắt thép", description: "Bài viết lưu trên trang (Tin tức nằm ở API news).", default: [] as StoredArticle[], schema: articlesSchema, editor: "/admin/bai-viet/satthep" }),
   "web.pages.heads": def({ label: "Ảnh đầu trang con (banner)", group: "Dùng chung", description: "Ảnh nền dải tiêu đề của trang Sản phẩm, Tin tức, Liên hệ… ở 3 chuyên trang.", default: PAGE_HEADS_DEFAULT }),
-  "web.product.detail": def({ label: "Trang chi tiết sản phẩm", group: "Dùng chung", description: "Chữ ở khối báo giá, cam kết dịch vụ, câu hỏi thường gặp, dải kêu gọi cuối trang – theo từng ngành.", default: PRODUCT_DETAIL_COPY }),
+  "web.product.detail": def({
+    label: "Trang chi tiết sản phẩm",
+    group: "Dùng chung",
+    description: "Chữ ở khối báo giá, cam kết dịch vụ, câu hỏi thường gặp, dải kêu gọi cuối trang – theo từng ngành.",
+    default: PRODUCT_DETAIL_COPY,
+    // button labels are UI; the service commitments, FAQ answers and banner were written as samples (not confirmed by
+    // the company) → dropped until entered in the admin. Empty blocks are hidden on the product page.
+    withoutSample: (d) => ({ phanbon: withoutClaims(d.phanbon), lopxe: withoutClaims(d.lopxe), satthep: withoutClaims(d.satthep) }),
+  }),
 };
 
 export type WebContentKey = keyof typeof WEB_CONTENT;
@@ -106,8 +122,9 @@ export const isWebContentKey = (k: string): k is WebContentKey => k in WEB_CONTE
 
 /**
  * Groups whose default is SAMPLE content (demo texts, stock photos/videos, sample articles and menu links).
- * Not listed = configuration that keeps its default: "web.settings" (company identity, sector names/paths),
- * "web.satthep.calculator" (kg/m² factors), "web.product.detail" (product-page UI copy).
+ * Not listed = configuration that keeps its default: "web.settings" (real company identity, phones, address, sector
+ * names/paths), "web.satthep.calculator" (kg/m² engineering factors), and "web.product.detail" (button labels only:
+ * its sample commitments/FAQ are removed by `withoutSample`).
  */
 export const SAMPLE_CONTENT_KEYS: readonly WebContentKey[] = [
   "web.hub.home",
@@ -132,6 +149,8 @@ export const SAMPLE_CONTENT_KEYS: readonly WebContentKey[] = [
  * value of the same shape, so no demo content reaches the website.
  */
 export function fallbackOf<K extends WebContentKey>(key: K): WebContentValue<K> {
-  const d = WEB_CONTENT[key].default as WebContentValue<K>;
-  return !SHOW_SAMPLE_CONTENT && SAMPLE_CONTENT_KEYS.includes(key) ? emptyLike(d) : d;
+  const entry = WEB_CONTENT[key] as Def<WebContentValue<K>>;
+  if (SHOW_SAMPLE_CONTENT) return entry.default;
+  if (SAMPLE_CONTENT_KEYS.includes(key)) return emptyLike(entry.default);
+  return entry.withoutSample ? entry.withoutSample(entry.default) : entry.default;
 }

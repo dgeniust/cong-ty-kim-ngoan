@@ -13,18 +13,19 @@ const linkCls = (on: boolean) =>
 
 const Count = ({ n }: { n?: number }) => <span className="text-caption tabular-nums text-ink-subtle">{n ?? 0}</span>;
 
-export async function CategorySidebar({ active, counts, phone }: { active?: string; counts: Record<string, number>; phone: string }) {
+/** `query` = current label/sort params ("?nhan=…"), kept when switching category. */
+export async function CategorySidebar({ active, counts, phone, query = "" }: { active?: string; counts: Record<string, number>; phone: string; query?: string }) {
   const categoryGroups = await getFertilizerCategoryGroups();
   return (
     <aside className="space-y-6 lg:sticky lg:top-28">
       <nav aria-label="Danh mục sản phẩm" className="rounded-lg bg-surface p-4">
-        <Link href="/phanbon/san-pham" aria-current={!active ? "page" : undefined} className={linkCls(!active)}>
+        <Link href={`/phanbon/san-pham${query}`} aria-current={!active ? "page" : undefined} className={linkCls(!active)}>
           Tất cả sản phẩm <Count n={counts.__all} />
         </Link>
         {categoryGroups.map((g) => (
           <div key={g.slug} className="mt-5">
             <Link
-              href={`/phanbon/danh-muc/${g.slug}`}
+              href={`/phanbon/danh-muc/${g.slug}${query}`}
               aria-current={active === g.slug ? "page" : undefined}
               className={cn(linkCls(active === g.slug), "font-semibold text-brand-900")}
             >
@@ -33,7 +34,7 @@ export async function CategorySidebar({ active, counts, phone }: { active?: stri
             <ul className="mt-1 space-y-0.5 pl-3">
               {g.children.map((c) => (
                 <li key={c.slug}>
-                  <Link href={`/phanbon/danh-muc/${c.slug}`} aria-current={active === c.slug ? "page" : undefined} className={linkCls(active === c.slug)}>
+                  <Link href={`/phanbon/danh-muc/${c.slug}${query}`} aria-current={active === c.slug ? "page" : undefined} className={linkCls(active === c.slug)}>
                     {c.name} <Count n={counts[c.slug]} />
                   </Link>
                 </li>
@@ -57,7 +58,7 @@ export async function CategorySidebar({ active, counts, phone }: { active?: stri
 }
 
 /** Horizontal category chips for small screens (sidebar is shown on lg+). */
-export async function CategoryChips({ active }: { active?: string }) {
+export async function CategoryChips({ active, query = "" }: { active?: string; query?: string }) {
   const categoryGroups = await getFertilizerCategoryGroups();
   const items = [{ slug: "", name: "Tất cả" }, ...categoryGroups.flatMap((g) => [g, ...g.children])];
   return (
@@ -68,7 +69,7 @@ export async function CategoryChips({ active }: { active?: string }) {
           return (
             <li key={c.slug || "all"}>
               <Link
-                href={c.slug ? `/phanbon/danh-muc/${c.slug}` : "/phanbon/san-pham"}
+                href={c.slug ? `/phanbon/danh-muc/${c.slug}${query}` : `/phanbon/san-pham${query}`}
                 aria-current={on ? "page" : undefined}
                 className={cn(
                   "inline-flex h-9 items-center rounded-full px-4 text-small font-medium whitespace-nowrap transition-colors",

@@ -29,6 +29,9 @@ export type CatalogProduct = {
   isNew?: boolean;
   /** Backend product id (set when the product comes from the API). */
   beId?: number;
+  /** Backend timestamps (ISO, UTC) – admin sorting. */
+  createdAt?: string;
+  updatedAt?: string;
   /** `false` = draft (admin only). Public getters never return drafts. */
   published?: boolean;
   /** Category name embedded in the backend payload (saves a category lookup). */

@@ -1,7 +1,8 @@
 import "server-only";
 import { cache } from "react";
-import { fetchCategories, toCatalogCategories } from "@/lib/backend/catalog.server";
-import { getCatalogProduct, getCatalogProducts } from "@/lib/products/server";
+import { fetchCategories, fetchCategoryScope, toCatalogCategories } from "@/lib/backend/catalog.server";
+import { getCatalogProduct, getCatalogProducts, queryCatalogProducts } from "@/lib/products/server";
+import type { ProductFilter } from "@/lib/products/filters";
 import type { CatalogSite } from "@/lib/verticals";
 import { searchCatalogProducts } from "@/lib/search/server";
 import type { CatalogCategory, CatalogProduct } from "@/types/catalog";
@@ -16,24 +17,33 @@ export const getCategories = cache(async (site: CatalogSite): Promise<CatalogCat
 /** One tyre/steel category by slug, or `undefined`. */
 export const getCategory = async (site: CatalogSite, slug: string) => (await getCategories(site)).find((c) => c.slug === slug);
 
-/** A category slug plus all its descendants – the backend filters by the exact category only (doc §1.6). */
-function scopeOf(categories: CatalogCategory[], slug: string): string[] {
-  const out = [slug];
-  for (let i = 0; i < out.length; i++) for (const c of categories) if (c.parent === out[i] && !out.includes(c.slug)) out.push(c.slug);
-  return out;
-}
-
 /**
- * Products of a catalog site, optionally filtered.
- * Input: `category` (that category AND its descendants – the backend only filters one exact category),
- * `brand`, and `q` (cleaned search text: searched BY THE BACKEND on the product name, lib/search/server.ts).
- * Output: the matching products in backend order (newest update first); `approximate` when the backend found
- * nothing and accent-insensitive close matches are shown instead.
+ * Products of a catalog site for the listing page.
+ * - label (`flag`), sort field/direction and the search text (`name`) are applied BY THE BACKEND in one query
+ *   (`GET /api/v1/products?flag=&name=&sort_by=&order=`);
+ * - `category` = that category AND its descendants, read from `GET /api/v1/categories/{slug}` (the products API
+ *   only filters one exact category); `brand` is filtered here (no backend field yet – TODO(BE)).
+ * When a search finds nothing, accent-insensitive close matches are shown instead (`approximate`); for those the
+ * label is filtered here and the backend order is kept (names sorted here when sorting by name).
  */
-export async function findProducts(site: CatalogSite, filter: { category?: string; brand?: string; q?: string } = {}): Promise<{ items: CatalogProduct[]; approximate: boolean }> {
-  const scope = filter.category ? scopeOf(await getCategories(site), filter.category) : null;
-  const { items, approximate } = filter.q ? await searchCatalogProducts(site, filter.q) : { items: await getCatalogProducts(site), approximate: false };
-  return { items: items.filter((p) => (!scope || scope.includes(p.categorySlug)) && (!filter.brand || p.brand === filter.brand)), approximate };
+export async function findProducts(
+  site: CatalogSite,
+  opts: { category?: string; brand?: string; q?: string; filter: ProductFilter },
+): Promise<{ items: CatalogProduct[]; approximate: boolean }> {
+  const [scope, exact] = await Promise.all([
+    opts.category ? fetchCategoryScope(site, opts.category) : Promise.resolve(undefined),
+    queryCatalogProducts(site, opts.filter, opts.q),
+  ]);
+  let items = exact;
+  let approximate = false;
+  if (opts.q && exact.length === 0) {
+    const close = await searchCatalogProducts(site, opts.q);
+    const flag = opts.filter.flag?.toLocaleLowerCase("vi");
+    items = close.items.filter((p) => !flag || (p.flag ?? "").toLocaleLowerCase("vi").includes(flag));
+    if (opts.filter.sort === "ten") items = [...items].sort((x, y) => (opts.filter.order === "tang" ? 1 : -1) * x.name.localeCompare(y.name, "vi"));
+    approximate = close.approximate && items.length > 0;
+  }
+  return { items: items.filter((p) => (!scope || scope.includes(p.categorySlug)) && (!opts.brand || p.brand === opts.brand)), approximate };
 }
 
 /** Every published product of a catalog site (home-page teasers, counts). */

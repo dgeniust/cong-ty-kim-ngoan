@@ -17,10 +17,11 @@ const ICONS: Record<TrustIcon, LucideIcon> = {
 /**
  * Service commitments ("trust badges") of the sector: genuine goods with invoices, technical advice,
  * delivery, wholesale… Input: the page context. Output: a 2-column list (1 column on small phones).
- * The wording lives in `constants/product-detail.ts`.
+ * The wording is entered in the admin (common key "web.product.detail"); nothing is shown while it is empty.
  */
 export function TrustBadges({ ctx, className }: { ctx: ProductDetailContext; className?: string }) {
   const t = DETAIL_THEME[ctx.theme];
+  if (ctx.copy.trust.length === 0) return null; // commitments not entered in the admin yet
   return (
     <ul aria-label="Cam kết của Kim Ngoan" className={cn("grid gap-x-5 gap-y-4 min-[420px]:grid-cols-2", className)}>
       {ctx.copy.trust.map(({ icon, title, text }) => {

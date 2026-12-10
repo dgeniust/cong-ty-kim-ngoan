@@ -9,6 +9,10 @@ import { VProductCard } from "@/components/verticals/v-product-card";
 
 import { Reveal } from "@/components/shared/reveal";
 import { getBrands, getCategories, getCategory, findProducts } from "@/lib/data/catalog";
+import { fetchCategoryChildren } from "@/lib/backend/catalog.server";
+import { getFlagOptions } from "@/lib/products/server";
+import { filterParams, parseProductFilter } from "@/lib/products/filters";
+import { ProductToolbar } from "@/components/shared/product-toolbar";
 import { resolveSite } from "@/lib/site-params";
 import { isCatalogSite, sectorPhones } from "@/lib/verticals";
 import { getSettings } from "@/lib/settings/server";
@@ -17,7 +21,7 @@ import { Container } from "@/components/shared/container";
 import { siteNameFor } from "@/lib/site-name";
 import { getWebContent } from "@/lib/common/server";
 
-type Props = { params: Promise<{ site: string }>; searchParams: Promise<{ nhom?: string; hang?: string; q?: string }> };
+type Props = { params: Promise<{ site: string }>; searchParams: Promise<{ nhom?: string; hang?: string; q?: string; nhan?: string; "sap-xep"?: string; "thu-tu"?: string }> };
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { VERTICALS, COMPANY } = await getSettings();
@@ -54,24 +58,34 @@ function FilterLink({ href, active, children }: { href: string; active: boolean;
 
 export default async function ProductListing({ params, searchParams }: Props) {
   const { site, vertical } = await resolveSite((await params).site);
-  const { nhom, hang, q: rawQ } = await searchParams;
+  const sp = await searchParams;
+  const { nhom, hang, q: rawQ } = sp;
   const q = cleanQuery(rawQ) || undefined;
-  const categories = await getCategories(site);
-  const brands = await getBrands(site);
+  const filter = parseProductFilter(sp);
+  const [categories, brands, flags] = await Promise.all([getCategories(site), getBrands(site), getFlagOptions(site)]);
   const category = nhom ? await getCategory(site, nhom) : undefined;
   const brand = hang && brands.includes(hang) ? hang : undefined;
-  // q → searched by the backend (GET /api/v1/products?name=…), category tree + brand filtered here
-  const { items, approximate } = await findProducts(site, { category: category?.slug, brand, q });
+  // label, sort and search text → backend; category subtree → GET /api/v1/categories/{slug}; brand filtered here
+  const [{ items, approximate }, children] = await Promise.all([
+    findProducts(site, { category: category?.slug, brand, q, filter }),
+    category ? fetchCategoryChildren(category.slug) : Promise.resolve([]),
+  ]);
   const base = `${vertical.base}/san-pham`;
-  // filter links keep the current search text
-  const url = (f: { nhom?: string; hang?: string }) => {
-    const sp = new URLSearchParams();
-    if (f.nhom) sp.set("nhom", f.nhom);
-    if (f.hang) sp.set("hang", f.hang);
-    if (q) sp.set("q", q);
-    const s = sp.toString();
+  // filter links keep the current search text, label and sort
+  const url = (f: { nhom?: string; hang?: string; q?: string | null }) => {
+    const p = new URLSearchParams(filterParams(filter));
+    if (f.nhom) p.set("nhom", f.nhom);
+    if (f.hang) p.set("hang", f.hang);
+    const query = f.q === null ? undefined : (f.q ?? q);
+    if (query) p.set("q", query);
+    const s = p.toString();
     return s ? `${base}?${s}` : base;
   };
+  const active = [
+    ...(category ? [{ label: `Nhóm: ${category.name}`, href: url({ hang: brand }) }] : []),
+    ...(brand ? [{ label: `Hãng: ${brand}`, href: url({ nhom: category?.slug }) }] : []),
+    ...(q ? [{ label: `Tìm: “${q}”`, href: url({ nhom: category?.slug, hang: brand, q: null }) }] : []),
+  ];
 
   return (
     <>
@@ -86,6 +100,7 @@ export default async function ProductListing({ params, searchParams }: Props) {
         <Form id="tim-kiem" action={base} role="search" className="mt-7 flex max-w-xl scroll-mt-28 gap-2">
           {category && <input type="hidden" name="nhom" value={category.slug} />}
           {brand && <input type="hidden" name="hang" value={brand} />}
+          {Object.entries(filterParams(filter)).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
           <label htmlFor="q" className="sr-only">Tìm sản phẩm</label>
           <div className="relative flex-1">
             <Search aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-v-mute" />
@@ -131,9 +146,17 @@ export default async function ProductListing({ params, searchParams }: Props) {
         </aside>
 
         <div className="min-w-0">
-          <p className="mb-6 text-small text-v-mute" role="status">
-            <span className="font-semibold text-v-fg">{items.length}</span> sản phẩm{brand ? ` · ${brand}` : ""}{q ? ` · ${approximate && items.length ? "gần đúng với" : "kết quả cho"} “${q}”` : ""}
-          </p>
+          {children.length > 0 && (
+            <nav aria-label="Nhóm con" className="mb-6 flex flex-wrap items-center gap-2">
+              <span className="text-small text-v-mute">Nhóm con:</span>
+              {children.map((c) => (
+                <Link key={c.slug} href={url({ nhom: c.slug, hang: brand })} scroll={false} className="inline-flex h-8 items-center rounded-full border border-v-line px-3 text-small font-medium text-v-fg transition-colors hover:bg-v-raise">
+                  {c.name}
+                </Link>
+              ))}
+            </nav>
+          )}
+          <ProductToolbar tone="vertical" total={items.length} flags={flags} filter={filter} active={active} clearHref={base} approximate={approximate} />
           {items.length ? (
             <div className="grid grid-cols-2 gap-x-3 gap-y-10 md:grid-cols-3 md:gap-x-5 xl:grid-cols-4">
               {items.map((p, i) => (

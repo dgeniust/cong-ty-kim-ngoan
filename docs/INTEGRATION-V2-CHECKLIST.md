@@ -55,11 +55,11 @@ Cách kiểm tra:
 | GET `/admin/auth/login-history` | `auth.loginHistory` → `hooks/use-auth.ts` | `location` object/chuỗi/null, `device` null |
 | GET `/admin/categories/check-slug` | `categories.checkSlug` → `use-slug-check` (`be-category-manager`) | |
 | GET `/categories` | `categories.list` → `lib/backend/catalog.server.ts`, `lib/categories/server.ts`, admin | |
-| GET `/categories/{slug}` | `categories.getBySlug` | Có trong service, cố ý chưa gọi (xem mục 3) |
-| GET `/categories/{slug}/children` | `categories.children` | Có trong service, cố ý chưa gọi (xem mục 3) |
+| GET `/categories/{slug}` | `categories.getBySlug` → `fetchCategoryScope` | Phạm vi danh mục (node + toàn bộ cây con) ở `/phanbon/danh-muc/…` và `/lopxe|satthep/san-pham?nhom=` |
+| GET `/categories/{slug}/children` | `categories.children` → `fetchCategoryChildren` | Hàng "Danh mục con / Nhóm con" trên trang danh mục |
 | POST / PUT / DELETE `/admin/categories…` | `categories.create/update/remove` → `be-category-manager` | |
 | GET `/admin/products/check-slug` | `products.checkSlug` → `use-slug-check` (`product-manager`) | |
-| GET `/products` | `products.list` → catalog, tìm kiếm (`name`), import, media | `flag` có trong types và query; chưa có màn hình lọc theo nhãn |
+| GET `/products` | `products.list` → catalog, tìm kiếm, import, media, `fetchProducts` | Trang danh sách gửi `flag`, `name`, `sort_by`, `order` (thanh `ProductToolbar`) |
 | GET `/products/{slug}` | `products.getBySlug` → trang chi tiết | |
 | GET `/admin/products/{id}` | `products.getAdmin` → `backend-writes` (lấy `image_items`) | |
 | POST / PUT / DELETE `/admin/products…` | `products.create/update/remove` | Gồm `flag`, `is_published`, `image_plan` |
@@ -75,7 +75,7 @@ Cách kiểm tra:
 | DELETE `/admin/common/{key}` | `common.remove` | **Mới: theo key** |
 | GET `/admin/common/history` | `common.history` → `use-web-content-history` → `ContentHistory` | **Mới** |
 | POST `/admin/common/history/{id}/restore` | `common.restore` → `restoreWebContent` | **Mới** |
-| POST `/contact-messages` | `contact.submit` → form liên hệ | |
+| POST `/contact-messages` | `contact.submit` | **Tạm tắt**: các form gửi lời nhắn đã comment (tìm "CONTACT FORM PAUSED") |
 | GET `/admin/contact-messages` | `contact.adminList` → hộp thư, huy hiệu, dọn hạn | |
 | GET `/admin/contact-messages/{id}` | `contact.getAdmin` → `useContactMessage` | **Mới dùng**: mở tin thì đọc bản mới nhất, 404 thì báo "không còn" |
 | PATCH `/admin/contact-messages/{id}` | `contact.setRead` | Chỉ cập nhật giao diện sau khi PATCH thành công |
@@ -110,9 +110,18 @@ Cách kiểm tra:
 - [x] **Mỗi lần gọi lại kiểm tra zod.** Đã ghi nhớ kết quả theo phiên bản.
 
 **Cố ý chưa làm** (để bàn thêm):
-- `categories.tree/getBySlug/children`: web dựng cây từ một danh sách có cache, nên gọi thêm sẽ tốn request mà kết quả như nhau.
-- Màn hình lọc sản phẩm theo `flag`.
 - ETag/304 thủ công: tài liệu cho phép dùng GET 200 khi đã có data cache của Next, nên không thêm cache thứ hai.
+
+## 3b. Đợt 2 (11/12/2026)
+
+- [x] **Lọc theo nhãn** (`?nhan=` → `flag`), **sắp xếp** (`?sap-xep=cap-nhat|ngay-dang|ten` → `sort_by`, `?thu-tu=giam|tang` → `order`), danh mục và tìm theo tên đều gửi lên API.
+  - Thanh `ProductToolbar` dùng chung cho Phân bón và Lốp xe/Sắt thép: số kết quả, nhãn kèm số lượng, sắp xếp, chiều, các bộ lọc đang bật (bấm × để bỏ), "Xoá tất cả bộ lọc".
+  - Link cũ `?sap-xep=moi-nhat|ten-az|ten-za|noi-bat` vẫn chạy.
+- [x] **Admin → Sản phẩm**: thêm lọc nhãn (có "Không có nhãn"), sắp xếp theo Ngày cập nhật / Ngày tạo / Tên / Mã (ID), nút đảo chiều, "Xoá lọc".
+- [x] **Form gửi lời nhắn tạm tắt** ở 4 chỗ: Liên hệ Phân bón, Liên hệ Lốp xe/Sắt thép, khối Liên hệ trang chủ, khối "tư vấn nhanh" trang Phân bón. Thay bằng `ContactPaused` (gọi điện / Zalo).
+- [x] **Dữ liệu mẫu**:
+  - `web.product.detail` khi chưa lưu giữ nhãn nút, bỏ các cam kết/FAQ/dải kêu gọi chưa được xác nhận; khối trống tự ẩn;
+  - xoá `constants/hub-extras.ts` (lịch mùa vụ không còn dùng).
 
 ## 4. Kiểm tra đã chạy
 
