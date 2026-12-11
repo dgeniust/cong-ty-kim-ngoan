@@ -10,8 +10,8 @@ import { cn } from "@/lib/utils";
 export function ContactPaused({ phone, zalo, className }: { phone: string; zalo: string; className?: string }) {
   return (
     <div role="note" className={cn("rounded-xl border border-current/15 p-5 sm:p-6", className)}>
-      <p className="font-semibold">Tạm ngưng nhận lời nhắn qua website</p>
-      <p className="mt-1.5 text-small opacity-80">Vui lòng gọi điện hoặc nhắn Zalo để được tư vấn và báo giá. Kim Ngoan phản hồi trong giờ làm việc.</p>
+      {/* <p className="font-semibold">Tạm ngưng nhận lời nhắn qua website</p> */}
+      <p className="mt-1.5 text-small opacity-80">Liên hệ trực tiếp hoặc nhắn Zalo để được tư vấn chi tiết và nhận báo giá tốt nhất. Đội ngũ Kim Ngoan luôn sẵn sàng hỗ trợ bạn ngay!</p>
       <div className="mt-4 flex flex-wrap gap-2.5">
         {phone && (
           <a href={telHref(phone)} className="inline-flex h-11 items-center gap-2 rounded-lg bg-current/10 px-4 text-small font-semibold tabular-nums transition-colors hover:bg-current/15">

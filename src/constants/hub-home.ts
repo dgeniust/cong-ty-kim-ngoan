@@ -148,7 +148,7 @@ export const HUB_NEWS = {
 
 export const HUB_CONTACT = {
   eyebrow: "Liên hệ",
-  title: "Cần báo giá? Để lại số, chúng tôi gọi ngay.",
+  title: "Cần tư vấn báo giá? Gọi vào số hotline bên dưới, Kim Ngoan sẽ hỗ trợ bạn ngay.",
   lead: "Mỗi ngành có người phụ trách riêng. Cần gấp thì gọi thẳng số của từng ngành hoặc nhắn Zalo.",
   formTitle: "Yêu cầu liên hệ nhanh",
   mapHint: "Bấm để xem bản đồ",
