@@ -10,7 +10,14 @@ const PRODUCTION_FALLBACK = "https://kimngoan.com";
  * canonical links, the sitemap and the share images pointed to cong-ty-kim-ngoan.vercel.app instead of the real
  * domain (share cards then fetched images through another host and some apps showed a bare logo card).
  */
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || (process.env.NODE_ENV === "production" ? PRODUCTION_FALLBACK : "http://localhost:3000")).replace(/\/$/, "");
+const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+/**
+ * A *.vercel.app value in a production build is a configuration mistake (Search Console, canonical links and share
+ * cards must use the company domain): it is ignored in favour of kimngoan.com. Previews keep working because
+ * they do not set NEXT_PUBLIC_SITE_URL (or set it to their own domain, which is not *.vercel.app on production).
+ */
+const usable = configured && !(process.env.VERCEL_ENV === "production" && /\.vercel\.app\/?$/i.test(configured)) ? configured : "";
+export const SITE_URL = (usable || (process.env.NODE_ENV === "production" ? PRODUCTION_FALLBACK : "http://localhost:3000")).replace(/\/$/, "");
 /**
  * Public home page for links from the admin: absolute in production (on admin.kimngoan.com "/" is the admin
  * overview), "/" in development.

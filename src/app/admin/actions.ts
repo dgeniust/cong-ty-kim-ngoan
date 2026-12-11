@@ -13,6 +13,9 @@
  */
 import { revalidateTag } from "next/cache";
 import { after } from "next/server";
+import { headers } from "next/headers";
+import { warmPublicPages } from "@/lib/cache/warm-pages.server";
+import { SITE_HOST, SITE_URL } from "@/lib/site";
 import { INVALIDATION_PROFILE, TAGS_TO_INVALIDATE, type AdminResource } from "@/lib/api/cache";
 import { isApiError } from "@/lib/api/errors";
 import { verifyAdminToken } from "@/lib/auth/verify-admin.server";
@@ -40,6 +43,10 @@ export async function refreshPublicCacheAction(token: string, resource: AdminRes
   // Tags only (no revalidatePath("/", "layout")): a path revalidation would also expire every other fetch of the
   // pages – website content included – and defeat the stale-while-revalidate "max" profile of `common`.
   for (const tag of TAGS_TO_INVALIDATE[resource]) revalidateTag(tag, INVALIDATION_PROFILE[resource]);
+  // Rebuild the public pages now (in the background) so the first visitor already gets the new version
+  // instead of the previous one (stale-while-revalidate) – lib/cache/warm-pages.server.ts.
+  const origin = await publicOrigin();
+  after(() => warmPublicPages(origin));
   // New/changed photos are resized in the background now, so the first visitor already gets them ready-made.
   if (resource === "products" || resource === "news") {
     after(async () => {
@@ -47,6 +54,20 @@ export async function refreshPublicCacheAction(token: string, resource: AdminRes
       await warmMedia((await allImageSources()).filter((e) => e.updatedAt >= since).map((e) => e.src));
     });
   }
+}
+
+/**
+ * Origin of the public site served by THIS deployment: kimngoan.com in production (also when the admin works on
+ * admin.kimngoan.com), the request's own origin elsewhere (localhost, *.vercel.app previews) – a preview or a dev
+ * machine must never trigger rebuilds on production.
+ */
+async function publicOrigin() {
+  const h = await headers();
+  const host = (h.get("x-forwarded-host") ?? h.get("host") ?? "").split(",")[0].trim().toLowerCase();
+  const bare = host.split(":")[0];
+  if (bare === SITE_HOST || bare.endsWith(`.${SITE_HOST}`)) return SITE_URL;
+  const proto = h.get("x-forwarded-proto")?.split(",")[0].trim() || (bare === "localhost" || bare === "127.0.0.1" ? "http" : "https");
+  return `${proto}://${host}`;
 }
 
 /** Photos of products/news changed within this window are warmed after an admin save. */
