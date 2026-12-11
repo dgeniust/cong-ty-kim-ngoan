@@ -1,8 +1,7 @@
 "use client";
-
+import { SmartImage } from "@/components/shared/smart-image";
 import { EmptyNotice } from "@/components/shared/empty-notice";
 import { useCallback, useEffect, useRef, useState } from "react";
-import Image from "next/image";
 import { CalendarCheck, ChevronLeft, ChevronRight, Clock, Layers, Package, Pause, Play, type LucideIcon } from "lucide-react";
 import type { HeroSlide, Stat } from "@/lib/hub/home";
 import { cn } from "@/lib/utils";
@@ -120,7 +119,7 @@ export function BizHero({ slides, stats, primaryCta }: { slides: HeroSlide[]; st
           return (
             <div key={s.id} aria-hidden={!on} className={cn("absolute inset-0 transition-opacity duration-[1200ms] ease-soft", on ? "opacity-100" : "opacity-0")}>
               {(i === 0 || on || restReady) && (
-              <Image
+              <SmartImage
                 src={s.image}
                 alt={s.alt}
                 fill

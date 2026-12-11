@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { SmartImage } from "@/components/shared/smart-image";
 import Link from "next/link";
 import { ProductArt } from "@/components/shared/product-art";
 import type { NewsItem } from "@/types/catalog";
@@ -13,7 +13,7 @@ export async function HubNewsCard({ item, large, headingLevel: Heading = "h3" }:
     <article className={cn("group relative flex w-full flex-col overflow-hidden rounded-xl border border-hub-line bg-hub-paper transition-colors duration-200 hover:border-hub-ink/20", large && "lg:row-span-2")}>
       <div className={cn("relative m-1.5 mb-0 overflow-hidden rounded-lg", item.site === "lopxe" ? "bg-lopxe-ink" : item.site === "satthep" ? "bg-satthep-soft" : "bg-hub-mint-soft", large ? "aspect-[16/10] lg:aspect-auto lg:flex-1" : "aspect-[16/10]")}>
         {item.cover ? (
-          <Image src={item.cover} alt={item.title} fill sizes="(min-width: 1024px) 40vw, 100vw" className="object-cover transition-transform duration-500 ease-soft group-hover:scale-[1.03]" />
+          <SmartImage src={item.cover} alt={item.title} fill sizes="(min-width: 1024px) 40vw, 100vw" className="object-cover transition-transform duration-500 ease-soft group-hover:scale-[1.03]" />
         ) : (
           item.art && <ProductArt kind={item.art} className="absolute inset-0 m-auto !size-[62%] transition-transform duration-500 ease-soft group-hover:scale-105" />
         )}

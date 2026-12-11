@@ -1,5 +1,5 @@
 "use client";
-
+import { SmartImage } from "@/components/shared/smart-image";
 import { EmptyNotice } from "@/components/shared/empty-notice";
 import { useRef, useState } from "react";
 import Link from "next/link";
@@ -7,7 +7,6 @@ import { ArrowRight, Camera, Check, Cherry, Leaf as LeafIcon, Phone, Shovel, Spr
 import type { PlantDoctorData, SymptomIcon, ZoneId } from "@/constants/plant-doctor";
 import { telHref } from "@/lib/verticals";
 import { cn } from "@/lib/utils";
-import Image from "next/image";
 
 /* ---------------------------------------------------------------- symptom illustrations */
 const LEAF = "M32 5 C 53 15 57 41 32 59 C 7 41 11 15 32 5 Z";
@@ -54,7 +53,7 @@ function SymptomArt({ kind, className }: { kind: SymptomIcon; className?: string
   // Symptoms with a real photo render a standalone <Image> (not wrapped in <svg>)
   if (imageSrc) {
     return (
-      <Image
+      <SmartImage
         src={imageSrc}
         width={64}
         height={64}

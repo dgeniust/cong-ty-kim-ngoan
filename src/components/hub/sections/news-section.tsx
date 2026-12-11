@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { SmartImage } from "@/components/shared/smart-image";
 import Link from "next/link";
 import { ProductArt } from "@/components/shared/product-art";
 import { Reveal } from "@/components/shared/reveal";
@@ -34,7 +34,7 @@ export async function NewsSection({ news, verticals }: { news: ReturnType<typeof
           <Reveal>
             <article className="group relative">
               <div className={cn("relative aspect-[16/10] overflow-hidden rounded-[4px] bg-hub-stone after:absolute after:inset-x-0 after:bottom-0 after:h-1", TONE_BAR[SECTOR_TONE[feature.site]])}>
-                {feature.cover && <Image src={feature.cover} alt={feature.title} fill sizes="(min-width: 1024px) 58vw, 100vw" className="object-cover transition-transform duration-700 ease-soft group-hover:scale-105" />}
+                {feature.cover && <SmartImage src={feature.cover} alt={feature.title} fill sizes="(min-width: 1024px) 58vw, 100vw" className="object-cover transition-transform duration-700 ease-soft group-hover:scale-105" />}
               </div>
               <p className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-2">
                 {HUB_NEWS.featureTag && <SectorTag tone={SECTOR_TONE[feature.site]}>{HUB_NEWS.featureTag}</SectorTag>}
@@ -71,7 +71,7 @@ function CompactNews({ item, label }: { item: NewsItem; label: string }) {
     <article className="group relative grid grid-cols-[6.5rem_minmax(0,1fr)] gap-5 border-b border-hub-ink/10 py-6 sm:grid-cols-[8rem_minmax(0,1fr)]">
       <div className={cn("relative aspect-[4/3] overflow-hidden rounded-[4px]", item.cover ? "bg-hub-stone" : "bg-white")}>
         {item.cover ? (
-          <Image src={item.cover} alt={item.title} fill sizes="8rem" className="object-cover transition-transform duration-700 ease-soft group-hover:scale-105" />
+          <SmartImage src={item.cover} alt={item.title} fill sizes="8rem" className="object-cover transition-transform duration-700 ease-soft group-hover:scale-105" />
         ) : (
           item.art && <ProductArt kind={item.art} className="absolute inset-0 m-auto !size-[70%] transition-transform duration-500 ease-soft group-hover:scale-105" />
         )}

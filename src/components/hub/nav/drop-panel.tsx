@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { SmartImage } from "@/components/shared/smart-image";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import type { NavItem } from "@/constants/hub-nav";
@@ -35,7 +35,7 @@ export function DropPanel({
                   className="block rounded-md"
                 >
                   <span className="relative block aspect-[16/9] overflow-hidden rounded-md bg-hub-stone">
-                    <Image
+                    <SmartImage
                       src={s.image}
                       alt=""
                       fill

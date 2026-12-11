@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { SmartImage } from "@/components/shared/smart-image";
 import { BadgeCheck, Headset, Truck } from "lucide-react";
 import { Reveal } from "@/components/shared/reveal";
 import { getWebContent } from "@/lib/common/server";
@@ -77,7 +77,7 @@ export async function AboutSection({ company }: { company: Settings["COMPANY"] }
                 {!HUB_ABOUT.image ? (
                   <div className="grid size-full place-items-center text-small text-hub-ink-soft">Chưa có ảnh</div>
                 ) : (
-                <Image
+                <SmartImage
                   src={HUB_ABOUT.image}
                   alt={HUB_ABOUT.alt}
                   fill

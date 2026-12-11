@@ -2,7 +2,6 @@
 
 
 import { useEffect, useId, useRef, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, Phone } from "lucide-react";
 import { ProductArt } from "@/components/shared/product-art";
@@ -134,7 +133,7 @@ export function SpotlightTabs({ items }: { items: Spotlight[] }) {
                 <span aria-hidden className={cn("absolute -bottom-3 -left-3 hidden h-1/2 w-1/2 rounded-lg sm:block", st.tint)} />
                 <span aria-hidden className={cn("absolute -right-3 -top-3 hidden size-16 rounded-lg sm:block", st.accent)} />
                 <div className="relative aspect-[16/10] overflow-hidden rounded-lg bg-hub-stone shadow-sm">
-                  <Image src={cur.image} alt={cur.alt} fill sizes="(min-width: 1024px) 55vw, 100vw" className="object-cover" style={{ objectPosition: "70% 50%" }} />
+                  <SmartImage src={cur.image} alt={cur.alt} fill sizes="(min-width: 1024px) 55vw, 100vw" className="object-cover" style={{ objectPosition: "70% 50%" }} />
                 </div>
               </div>
               <figcaption className="mt-5 text-caption text-mv-ink-soft">{cur.caption}</figcaption>
