@@ -6,8 +6,10 @@ import { JsonLd } from "@/components/shared/json-ld";
 import { getContent } from "@/lib/content/store";
 import { getFertilizerCategories } from "@/lib/categories/server";
 import type { Category } from "@/types/phanbon";
-import { getFertilizerProducts, getFlagOptions, queryFertilizerProducts } from "@/lib/products/server";
-import { fetchCategoryChildren, fetchCategoryScope } from "@/lib/backend/catalog.server";
+import { getFertilizerProducts, getFlagOptions } from "@/lib/products/server";
+import { pageProducts } from "@/lib/products/paging.server";
+import { PER_PAGE, readPage } from "@/lib/pagination/core";
+import { fetchCategoryChildren, toFertilizerProduct } from "@/lib/backend/catalog.server";
 import { filterParams, isFiltered, parseProductFilter } from "@/lib/products/filters";
 import { ProductToolbar } from "@/components/shared/product-toolbar";
 
@@ -19,12 +21,11 @@ import type { Crumb } from "./breadcrumbs";
 import { CategoryChips, CategorySidebar } from "./category-sidebar";
 import { EmptyState } from "./empty-state";
 import { PageHero } from "./page-hero";
-import { Pagination, paginate } from "./pagination";
+import { Pagination } from "./pagination";
 import { ProductCard } from "./product-card";
 import { getWebContent } from "@/lib/common/server";
 import { SearchForm } from "@/components/shared/search/search-form";
 
-const PER_PAGE = 12; // 3 full rows of 4 on desktop
 
 /** A slug plus ALL its descendants, from the local category list (only for the sidebar counts). */
 function scopeOf(categories: Category[], slug: string): string[] {
@@ -58,17 +59,16 @@ export async function ProductListing({ title, description, crumbs, basePath, cat
   const filter = parseProductFilter(searchParams);
   // label + sort by the backend (GET /api/v1/products?flag=&sort_by=&order=); category subtree from
   // GET /api/v1/categories/{slug}; direct sub-categories from GET /api/v1/categories/{slug}/children
-  const [all, matching, categories, flags, scope, children] = await Promise.all([
+  const [all, result, categories, flags, children] = await Promise.all([
     getFertilizerProducts(),
-    queryFertilizerProducts(filter),
+    // one page (20 = 4 columns × 5 rows) from the page source (lib/products/paging.server.ts): published only
+    pageProducts("phanbon", { filter, category: categorySlug, page: readPage(searchParams.page), perPage: PER_PAGE.catalog }, toFertilizerProduct),
     getFertilizerCategories(),
     getFlagOptions("phanbon"),
-    categorySlug ? fetchCategoryScope("phanbon", categorySlug) : Promise.resolve(null),
     categorySlug ? fetchCategoryChildren(categorySlug) : Promise.resolve([]),
   ]);
   const { site } = await getContent();
-  const filtered = scope ? matching.filter((p) => scope.includes(p.categorySlug)) : matching;
-  const { items, page, totalPages } = paginate(filtered, Number(searchParams.page) || 1, PER_PAGE);
+  const { items, page, pages: totalPages, total } = result;
   const listPath = categorySlug ? `/phanbon/danh-muc/${categorySlug}` : "/phanbon/san-pham";
   const filtering = isFiltered(filter);
 
@@ -78,7 +78,7 @@ export async function ProductListing({ title, description, crumbs, basePath, cat
     name: title,
     itemListElement: items.map((p, i) => ({
       "@type": "ListItem",
-      position: (page - 1) * PER_PAGE + i + 1,
+      position: (page - 1) * result.per_page + i + 1,
       url: absoluteUrl(`/phanbon/san-pham/${p.slug}`),
       name: p.name,
     })),
@@ -110,7 +110,8 @@ export async function ProductListing({ title, description, crumbs, basePath, cat
           )}
           <ProductToolbar
             tone="phanbon"
-            total={filtered.length}
+            total={total}
+            range={result}
             flags={flags}
             filter={filter}
             clearHref="/phanbon/san-pham"

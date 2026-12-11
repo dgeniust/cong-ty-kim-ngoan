@@ -13,6 +13,8 @@ import { fetchCategoryChildren } from "@/lib/backend/catalog.server";
 import { getFlagOptions } from "@/lib/products/server";
 import { filterParams, parseProductFilter } from "@/lib/products/filters";
 import { ProductToolbar } from "@/components/shared/product-toolbar";
+import { Pagination } from "@/components/phanbon/catalog/pagination";
+import { PER_PAGE, readPage } from "@/lib/pagination/core";
 import { resolveSite } from "@/lib/site-params";
 import { isCatalogSite, sectorPhones } from "@/lib/verticals";
 import { getSettings } from "@/lib/settings/server";
@@ -21,7 +23,7 @@ import { Container } from "@/components/shared/container";
 import { siteNameFor } from "@/lib/site-name";
 import { getWebContent } from "@/lib/common/server";
 
-type Props = { params: Promise<{ site: string }>; searchParams: Promise<{ nhom?: string; hang?: string; q?: string; nhan?: string; "sap-xep"?: string; "thu-tu"?: string }> };
+type Props = { params: Promise<{ site: string }>; searchParams: Promise<{ nhom?: string; hang?: string; q?: string; nhan?: string; "sap-xep"?: string; "thu-tu"?: string; page?: string }> };
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { VERTICALS, COMPANY } = await getSettings();
@@ -66,10 +68,12 @@ export default async function ProductListing({ params, searchParams }: Props) {
   const category = nhom ? await getCategory(site, nhom) : undefined;
   const brand = hang && brands.includes(hang) ? hang : undefined;
   // label, sort and search text → backend; category subtree → GET /api/v1/categories/{slug}; brand filtered here
-  const [{ items, approximate }, children] = await Promise.all([
-    findProducts(site, { category: category?.slug, brand, q, filter }),
+  // one page: 20 = 4 columns × 5 rows
+  const [result, children] = await Promise.all([
+    findProducts(site, { category: category?.slug, brand, q, filter, page: readPage(sp.page), perPage: PER_PAGE.catalog }),
     category ? fetchCategoryChildren(category.slug) : Promise.resolve([]),
   ]);
+  const { items, approximate } = result;
   const base = `${vertical.base}/san-pham`;
   // filter links keep the current search text, label and sort
   const url = (f: { nhom?: string; hang?: string; q?: string | null }) => {
@@ -156,7 +160,8 @@ export default async function ProductListing({ params, searchParams }: Props) {
               ))}
             </nav>
           )}
-          <ProductToolbar tone="vertical" total={items.length} flags={flags} filter={filter} active={active} clearHref={base} approximate={approximate} />
+          <ProductToolbar tone="vertical" total={result.total}
+            range={result} flags={flags} filter={filter} active={active} clearHref={base} approximate={approximate} />
           {items.length ? (
             <div className="grid grid-cols-2 gap-x-3 gap-y-10 md:grid-cols-3 md:gap-x-5 xl:grid-cols-4">
               {items.map((p, i) => (
@@ -172,6 +177,13 @@ export default async function ProductListing({ params, searchParams }: Props) {
               <Link href={base} className="mt-6 inline-flex h-11 items-center rounded-lg bg-v-accent px-5 text-body font-medium text-v-on-accent">Xoá bộ lọc</Link>
             </div>
           )}
+          <Pagination
+            tone="vertical"
+            page={result.page}
+            totalPages={result.pages}
+            basePath={base}
+            params={{ ...filterParams(filter), nhom: category?.slug, hang: brand, q }}
+          />
         </div>
       </Container>
     </>

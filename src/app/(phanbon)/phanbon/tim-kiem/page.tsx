@@ -113,7 +113,7 @@ export default async function SearchPage({ searchParams }: { searchParams: SP })
                       loai === t.value ? "bg-white text-brand-900 shadow-soft" : "text-ink-muted hover:text-brand-900"
                     )}
                   >
-                    {t.label} <span className="opacity-75">({counts[t.value]})</span>
+                    {t.label} <span className="tabular-nums">({counts[t.value]})</span>
                   </Link>
                 ))}
               </nav>

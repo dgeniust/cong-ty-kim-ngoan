@@ -18,6 +18,9 @@ import { FLAG_MAX_RECOMMENDED, FLAG_SUGGESTIONS, ProductFlag } from "@/component
 import type { ArtKind } from "@/types/catalog";
 import { catalogProductSchema, fertilizerProductSchema } from "@/lib/products/schema";
 import { cn } from "@/lib/utils";
+import { usePagination } from "@/hooks/use-pagination";
+import { localPage, pageCount, PER_PAGE } from "@/lib/pagination/core";
+import { AdminPager } from "./admin-pager";
 import { useSlugCheck } from "@/hooks/use-slug-check";
 import { BTN_DANGER, BTN_PRIMARY, BTN_TEXT, ImagesField, PageHeader, RichTextField, SlugHint, TextField } from "./notion-ui";
 
@@ -120,11 +123,13 @@ const FILTER_SELECT = "h-8 max-w-44 truncate rounded-md bg-hub-canvas px-2 text-
 /** Sort fields of the admin list = the backend's `sort_by` values (FRONTEND_API_INTEGRATION.md §1.6). */
 type AdminSortBy = "updated_at" | "created_at" | "name" | "id";
 const ADMIN_SORTS: { value: AdminSortBy; label: string }[] = [
+  { value: "created_at", label: "Mới nhất (ngày tạo)" },
   { value: "updated_at", label: "Ngày cập nhật" },
-  { value: "created_at", label: "Ngày tạo" },
   { value: "name", label: "Tên" },
   { value: "id", label: "Mã (ID)" },
 ];
+/** Default list order: newest product first. */
+const DEFAULT_SORT: AdminSortBy = "created_at";
 const orderLabel = (by: AdminSortBy, order: SortOrder) => (by === "name" ? (order === "asc" ? "A → Z" : "Z → A") : by === "id" ? (order === "asc" ? "Nhỏ → lớn" : "Lớn → nhỏ") : order === "asc" ? "Cũ → mới" : "Mới → cũ");
 
 /** Same ordering as the backend: by field, then by id (stable). Products not saved yet (no id/date) go last. */
@@ -151,7 +156,7 @@ export function ProductManager({ site, products, categories, brands, preview, in
   const [cat, setCat] = useState("");
   // label filter: "" = every product, NO_FLAG = products without a label, otherwise one label (case-insensitive)
   const [flagFilter, setFlagFilter] = useState("");
-  const [sortBy, setSortBy] = useState<AdminSortBy>("updated_at");
+  const [sortBy, setSortBy] = useState<AdminSortBy>(DEFAULT_SORT);
   const [order, setOrder] = useState<SortOrder>("desc");
   const [editing, setEditing] = useState<{ original: string | null; data: AdminProduct } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<AdminProduct | null>(null);
@@ -189,13 +194,18 @@ export function ProductManager({ site, products, categories, brands, preview, in
     return sortAdminProducts(list, sortBy, order);
   }, [products, view, cat, flagFilter, q, sortBy, order]);
 
+  // one page of 15 from the page source. TEMPORARY in-memory source (the admin list already holds every product);
+  // same envelope as GET /api/v1/products, so a backend source can replace `localPage` without touching the table.
+  const pager = usePagination({ pages: pageCount(rows.length, PER_PAGE.admin), total: rows.length, perPage: PER_PAGE.admin, resetKey: [view, q, cat, flagFilter, sortBy, order] });
+  const pageRows = localPage(rows, pager.page, PER_PAGE.admin).items;
+
   const views = [
     { id: "all" as const, label: "Tất cả", n: products.length },
     { id: "published" as const, label: "Đã đăng", n: products.filter((p) => p.published !== false).length },
     { id: "draft" as const, label: "Nháp", n: products.filter((p) => p.published === false).length },
   ];
 
-  const selectable = rows.filter((p) => p.beId !== undefined);
+  const selectable = pageRows.filter((p) => p.beId !== undefined);
   const selectedRows = products.filter((p) => p.beId !== undefined && selected.has(p.beId));
   const selectedDrafts = selectedRows.filter((p) => p.published === false);
   const selectedPublished = selectedRows.filter((p) => p.published !== false);
@@ -346,8 +356,8 @@ export function ProductManager({ site, products, categories, brands, preview, in
               {order === "desc" ? <ArrowDownWideNarrow className="size-4" aria-hidden /> : <ArrowUpNarrowWide className="size-4" aria-hidden />}
               {orderLabel(sortBy, order)}
             </button>
-            {(cat || flagFilter || q || sortBy !== "updated_at" || order !== "desc") && (
-              <button type="button" onClick={() => { setCat(""); setFlagFilter(""); setQ(""); setSortBy("updated_at"); setOrder("desc"); }} className={cn(BTN_TEXT, "h-8 px-2 text-[13px]")}>
+            {(cat || flagFilter || q || sortBy !== DEFAULT_SORT || order !== "desc") && (
+              <button type="button" onClick={() => { setCat(""); setFlagFilter(""); setQ(""); setSortBy(DEFAULT_SORT); setOrder("desc"); }} className={cn(BTN_TEXT, "h-8 px-2 text-[13px]")}>
                 Xoá lọc
               </button>
             )}
@@ -397,7 +407,7 @@ export function ProductManager({ site, products, categories, brands, preview, in
               </tr>
             </thead>
             <tbody>
-              {rows.map((p, i) => (
+              {pageRows.map((p, i) => (
                 <tr key={p.slug} data-tour={i === 0 ? "db-row" : undefined} className={cn("group border-b border-hub-line transition-colors hover:bg-hub-ink/[0.025]", p.beId !== undefined && selected.has(p.beId) && "bg-hub-blue-tint/40")}>
                   <td className="py-2 pl-1">
                     {p.beId !== undefined && (
@@ -455,7 +465,7 @@ export function ProductManager({ site, products, categories, brands, preview, in
           {rows.length === 0 && (
             <div className="py-16 text-center">
               <p className="text-[15px] text-hub-ink/60">Không có {meta.noun} nào khớp bộ lọc.</p>
-              <button type="button" onClick={() => { setQ(""); setCat(""); setView("all"); }} className={cn(BTN_TEXT, "mt-2 text-hub-blue")}>
+              <button type="button" onClick={() => { setQ(""); setCat(""); setFlagFilter(""); setView("all"); }} className={cn(BTN_TEXT, "mt-2 text-hub-blue")}>
                 Xoá bộ lọc
               </button>
             </div>
@@ -463,9 +473,7 @@ export function ProductManager({ site, products, categories, brands, preview, in
           <button type="button" onClick={() => setEditing({ original: null, data: blank(site) })} className="flex w-full items-center gap-2 border-b border-hub-line px-1 py-2.5 text-left text-sm text-hub-ink/45 transition-colors hover:bg-hub-ink/[0.025] hover:text-hub-ink">
             <Plus className="size-4" /> Mới
           </button>
-          <p className="mt-2 px-1 text-[12px] text-hub-ink/45">
-            Đang hiện {rows.length}/{products.length}
-          </p>
+          <AdminPager pager={pager} noun={meta.noun} all={products.length} />
         </div>
       </div>
 

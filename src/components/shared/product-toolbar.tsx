@@ -13,6 +13,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowDownWideNarrow, ArrowUpNarrowWide, ChevronDown, Loader2, Tag, X } from "lucide-react";
 import { defaultOrder, filterParams, isFiltered, SORT_FIELDS, type OrderKey, type ProductFilter, type SortKey } from "@/lib/products/filters";
 import { cn } from "@/lib/utils";
+import { pageRange } from "@/lib/pagination/core";
 
 type Tone = "phanbon" | "vertical";
 
@@ -48,8 +49,11 @@ export function ProductToolbar({
   active = [],
   clearHref,
   approximate,
+  range,
 }: {
   total: number;
+  /** Current page (backend envelope) → "Hiển thị 21–40 / 57" when the list has more than one page. */
+  range?: { page: number; per_page: number; total: number; pages: number };
   /** Labels used by the site's products (most used first). */
   flags: { flag: string; count: number }[];
   filter: ProductFilter;
@@ -88,7 +92,17 @@ export function ProductToolbar({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className={cn("flex items-center gap-2 text-body", t.mute)} role="status" aria-live="polite">
           <span>
-            <span className={cn("font-semibold", t.fg)}>{total}</span> sản phẩm{approximate ? " (gần đúng)" : ""}
+            {range && range.pages > 1 ? (
+              <>
+                Hiển thị <span className={cn("font-semibold tabular-nums", t.fg)}>{pageRange(range).from}–{pageRange(range).to}</span> /{" "}
+                <span className={cn("font-semibold tabular-nums", t.fg)}>{total}</span> sản phẩm
+              </>
+            ) : (
+              <>
+                <span className={cn("font-semibold tabular-nums", t.fg)}>{total}</span> sản phẩm
+              </>
+            )}
+            {approximate ? " (gần đúng)" : ""}
           </span>
           {pending && <Loader2 className="size-4 animate-spin" aria-label="Đang cập nhật" />}
         </p>
@@ -100,6 +114,7 @@ export function ProductToolbar({
           <div className="relative">
             <select
               id={sortId}
+              aria-label="Sắp xếp theo"
               value={filter.sort}
               onChange={(e) => {
                 const sort = e.target.value as SortKey;

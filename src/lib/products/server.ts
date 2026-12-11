@@ -45,15 +45,7 @@ export const getCatalogProduct = cache(async (site: CatalogSite, slug: string): 
 
 /* ------------------------------ filtered lists ------------------------------ */
 
-/**
- * PUBLISHED fertilizer products matching a listing filter. Label (`flag`), sort field and direction are applied by
- * the backend (`GET /api/v1/products?flag=&sort_by=&order=`); the category scope is applied by the caller.
- */
-export async function queryFertilizerProducts(filter: ProductFilter): Promise<Product[]> {
-  return (await fetchProductsBy("phanbon", { flag: filter.flag, ...toBackendSort(filter) })).filter(isPublished).map(toFertilizerProduct);
-}
-
-/** Same for a tyre/steel site; `name` = backend name search (`?name=`) combined with the filter. */
+/** PUBLISHED tyre/steel products matching a listing filter (full list, for brand filter / close matches); `name` = backend name search (`?name=`) combined with the filter. */
 export async function queryCatalogProducts(site: CatalogSite, filter: ProductFilter, name?: string): Promise<CatalogProduct[]> {
   return (await fetchProductsBy(site, { flag: filter.flag, name, ...toBackendSort(filter) })).filter(isPublished).map((p) => toCatalogProduct(site, p));
 }

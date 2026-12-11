@@ -18,7 +18,7 @@ export function RebarAnatomy() {
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 [&>*]:min-w-0">
       <figure className="flex flex-col justify-center rounded-2xl bg-v-raise p-4 sm:p-6 lg:col-span-8">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rounded-lg outline-none focus-visible:shadow-[0_0_0_3px_var(--v-tint)]" tabIndex={0} role="region" aria-label="Bản vẽ thép thanh vằn (kéo ngang để xem)">
         <svg viewBox="0 0 760 330" className="w-full min-w-[560px]" role="img" aria-label="Bản vẽ đoạn thép thanh vằn với 4 điểm kiểm tra: ký hiệu nhà máy, đường kính, mác thép, gân vằn">
           {/* length dimension */}
           <g stroke="#8b8b92" strokeWidth="1" fill="none">

@@ -29,7 +29,7 @@ export function BackToTop({ className, zalo, facebook }: { className?: string; z
     "grid size-11 place-items-center rounded-full sm:size-12 shadow-[0_6px_20px_rgb(24_24_27/0.16)] transition-transform duration-300 [transition-timing-function:cubic-bezier(0.34,1.56,0.64,1)] hover:scale-110 motion-reduce:transition-none";
 
   return (
-    <div className={cn("fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-3 z-40 flex flex-col items-center gap-2 transition-[opacity,translate] duration-300 sm:right-6 sm:gap-2.5 lg:bottom-6", !past && "max-sm:pointer-events-none max-sm:translate-y-3 max-sm:opacity-0")}>
+    <aside aria-label="Liên hệ nhanh" className={cn("fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom))] right-3 z-40 flex flex-col items-center gap-2 transition-[opacity,translate] duration-300 sm:right-6 sm:gap-2.5 lg:bottom-6", !past && "max-sm:pointer-events-none max-sm:translate-y-3 max-sm:opacity-0")}>
       <button
         type="button"
         aria-label="Lên đầu trang"
@@ -53,6 +53,6 @@ export function BackToTop({ className, zalo, facebook }: { className?: string; z
           Zalo
         </a>
       )}
-    </div>
+    </aside>
   );
 }

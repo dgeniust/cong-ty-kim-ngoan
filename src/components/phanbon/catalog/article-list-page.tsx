@@ -11,7 +11,8 @@ import { cn } from "@/lib/utils";
 import { ArticleCard } from "./article-card";
 import { EmptyState } from "./empty-state";
 import { PageHero } from "./page-hero";
-import { Pagination, paginate } from "./pagination";
+import { Pagination } from "./pagination";
+import { localPage, readPage } from "@/lib/pagination/core";
 import { getWebContent } from "@/lib/common/server";
 
 const PER_PAGE = 7; // 1 featured + 6
@@ -23,9 +24,10 @@ const PER_PAGE = 7; // 1 featured + 6
 export async function ArticleListPage({ section, page: pageParam, q: rawQ }: { section: ArticleSection; page?: string; q?: string }) {
   const meta = articleSections[section];
   const q = section === "tin-tuc" ? cleanQuery(rawQ) : "";
-  const wanted = Math.max(1, Math.floor(Number(pageParam)) || 1);
+  const wanted = readPage(pageParam);
   const found = q ? await searchArticles("phanbon", q, wanted, PER_PAGE, "tin-tuc") : null;
-  const { items, page, totalPages } = found ? { items: found.items as Article[], page: found.page, totalPages: found.pages } : paginate(await getFertilizerArticles(section), wanted, PER_PAGE);
+  // search: backend page; section list: TEMPORARY in-memory page (same envelope, lib/pagination/core.ts)
+  const { items, page, pages: totalPages } = found ? { ...found, items: found.items as Article[] } : localPage(await getFertilizerArticles(section), wanted, PER_PAGE);
   const [first, ...rest] = items;
 
   return (
