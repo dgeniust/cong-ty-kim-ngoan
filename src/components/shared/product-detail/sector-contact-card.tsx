@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Clock, MapPin, MessageCircle, Navigation, Phone } from "lucide-react";
 import { telHref } from "@/lib/verticals";
 import { cn } from "@/lib/utils";
@@ -59,9 +58,10 @@ export function SectorContactCard({ ctx, id = "lien-he-title", className }: { ct
       </ul>
 
       <div className="mt-6 grid gap-2.5">
-        <Link href={ctx.contactHref} className={cn(DETAIL_BUTTON, t.primary)}>
-          Gửi yêu cầu tư vấn
-        </Link>
+        {/* CONTACT FORM PAUSED: was "Gửi yêu cầu tư vấn" → contact form */}
+        <a href={ctx.contactHref} className={cn(DETAIL_BUTTON, t.primary)}>
+          <Phone aria-hidden /> <span>Gọi tư vấn <span className="tabular-nums">{ctx.phones[0]}</span></span>
+        </a>
         <a href={ctx.mapsHref} target="_blank" rel="noopener noreferrer" className={cn(DETAIL_BUTTON, t.quiet)}>
           <Navigation aria-hidden /> Chỉ đường đến cửa hàng
         </a>

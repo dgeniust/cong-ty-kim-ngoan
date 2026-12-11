@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { EmptyNotice, EmptyText } from "@/components/shared/empty-notice";
-import { ArrowRight, ArrowUpRight, Clock, MapPin, Phone } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Clock, MapPin, MessageCircle, Phone } from "lucide-react";
 import { Kicker } from "@/components/shared/kicker";
 import { Reveal } from "@/components/shared/reveal";
 import { SmartImage } from "@/components/shared/smart-image";
@@ -360,9 +360,10 @@ export async function SatThepHome({
                 <span className="text-[clamp(1.375rem,6.5vw,2rem)] font-semibold tabular-nums tracking-[-0.03em] lg:text-h2">{vertical.phone}</span>
                 <Phone className="size-6" aria-hidden />
               </a>
-              <Link href={`${base}/lien-he`} className="flex h-13 items-center justify-between gap-3 rounded-xl border border-white/20 px-5 text-body font-medium transition-colors hover:bg-white/10">
-                Gửi bản vẽ, nhận báo giá <ArrowRight className="size-5" aria-hidden />
-              </Link>
+              {/* CONTACT FORM PAUSED: was "Gửi bản vẽ, nhận báo giá" → contact form; drawings now go through Zalo */}
+              <a href={COMPANY.zalo} target="_blank" rel="noopener noreferrer" className="flex h-13 items-center justify-between gap-3 rounded-xl border border-white/20 px-5 text-body font-medium transition-colors hover:bg-white/10">
+                Gửi bản vẽ qua Zalo <MessageCircle className="size-5" aria-hidden />
+              </a>
             </div>
           </div>
         </Container>

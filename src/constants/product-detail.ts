@@ -38,7 +38,7 @@ export type ProductDetailCopy = {
 export const PRODUCT_DETAIL_COPY: Record<VerticalId, ProductDetailCopy> = {
   phanbon: {
     ctaKicker: "Giá sỉ / lẻ theo mùa vụ",
-    ctaNote: "Giá phân bón, thuốc BVTV thay đổi theo mùa vụ và số lượng nên không ghi sẵn. Gửi yêu cầu hoặc gọi để nhận báo giá đúng thời điểm.",
+    ctaNote: "Giá phân bón, thuốc BVTV thay đổi theo mùa vụ và số lượng nên không ghi sẵn. Gọi hotline để nhận báo giá đúng thời điểm.",
     quoteLabel: "Nhận báo giá sỉ / đại lý",
     zaloLabel: "Tư vấn kỹ thuật qua Zalo",
     trust: [
@@ -143,7 +143,7 @@ export const PRODUCT_DETAIL_COPY: Record<VerticalId, ProductDetailCopy> = {
       },
       {
         q: "Có cắt, cán theo kích thước không?",
-        a: "Có cắt và cán sóng theo kích thước của công trình. Ghi rõ quy cách khi gửi yêu cầu.",
+        a: "Có cắt và cán sóng theo kích thước của công trình. Báo rõ quy cách khi gọi hoặc nhắn Zalo.",
       },
       {
         q: "Có giao hàng tận công trình không?",

@@ -61,7 +61,7 @@ export async function ProductListing({ title, description, crumbs, basePath, cat
   // GET /api/v1/categories/{slug}; direct sub-categories from GET /api/v1/categories/{slug}/children
   const [all, result, categories, flags, children] = await Promise.all([
     getFertilizerProducts(),
-    // one page (20 = 4 columns × 5 rows) from the page source (lib/products/paging.server.ts): published only
+    // one page (PER_PAGE.catalog = 12) from the page source (lib/products/paging.server.ts): published only
     pageProducts("phanbon", { filter, category: categorySlug, page: readPage(searchParams.page), perPage: PER_PAGE.catalog }, toFertilizerProduct),
     getFertilizerCategories(),
     getFlagOptions("phanbon"),

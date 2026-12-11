@@ -32,8 +32,8 @@ export const content: CatalogContent = {
   ],
   /** block 05 – the three quote steps (admin: "Các bước") */
   services: [
-    { title: "Gửi cỡ lốp hoặc đời xe", description: "Gọi điện, nhắn Zalo hoặc điền form bên cạnh. Chụp ảnh hông lốp đang dùng là nhanh nhất." },
-    { title: "Nhận tư vấn và báo giá", description: "Nhân viên gọi lại, gợi ý mức lốp phù hợp và báo giá tại thời điểm hỏi." },
+    { title: "Gửi cỡ lốp hoặc đời xe", description: "Gọi hotline hoặc nhắn Zalo. Chụp ảnh hông lốp đang dùng là nhanh nhất." },
+    { title: "Nhận tư vấn và báo giá", description: "Nhân viên tư vấn ngay khi gọi, gợi ý mức lốp phù hợp và báo giá tại thời điểm hỏi." },
     { title: "Chốt đơn, nhận lốp", description: "Đồng ý giá thì nhận lốp tại cửa hàng hoặc được giao tận nơi trong khu vực." },
   ],
   about: {

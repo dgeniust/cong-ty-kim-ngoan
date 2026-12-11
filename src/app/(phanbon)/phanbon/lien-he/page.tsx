@@ -48,7 +48,7 @@ export default async function ContactPage() {
     <>
       <PageHero
         title="Liên hệ"
-        description="Gọi trực tiếp để được tư vấn ngay, hoặc để lại lời nhắn – kỹ thuật viên sẽ gọi lại cho bạn trong vòng 24 giờ."
+        description="Gọi hotline để được kỹ thuật viên tư vấn ngay, hoặc nhắn Zalo kèm ảnh cây trồng."
         crumbs={[{ label: "Liên hệ" }]}
         image={(await getWebContent("web.pages.heads")).phanbon["lien-he"]}
       />

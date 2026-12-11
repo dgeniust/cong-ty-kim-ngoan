@@ -10,7 +10,6 @@ import {
   FileText,
   FolderTree,
   Home,
-  Inbox,
   LayoutList,
   KeyRound,
   LogOut,
@@ -26,7 +25,9 @@ import { cn } from "@/lib/utils";
 import { SECTOR_DOT } from "@/lib/verticals";
 import { GuideButton, GuideProvider } from "./guide/guide-provider";
 import { NotifyCenter } from "./notify-center";
-import { ContactUnreadBadge, useContactUnread } from "./contact-unread-badge";
+// CONTACT FORM PAUSED: customers call the hotline now, so the "Lời nhắn liên hệ" inbox is hidden.
+// To bring it back, restore this import, `useContactUnread()`, the nav item and the badge below.
+// import { ContactUnreadBadge, useContactUnread } from "./contact-unread-badge";
 import { BrandText } from "@/components/shared/brand-text";
 import { BrandMark } from "@/components/shared/brand-mark";
 
@@ -47,7 +48,7 @@ export function AdminShell({
 }) {
   const pathname = useAdminPathname();
   const [open, setOpen] = useState(false);
-  const unread = useContactUnread();
+  // const unread = useContactUnread(); // CONTACT FORM PAUSED – stops polling the inbox
   // product totals from the admin API (drafts included) – the public list is published-only and cached
   const counts = useAdminProductTotals();
   const { username: user } = useAdminAuth();
@@ -56,7 +57,7 @@ export function AdminShell({
 
   const pages = [
     { href: "/admin", label: "Tổng quan", icon: Home },
-    { href: "/admin/lien-he", label: "Lời nhắn liên hệ", icon: Inbox, badge: true },
+    // CONTACT FORM PAUSED: { href: "/admin/lien-he", label: "Lời nhắn liên hệ", icon: Inbox, badge: true },
     // saved in the backend (common key "web.settings")
     { href: "/admin/thong-tin-chung", label: "Thông tin chung", icon: Settings2 },
     { href: "/admin/noi-dung-web", label: "Nội dung website", icon: LayoutList },
@@ -132,7 +133,7 @@ export function AdminShell({
             >
               <p.icon className="size-4 shrink-0" strokeWidth={1.8} aria-hidden />{" "}
               {p.label}
-              {"badge" in p && p.badge && <ContactUnreadBadge count={unread} />}
+              {/* CONTACT FORM PAUSED: {"badge" in p && p.badge && <ContactUnreadBadge count={unread} />} */}
             </Link>
           ))}
         </nav>

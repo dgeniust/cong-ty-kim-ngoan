@@ -86,10 +86,8 @@ export function SteelCart({ calc, products, phone, zalo }: { calc: SteelCalc; pr
   const kg = cart.reduce((s, l) => s + (l.kg ?? 0), 0);
   const tons = kg / 1000;
   const unknown = cart.filter((l) => l.kg === undefined).length;
-  const [name, setName] = useState("");
-  const [tel, setTel] = useState("");
-  const [err, setErr] = useState("");
-  const text = [`Yêu cầu báo giá thép – ${name || "khách"} (${tel})`, ...cart.map((l, i) => `${i + 1}. ${l.label}: ${l.qty}${l.kg ? ` (≈ ${fmt(l.kg)} kg)` : ""}`), `Tổng ≈ ${fmt(kg)} kg`].join("\n");
+  // CONTACT FORM PAUSED: name / phone fields removed with the form (see "send" below)
+  const text = ["Yêu cầu báo giá thép – Kim Ngoan", ...cart.map((l, i) => `${i + 1}. ${l.label}: ${l.qty}${l.kg ? ` (≈ ${fmt(l.kg)} kg)` : ""}`), `Tổng ≈ ${fmt(kg)} kg`].join("\n");
 
   const tabs = [
     { k: "area" as const, label: "Dự toán theo diện tích" },
@@ -272,59 +270,37 @@ export function SteelCart({ calc, products, phone, zalo }: { calc: SteelCalc; pr
           </p>
         </div>
 
-        {/* send */}
-        <form
-          noValidate
-          className="mt-6 space-y-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!cart.length) {
-              setErr("Danh sách đang trống, cần thêm ít nhất một vật tư.");
-              return;
-            }
-            if (!/^0\d{9}$/.test(tel.replace(/\D/g, ""))) {
-              setErr("Số điện thoại cần 10 số, ví dụ 0909 123 456.");
-              return;
-            }
-            setErr("");
-            try {
-              navigator.clipboard?.writeText(text).catch(() => {});
-            } catch {}
-            n.success("Đã gửi danh sách", { description: `Kim Ngoan sẽ gọi số ${tel} để báo giá. Danh sách cũng đã được chép, anh/chị có thể dán gửi qua Zalo.` });
-          }}
-        >
-          <div className="grid grid-cols-2 gap-2">
-            <label className="block">
-              <span className="sr-only">Tên hoặc công trình</span>
-              <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Tên / công trình" className="h-11 w-full rounded-lg bg-white/10 px-3.5 text-body text-white outline-none placeholder:text-white/45 focus:bg-white/15" />
-            </label>
-            <label className="block">
-              <span className="sr-only">Số điện thoại (bắt buộc)</span>
-              <input type="tel" inputMode="tel" value={tel} onChange={(e) => setTel(e.target.value)} placeholder="Số điện thoại *" aria-invalid={err ? true : undefined} aria-describedby={err ? `${id}-err` : undefined} className="h-11 w-full rounded-lg bg-white/10 px-3.5 text-body tabular-nums text-white outline-none placeholder:text-white/45 focus:bg-white/15" />
-            </label>
-          </div>
-          {err && (
-            <p id={`${id}-err`} className="text-small text-[#ffb4a8]">
-              {err}
-            </p>
-          )}
-          <button type="submit" className="inline-flex h-12 w-full items-center justify-center rounded-full bg-white text-body font-semibold text-v-island transition-opacity hover:opacity-90">
-            Gửi danh sách, nhận báo giá
-          </button>
-          <div className="flex gap-2">
-            <a href={zalo} target="_blank" rel="noopener noreferrer" onClick={() => navigator.clipboard?.writeText(text).catch(() => {})} className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-full bg-white/10 text-small font-medium hover:bg-white/15">
-              <MessageCircle className="size-4" aria-hidden /> Chép &amp; mở Zalo
-            </a>
-            <a href={telHref(phone)} className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-full bg-white/10 text-small font-medium tabular-nums hover:bg-white/15">
-              <Phone className="size-4" aria-hidden /> {phone}
-            </a>
-          </div>
+        {/* send – CONTACT FORM PAUSED: the "Tên / Số điện thoại + Gửi danh sách, nhận báo giá" form is commented out.
+            It never sent anything (it only copied the list and said "Kim Ngoan sẽ gọi số … để báo giá"); customers
+            now CALL the hotline or paste the prepared list into Zalo. Restore only with a real `contact.submit`.
+        <form onSubmit={…}>
+          <input value={name} placeholder="Tên / công trình" />
+          <input type="tel" value={tel} placeholder="Số điện thoại *" />
+          <button type="submit">Gửi danh sách, nhận báo giá</button>
+        </form> */}
+        <div className="mt-6 space-y-2.5">
+          <a href={telHref(phone)} aria-label={`Gọi báo giá thép ${phone}`} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-full bg-white text-body font-semibold tabular-nums text-v-island transition-opacity hover:opacity-90">
+            <Phone className="size-5" aria-hidden /> Gọi báo giá {phone}
+          </a>
+          <a
+            href={zalo}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => {
+              try {
+                navigator.clipboard?.writeText(text).then(() => n.success("Đã chép danh sách vật tư", { description: "Dán vào ô chat Zalo để gửi cho Kim Ngoan." })).catch(() => {});
+              } catch {}
+            }}
+            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-white/10 text-body font-medium hover:bg-white/15"
+          >
+            <MessageCircle className="size-4" aria-hidden /> Chép danh sách &amp; mở Zalo
+          </a>
           {cart.length > 0 && (
-            <button type="button" onClick={() => update([])} className="w-full text-caption text-white/50 underline-offset-4 hover:text-white hover:underline">
+            <button type="button" onClick={() => update([])} className="w-full pt-1 text-caption text-white/50 underline-offset-4 hover:text-white hover:underline">
               Xoá cả danh sách
             </button>
           )}
-        </form>
+        </div>
       </aside>
     </div>
   );

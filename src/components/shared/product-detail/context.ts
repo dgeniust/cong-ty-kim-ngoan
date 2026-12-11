@@ -1,6 +1,6 @@
-import { PRODUCT_DETAIL_COPY, QUOTE_INTENT, type ProductDetailCopy } from "@/constants/product-detail";
+import { PRODUCT_DETAIL_COPY, type ProductDetailCopy } from "@/constants/product-detail";
 import { formatOpeningHours } from "@/lib/format";
-import { sectorAddress, sectorPhones, type VerticalId } from "@/lib/verticals";
+import { sectorAddress, sectorPhones, telHref, type VerticalId } from "@/lib/verticals";
 import type { Settings } from "@/lib/settings/server";
 
 /**
@@ -21,9 +21,9 @@ export type ProductDetailContext = {
   zalo: string;
   address: string;
   hours: string;
-  /** Contact page pre-filled with this product. */
+  /** "Gọi tư vấn" – tel: link of the sector's main hotline (contact form paused). */
   contactHref: string;
-  /** Contact page pre-filled with a wholesale-quote request for this product. */
+  /** "Nhận báo giá sỉ" – tel: link of the sector's main hotline (contact form paused). */
   quoteHref: string;
   mapsHref: string;
   copy: ProductDetailCopy;
@@ -48,18 +48,21 @@ export function buildProductDetailContext(settings: Settings, sector: VerticalId
     faq: raw.faq.map((f) => ({ q: fill(f.q), a: fill(f.a) })),
     band: { title: fill(raw.band.title), text: fill(raw.band.text) },
   };
-  const contactBase = `${vertical.base}/lien-he?san-pham=${encodeURIComponent(product.slug)}`;
+  // CONTACT FORM PAUSED: the quote/consult buttons used to open the contact form pre-filled with this product
+  // (`${vertical.base}/lien-he?san-pham=<slug>&nhu-cau=…`). Website messages are stopped – they CALL the hotline now.
+  const phones = sectorPhones(vertical);
+  const call = telHref(phones[0] ?? vertical.phone);
   return {
     sector,
     theme: sector === "phanbon" ? "pb" : "v",
     sectorName: vertical.name,
     productName: product.name,
-    phones: sectorPhones(vertical),
+    phones,
     zalo: COMPANY.zalo,
     address,
     hours,
-    contactHref: contactBase,
-    quoteHref: `${contactBase}&nhu-cau=${QUOTE_INTENT}`,
+    contactHref: call,
+    quoteHref: call,
     mapsHref: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(COMPANY.mapQuery || address)}`,
     copy,
   };

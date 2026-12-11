@@ -68,7 +68,7 @@ export default async function ProductListing({ params, searchParams }: Props) {
   const category = nhom ? await getCategory(site, nhom) : undefined;
   const brand = hang && brands.includes(hang) ? hang : undefined;
   // label, sort and search text → backend; category subtree → GET /api/v1/categories/{slug}; brand filtered here
-  // one page: 20 = 4 columns × 5 rows
+  // one page: PER_PAGE.catalog (12)
   const [result, children] = await Promise.all([
     findProducts(site, { category: category?.slug, brand, q, filter, page: readPage(sp.page), perPage: PER_PAGE.catalog }),
     category ? fetchCategoryChildren(category.slug) : Promise.resolve([]),

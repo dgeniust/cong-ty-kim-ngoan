@@ -42,11 +42,11 @@ export const content: CatalogContent = {
   sections: {
     categories: { title: "Đủ chủng loại cho", highlight: "phần thô", after: ", kết cấu và mái" },
     genuine: { title: "Nhận biết thép", highlight: "chính phẩm", after: "khi nhận hàng", subtitle: "Bốn điểm kiểm tra tại công trình, không cần dụng cụ đặc biệt." },
-    tool: { title: "Lập danh sách vật tư, biết trước khối lượng", subtitle: "Ước tính theo diện tích sàn, tính theo số cây hoặc chọn từ danh mục. Gửi danh sách để nhận báo giá một lần." },
+    tool: { title: "Lập danh sách vật tư, biết trước khối lượng", subtitle: "Ước tính theo diện tích sàn, tính theo số cây hoặc chọn từ danh mục. Gọi hoặc gửi danh sách qua Zalo để nhận báo giá một lần." },
     commitments: { title: "Cân đủ, đúng quy cách,", highlight: "giao đúng hẹn" },
     news: { title: "Kiến thức chọn và dùng thép" },
   },
-  cta: { title: "Cần báo giá thép?", description: "Gửi quy cách và khối lượng, hoặc ảnh bản vẽ, chúng tôi gọi lại báo giá." },
+  cta: { title: "Cần báo giá thép?", description: "Gọi hotline báo quy cách và khối lượng, hoặc gửi ảnh bản vẽ qua Zalo để nhận báo giá ngay." },
   quote: {
     title: "Vật tư thép thường dùng",
     status: "Nhận báo giá 7:00 – 17:00 mỗi ngày",

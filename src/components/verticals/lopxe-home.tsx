@@ -314,7 +314,7 @@ export async function LopXeHome({
         </Container>
       </section>
 
-      {/* 08. Get a quote: photo + 3 steps + form */}
+      {/* 08. Get a quote: photo + 3 steps + call/Zalo card (the phone-number form is paused) */}
       <section id="bao-gia" aria-labelledby="bao-gia-title" className="scroll-mt-24 py-16 md:py-24">
         <Container>
           <VSectionHead id="bao-gia-title" no="08" kicker="Báo giá" title={<Headline h={sec.process} />} lead={sec.process?.subtitle} />
@@ -439,9 +439,7 @@ export async function LopXeHome({
               <a href={COMPANY.zalo} target="_blank" rel="noopener noreferrer" className="flex h-13 items-center justify-between gap-3 rounded-xl bg-v-tint px-5 text-body font-medium text-v-on-tint">
                 Gửi ảnh hông lốp qua Zalo <MessageCircle className="size-5" aria-hidden />
               </a>
-              <Link href={`${base}/lien-he`} className="flex h-13 items-center justify-between gap-3 rounded-xl px-5 text-body font-medium text-v-fg ring-1 ring-white/35 transition-colors hover:bg-white/10">
-                Gửi yêu cầu báo giá <ArrowRight className="size-5" aria-hidden />
-              </Link>
+              {/* CONTACT FORM PAUSED: "Gửi yêu cầu báo giá" → contact form removed; hotline + Zalo above */}
             </div>
           </div>
         </Container>

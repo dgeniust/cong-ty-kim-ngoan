@@ -1,6 +1,4 @@
-import Link from "next/link";
-import { FileText, MessageCircle, Phone } from "lucide-react";
-import { telHref } from "@/lib/verticals";
+import { MessageCircle, Phone } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ProductDetailContext } from "./context";
 import { Container } from "@/components/shared/container";
@@ -24,17 +22,14 @@ export function ProductCtaBand({ ctx }: { ctx: ProductDetailContext }) {
           {ctx.copy.band.text && <p className={cn("mt-3 max-w-2xl text-lead leading-relaxed", t.bandMute)}>{ctx.copy.band.text}</p>}
         </div>
         <div className="grid gap-2.5 sm:grid-cols-3 lg:flex lg:flex-wrap lg:justify-end">
-          <Link href={ctx.quoteHref} className={cn(DETAIL_BUTTON, t.bandPrimary)}>
-            <FileText aria-hidden /> {ctx.copy.quoteLabel}
-          </Link>
+          {/* CONTACT FORM PAUSED: the quote button calls the hotline (it used to open the contact form) */}
+          <a href={ctx.quoteHref} className={cn(DETAIL_BUTTON, t.bandPrimary)} aria-label={`${ctx.copy.quoteLabel} – gọi ${main}`}>
+            <Phone aria-hidden /> <span>{ctx.copy.quoteLabel} · <span className="tabular-nums">{main}</span></span>
+          </a>
           <a href={ctx.zalo} target="_blank" rel="noopener noreferrer" className={cn(DETAIL_BUTTON, ZALO_BUTTON)}>
             <MessageCircle aria-hidden /> Nhắn Zalo
           </a>
-          {main && (
-            <a href={telHref(main)} className={cn(DETAIL_BUTTON, t.bandSecondary)}>
-              <Phone aria-hidden /> <span className="tabular-nums">{main}</span>
-            </a>
-          )}
+
         </div>
       </Container>
     </section>

@@ -16,8 +16,8 @@ export type Page<T> = Paginated<T>;
 
 /** Page sizes agreed with the client. */
 export const PER_PAGE = {
-  /** Public product grids: 4 columns × 5 rows. */
-  catalog: 20,
+  /** Public product grids: 12 = full rows at every width (4×3 desktop, 3×4 tablet, 2×6 phone). */
+  catalog: 12,
   /** Admin product table. */
   admin: 15,
 } as const;
