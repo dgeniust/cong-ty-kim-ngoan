@@ -3,7 +3,7 @@ import { fitTitle, metaDescription, socialMeta } from "@/lib/seo";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/shared/json-ld";
-import { getCategories, getCategory, getProduct, getProducts } from "@/lib/data/catalog";
+import { getCategories, getProduct, getProducts } from "@/lib/data/catalog";
 import { absoluteUrl } from "@/lib/site";
 import { resolveSite } from "@/lib/site-params";
 import { CATALOG_SITES, isCatalogSite } from "@/lib/verticals";
@@ -31,10 +31,10 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-  const { VERTICALS, COMPANY } = await getSettings();
   const { site, slug } = await params;
   if (!isCatalogSite(site)) return {};
-  const p = await getProduct(site, slug);
+  // all reads at once (sequential backend calls added up to seconds on a fresh render)
+  const [{ VERTICALS, COMPANY }, p, siteName] = await Promise.all([getSettings(), getProduct(site, slug), siteNameFor(site)]);
   if (!p) return {};
   const v = VERTICALS[site];
   const url = `${v.base}/san-pham/${p.slug}`;
@@ -43,20 +43,25 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return {
     title: fitTitle(p.name, `${v.name} Kim Ngoan`),
     description,
-    ...socialMeta({ title, description, path: url, siteName: await siteNameFor(site), image: realImage(p.images?.[0]) ? p.images?.[0] : undefined }),
+    ...socialMeta({ title, description, path: url, siteName, image: realImage(p.images?.[0]) ? p.images?.[0] : undefined }),
   };
 }
 
 export default async function ProductDetail({ params }: { params: Params }) {
-  const settings = await getSettings();
   const { site: rawSite, slug } = await params;
   const { site, vertical } = await resolveSite(rawSite);
-  const product = await getProduct(site, slug);
+  // every read at once – in sequence they were ~5 backend round trips (2–3 s) on a fresh render
+  const [settings, product, allProducts, categories, detailCopy] = await Promise.all([
+    getSettings(),
+    getProduct(site, slug),
+    getProducts(site),
+    getCategories(site),
+    getWebContent("web.product.detail"),
+  ]);
   if (!product) notFound();
-  const category = await getCategory(site, product.categorySlug);
-  const [allProducts, categories] = await Promise.all([getProducts(site), getCategories(site)]);
+  const category = categories.find((c) => c.slug === product.categorySlug);
   const related = pickSuggestions(allProducts, product, (slug) => categories.find((c) => c.slug === slug)?.parent);
-  const ctx = buildProductDetailContext(settings, site, product, await getWebContent("web.product.detail"));
+  const ctx = buildProductDetailContext(settings, site, product, detailCopy);
   const url = `${vertical.base}/san-pham/${product.slug}`;
 
   const structured = {

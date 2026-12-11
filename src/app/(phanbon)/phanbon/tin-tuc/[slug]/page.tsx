@@ -18,7 +18,8 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-  const a = await getFertilizerArticle("tin-tuc", (await params).slug);
+  const { slug } = await params;
+  const [a, siteName] = await Promise.all([getFertilizerArticle("tin-tuc", slug), siteNameFor("phanbon")]);
   if (!a) return {};
   const url = `/phanbon/tin-tuc/${a.slug}`;
   return {
@@ -28,7 +29,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
       title: a.title,
       description: a.excerpt,
       path: url,
-      siteName: await siteNameFor("phanbon"),
+      siteName,
       type: "article",
       image: realImage(a.cover) ? a.cover : undefined,
       publishedTime: a.date,

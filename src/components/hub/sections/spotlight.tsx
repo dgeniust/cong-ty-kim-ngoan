@@ -119,8 +119,9 @@ export function SpotlightTabs({ items }: { items: Spotlight[] }) {
               <h3 className="mt-4 text-[clamp(1.5rem,2.4vw,2.125rem)] font-bold leading-tight tracking-[-0.02em] text-mv-ink">{cur.title}</h3>
               <p className="mt-4 text-body leading-relaxed text-mv-ink-soft">{cur.text}</p>
               <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+                {/* label = destination: the sector home page (its product list is the link below) */}
                 <Link href={cur.href} className={cn("group inline-flex h-12 items-center justify-center gap-2 rounded-md px-6 text-body font-semibold text-white transition-colors duration-200", st.btn)}>
-                  Xem danh mục {cur.short.toLowerCase()} ({cur.total}) <SlideArrow />
+                  Vào chuyên trang {cur.short.toLowerCase()} <SlideArrow />
                 </Link>
                 <a href={cur.phoneHref} className="inline-flex h-12 items-center gap-2 text-body font-semibold tabular-nums text-mv-ink transition-colors hover:text-mv-emerald">
                   <Phone className={cn("size-4", st.ink)} aria-hidden /> {cur.phone}
@@ -143,8 +144,8 @@ export function SpotlightTabs({ items }: { items: Spotlight[] }) {
           {/* featured product lines */}
           <div className="mt-12 flex items-end justify-between gap-4">
             <h4 className="text-title font-bold text-mv-ink">Dòng sản phẩm tiêu biểu</h4>
-            <Link href={cur.href} className={cn("group inline-flex items-center gap-1.5 text-small font-semibold", st.ink)}>
-              Tất cả {cur.total} sản phẩm <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
+            <Link href={cur.productsHref} className={cn("group inline-flex min-h-11 items-center gap-1.5 text-small font-semibold", st.ink)}>
+              {cur.total > 0 ? `Tất cả ${cur.total} sản phẩm` : "Khám phá sản phẩm"} <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden />
             </Link>
           </div>
           <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-5">

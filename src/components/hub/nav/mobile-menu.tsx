@@ -1,5 +1,6 @@
 "use client";
 
+import { MenuPanel } from "@/components/shared/menu-panel";
 import { useState } from "react";
 import Link from "next/link";
 import { ChevronDown, Phone } from "lucide-react";
@@ -17,10 +18,7 @@ export function MobileMenu({ nav: HUB_NAV, hotline, onNavigate }: { nav: NavItem
   const [mobileGroup, setMobileGroup] = useState<string | null>(null);
   const closeAll = onNavigate;
   return (
-    <div
-      id="menu-hub"
-      className="fixed inset-x-0 bottom-0 top-16 z-50 overflow-y-auto bg-mv-ivory px-4 pb-8 pt-2 sm:px-6 lg:hidden"
-    >
+    <MenuPanel id="menu-hub" className="z-50 bg-mv-ivory px-4 pb-8 pt-2 sm:px-6">
       <nav aria-label="Điều hướng di động">
         <ul className="divide-y divide-hub-ink/10">
           {HUB_NAV.map((m, i) => {
@@ -120,6 +118,6 @@ export function MobileMenu({ nav: HUB_NAV, hotline, onNavigate }: { nav: NavItem
       >
         <Phone className="size-4" aria-hidden /> Hotline {hotline}
       </a>
-    </div>
+    </MenuPanel>
   );
 }

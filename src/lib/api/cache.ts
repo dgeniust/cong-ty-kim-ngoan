@@ -5,8 +5,9 @@
  * show them – they are rewritten to permanent `/media/…` links (lib/media/url.ts). So the cache lifetime no
  * longer depends on the link lifetime and pages can be cached long.
  *
- * After every successful admin mutation the website expires the matching tag (refreshPublicCacheAction, called by the browser transport), so
- * editors see their own writes immediately (read-your-own-writes).
+ * After every successful admin mutation the website invalidates the matching tag (refreshPublicCacheAction, called
+ * by the browser transport). The admin itself never reads these caches (it uses the authenticated /admin/* APIs),
+ * so the profile below is chosen for VISITORS.
  */
 export const CACHE_TAGS = {
   categories: "categories",
@@ -23,13 +24,18 @@ export type AdminResource = "categories" | "products" | "news" | "common";
 
 /**
  * How a tag is invalidated after a save:
- * - "max": stale-while-revalidate – visitors keep the previous (good) data while the new one loads in the background,
- *   and a failing reload never replaces it. Used for website content, which must never disappear.
- * - `{ expire: 0 }`: the next request waits for fresh data (read-your-own-writes for catalogue edits).
+ * - "max": stale-while-revalidate – visitors keep the previous (good) page while the new one is built in the
+ *   background, and a failing reload never replaces it. The change shows from the next request after the rebuild.
+ * - `{ expire: 0 }`: the next visitor WAITS while the page is rebuilt from the backend.
+ *
+ * Products and categories use "max": with `{ expire: 0 }` every admin save made the next visitor of any product
+ * page wait for a full rebuild (2–3 s of backend calls) – the "click a product, nothing happens for 2–3 s" bug.
+ * News keeps `{ expire: 0 }`: a published/unpublished article must be right on the very next visit, and its pages
+ * are cheap to rebuild (one detail + one list call, in parallel).
  */
 export const INVALIDATION_PROFILE: Record<AdminResource, "max" | { expire: number }> = {
-  categories: { expire: 0 },
-  products: { expire: 0 },
+  categories: "max",
+  products: "max",
   news: { expire: 0 },
   common: "max",
 };
@@ -38,8 +44,8 @@ export const REVALIDATE = {
   /** No image URLs inside — safe to cache longer. */
   categories: 600,
   /**
-   * 1 h. Pages only contain permanent image links, and every admin save expires the tag at once
-   * (read-your-own-writes), so this is just a safety net for changes made outside this website.
+   * 1 h. Pages only contain permanent image links, and every admin save marks the tag stale at once,
+   * so this is just a safety net for changes made outside this website.
    */
   products: 3600,
   news: 3600,

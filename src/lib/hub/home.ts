@@ -58,7 +58,10 @@ const cropImage = (crops: string[]) => crops.map((c) => CROP_IMAGE[c]).find(Bool
 export type Spotlight = HubHome["products"]["sectors"][number] & {
   name: string;
   short: string;
+  /** Sector home page (/phanbon …). */
   href: string;
+  /** Full product list of the sector (/phanbon/san-pham …) – every "N sản phẩm" link goes here. */
+  productsHref: string;
   phone: string;
   phoneHref: string;
   total: number;
@@ -118,6 +121,7 @@ export async function buildSpotlights(home: HubHome, verticals: Verticals, ferti
       name: v.name,
       short: v.short,
       href: v.base,
+      productsHref: `${v.base}/san-pham`,
       phone: v.phone,
       phoneHref: telHref(v.phone),
       total: linesBySector[s.id].length,

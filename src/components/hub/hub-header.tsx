@@ -139,6 +139,7 @@ export function HubHeader({ company: COMPANY, nav: HUB_NAV }: { company: HeaderC
   return (
     <>
       <header
+        data-site-header
         data-dark={dark || undefined}
         className={cn(
           "group/hd sticky top-0 z-50 transition-[background-color,box-shadow] duration-300 ease-out",

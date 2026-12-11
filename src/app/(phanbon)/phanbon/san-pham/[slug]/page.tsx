@@ -31,25 +31,34 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-  const p = await getProduct((await params).slug);
+  // all reads at once (each backend call is ~0.4–0.7 s; in sequence they added up to 2–3 s on a fresh render)
+  const { slug } = await params;
+  const [p, { COMPANY }, siteName] = await Promise.all([getProduct(slug), getSettings(), siteNameFor("phanbon")]);
   if (!p) return {};
-  const { COMPANY } = await getSettings();
   const url = `/phanbon/san-pham/${p.slug}`;
   const description = metaDescription([p.shortDescription, `${p.categoryName ?? "Sản phẩm"} chính hãng tại Kim Ngoan – ${COMPANY.area}`, "Tư vấn kỹ thuật miễn phí, giao tận vườn"]);
   return {
     title: fitTitle(p.name, "Kim Ngoan"),
     description,
-    ...socialMeta({ title: p.name, description, path: url, siteName: await siteNameFor("phanbon"), image: realImage(p.images[0]) ? p.images[0] : undefined }),
+    ...socialMeta({ title: p.name, description, path: url, siteName, image: realImage(p.images[0]) ? p.images[0] : undefined }),
   };
 }
 
 export default async function ProductDetailPage({ params }: { params: Params }) {
   const { slug } = await params;
-  const product = await getProduct(slug);
+  // Every read starts at once: product, company content/settings, categories, the product list (suggestions) and
+  // the detail copy. In sequence these were 5 backend round trips (~0.4–0.7 s each) = 2–3 s whenever the page had
+  // to be rendered fresh (first visit of a new product, after an admin save). In parallel: the slowest one.
+  const [product, { site }, settings, categories, allProducts, detailCopy] = await Promise.all([
+    getProduct(slug),
+    getContent(),
+    getSettings(),
+    getFertilizerCategories(),
+    getFertilizerProducts(),
+    getWebContent("web.product.detail"),
+  ]);
   if (!product) notFound();
-  const [{ site }, settings] = await Promise.all([getContent(), getSettings()]);
 
-  const categories = await getFertilizerCategories();
   const getCategory = (slug: string) => categories.find((c) => c.slug === slug);
   const category = getCategory(product.categorySlug);
   const parent = category?.parent ? getCategory(category.parent) : undefined;
@@ -58,8 +67,8 @@ export default async function ProductDetailPage({ params }: { params: Params }) 
   if (category) crumbs.push({ label: category.name, href: `/phanbon/danh-muc/${category.slug}` });
   crumbs.push({ label: product.name });
 
-  const related = pickSuggestions(await getFertilizerProducts(), product, (slug) => getCategory(slug)?.parent);
-  const ctx = buildProductDetailContext(settings, "phanbon", product, await getWebContent("web.product.detail"));
+  const related = pickSuggestions(allProducts, product, (slug) => getCategory(slug)?.parent);
+  const ctx = buildProductDetailContext(settings, "phanbon", product, detailCopy);
 
   const structured = {
     "@context": "https://schema.org",

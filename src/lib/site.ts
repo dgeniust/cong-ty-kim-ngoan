@@ -2,17 +2,15 @@
 const PRODUCTION_FALLBACK = "https://kimngoan.com";
 
 /**
- * Public origin of the website, used for metadataBase, canonical URLs, sitemap, robots and JSON-LD.
- * Order: NEXT_PUBLIC_SITE_URL (set this to the domain registered in Google Search Console)
- *   → VERCEL_PROJECT_PRODUCTION_URL (the project's production domain, provided by Vercel at build/run time)
- *   → https://kimngoan.com in production, http://localhost:3000 in development.
+ * Public origin of the website, used for metadataBase, canonical URLs, og:url/og:image, sitemap, robots and JSON-LD.
+ * Order: NEXT_PUBLIC_SITE_URL (set it on Vercel to the domain registered in Google Search Console)
+ *   → https://kimngoan.com in production builds, http://localhost:3000 in development.
+ *
+ * `VERCEL_PROJECT_PRODUCTION_URL` is deliberately NOT used: on this project it is the *.vercel.app address, so
+ * canonical links, the sitemap and the share images pointed to cong-ty-kim-ngoan.vercel.app instead of the real
+ * domain (share cards then fetched images through another host and some apps showed a bare logo card).
  */
-const vercelProduction = process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "";
-export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ||
-  vercelProduction ||
-  (process.env.NODE_ENV === "production" ? PRODUCTION_FALLBACK : "http://localhost:3000")
-).replace(/\/$/, "");
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || (process.env.NODE_ENV === "production" ? PRODUCTION_FALLBACK : "http://localhost:3000")).replace(/\/$/, "");
 /** Display host, e.g. kimngoan.com */
 export const SITE_HOST = new URL(SITE_URL).host.replace(/^www\./, "");
 

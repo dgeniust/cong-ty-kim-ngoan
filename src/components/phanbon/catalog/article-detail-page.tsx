@@ -14,13 +14,17 @@ import { ArticleCard } from "./article-card";
 import { PbArticleCallCard, PbArticleView } from "./pb-article-view";
 
 export async function ArticleDetailPage({ section, slug }: { section: ArticleSection; slug: string }) {
-  const article = await getFertilizerArticle(section, slug);
+  // all reads at once (sequential backend calls added up to seconds on a fresh render)
+  const [article, { site }, inSection, news] = await Promise.all([
+    getFertilizerArticle(section, slug),
+    getContent(),
+    getFertilizerArticles(section),
+    section === "tin-tuc" ? null : getFertilizerArticles("tin-tuc"),
+  ]);
   if (!article) notFound();
-  const { site } = await getContent();
   const meta = articleSections[section];
-  const [inSection, news] = await Promise.all([getFertilizerArticles(section), getFertilizerArticles("tin-tuc")]);
   const others = inSection.filter((a) => a.slug !== slug);
-  const latest = news.filter((a) => a.slug !== slug).slice(0, 4);
+  const latest = (news ?? inSection).filter((a) => a.slug !== slug).slice(0, 4);
   const url = absoluteUrl(`/phanbon/${section}/${slug}`);
 
   const structured = {

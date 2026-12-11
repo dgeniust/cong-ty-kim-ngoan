@@ -8,6 +8,7 @@ import { Menu, Phone, X } from "lucide-react";
 import { SiteSearch } from "@/components/shared/search/site-search";
 import { sectorPhones, telHref, type Vertical } from "@/lib/verticals";
 import { cn } from "@/lib/utils";
+import { MenuPanel } from "@/components/shared/menu-panel";
 import { useHideOnScroll } from "@/hooks/use-hide-on-scroll";
 import { useModalMenu } from "@/hooks/use-modal-menu";
 import { useScrolled } from "@/hooks/use-scrolled";
@@ -43,7 +44,7 @@ export function VHeader({ vertical, company: COMPANY }: { vertical: Vertical; co
       <a href="#noi-dung" className="sr-only z-[60] rounded-md bg-v-accent px-5 py-3 text-small font-semibold text-v-on-accent focus:not-sr-only focus:fixed focus:left-4 focus:top-4">
         Bỏ qua đến nội dung chính
       </a>
-      <header data-hidden={hidden || undefined} className={cn(
+      <header data-site-header data-hidden={hidden || undefined} className={cn(
           "sticky top-0 z-50 before:absolute before:inset-0 before:-z-10 before:bg-v-bg/90 before:backdrop-blur-md transition-[translate,box-shadow] duration-300 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none",
           scrolled ? "shadow-[0_1px_0_var(--v-line),0_8px_24px_-16px_rgb(0_0_0/0.25)]" : "shadow-[0_1px_0_var(--v-line)]",
           hidden && "-translate-y-full",
@@ -124,7 +125,7 @@ export function VHeader({ vertical, company: COMPANY }: { vertical: Vertical; co
         </div>
 
         {open && (
-          <div id="menu-nganh" className="fixed inset-x-0 bottom-0 top-16 overflow-y-auto bg-v-bg lg:hidden">
+          <MenuPanel id="menu-nganh" className="bg-v-bg">
             <nav aria-label="Điều hướng di động" className="mx-auto flex max-w-7xl flex-col px-4 py-6 sm:px-6">
               {nav.map((item) => {
                 const active = isActive(item.href);
@@ -146,7 +147,7 @@ export function VHeader({ vertical, company: COMPANY }: { vertical: Vertical; co
                 </a>
               ))}
             </nav>
-          </div>
+          </MenuPanel>
         )}
       </header>
     </>

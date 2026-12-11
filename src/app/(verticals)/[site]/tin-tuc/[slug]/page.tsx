@@ -29,8 +29,7 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { site, slug } = await params;
   if (!isCatalogSite(site)) return {};
-  const { VERTICALS, COMPANY } = await getSettings();
-  const n = await getNewsItem(site, slug);
+  const [{ VERTICALS, COMPANY }, n, siteName] = await Promise.all([getSettings(), getNewsItem(site, slug), siteNameFor(site)]);
   if (!n) return {};
   return {
     title: fitTitle(n.title, `${VERTICALS[site].name} Kim Ngoan`),
@@ -39,7 +38,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
       title: n.title,
       description: n.excerpt,
       path: n.href,
-      siteName: await siteNameFor(site),
+      siteName,
       type: "article",
       image: n.cover || undefined,
       publishedTime: n.date,
@@ -49,12 +48,12 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 export default async function NewsDetail({ params }: { params: Params }) {
-  const { COMPANY } = await getSettings();
   const { site: rawSite, slug } = await params;
   const { site, vertical } = await resolveSite(rawSite);
-  const item = await getNewsItem(site, slug);
+  // all reads at once (sequential backend calls added up to seconds on a fresh render)
+  const [{ COMPANY }, item, list] = await Promise.all([getSettings(), getNewsItem(site, slug), getNews({ site })]);
   if (!item) notFound();
-  const others = (await getNews({ site })).filter((n) => n.slug !== slug).slice(0, 3);
+  const others = list.filter((n) => n.slug !== slug).slice(0, 3);
 
   return (
     <article>
