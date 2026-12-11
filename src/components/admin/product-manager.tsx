@@ -2,7 +2,6 @@
 
 import { MAX_PRODUCT_IMAGES } from "@/lib/api/constants";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { ArrowDownWideNarrow, ArrowUpNarrowWide, ArrowUpRight, Columns2, Copy, Eye, EyeOff, FileSpreadsheet, Loader2, Monitor, Package, PencilLine, Plus, Search, Send, Smartphone, Trash2, X } from "lucide-react";
 import type { SortOrder } from "@/types/api";
 import Link from "next/link";
@@ -19,7 +18,11 @@ import type { ArtKind } from "@/types/catalog";
 import { catalogProductSchema, fertilizerProductSchema } from "@/lib/products/schema";
 import { cn } from "@/lib/utils";
 import { usePagination } from "@/hooks/use-pagination";
-import { localPage, pageCount, PER_PAGE } from "@/lib/pagination/core";
+import { PER_PAGE } from "@/lib/pagination/core";
+import { useAdminProductCounts, useAdminProductIndex, useAdminProductPage, useRefreshAdminProducts } from "@/hooks/use-admin-products";
+import { useCategories } from "@/hooks/use-categories";
+import { SITE_TYPE_OF } from "@/lib/api/site-map";
+import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { AdminPager } from "./admin-pager";
 import { useSlugCheck } from "@/hooks/use-slug-check";
 import { BTN_DANGER, BTN_PRIMARY, BTN_TEXT, ImagesField, PageHeader, RichTextField, SlugHint, TextField } from "./notion-ui";
@@ -116,8 +119,6 @@ function Thumb({ p, className }: { p: AdminProduct; className?: string }) {
  * Product database of one site (list + editor). `preview` carries what the live preview needs besides the
  * form (company settings, categories with their parents) – see product-preview-pane.tsx.
  */
-/** Sentinel of the label filter: products without a label. */
-const NO_FLAG = "__none";
 const FILTER_SELECT = "h-8 max-w-44 truncate rounded-md bg-hub-canvas px-2 text-sm text-hub-ink/80 outline-none focus:shadow-[0_0_0_1px_var(--color-hub-blue)]";
 
 /** Sort fields of the admin list = the backend's `sort_by` values (FRONTEND_API_INTEGRATION.md §1.6). */
@@ -132,21 +133,9 @@ const ADMIN_SORTS: { value: AdminSortBy; label: string }[] = [
 const DEFAULT_SORT: AdminSortBy = "created_at";
 const orderLabel = (by: AdminSortBy, order: SortOrder) => (by === "name" ? (order === "asc" ? "A → Z" : "Z → A") : by === "id" ? (order === "asc" ? "Nhỏ → lớn" : "Lớn → nhỏ") : order === "asc" ? "Cũ → mới" : "Mới → cũ");
 
-/** Same ordering as the backend: by field, then by id (stable). Products not saved yet (no id/date) go last. */
-function sortAdminProducts<T extends { name: string; beId?: number; createdAt?: string; updatedAt?: string }>(list: T[], by: AdminSortBy, order: SortOrder): T[] {
-  const dir = order === "asc" ? 1 : -1;
-  const key = (p: T): string | number | undefined => (by === "name" ? p.name : by === "id" ? p.beId : by === "created_at" ? p.createdAt : p.updatedAt);
-  return [...list].sort((a, b) => {
-    const x = key(a), y = key(b);
-    if (x === undefined || y === undefined) return x === y ? 0 : x === undefined ? 1 : -1;
-    const c = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), "vi");
-    return c !== 0 ? dir * c : dir * ((a.beId ?? 0) - (b.beId ?? 0));
-  });
-}
-
-export function ProductManager({ site, products, categories, brands, preview, initialView = "all" }: { site: AdminSite; products: AdminProduct[]; categories: { slug: string; name: string }[]; brands: string[]; preview: ProductPreviewData; initialView?: "all" | "draft" }) {
+export function ProductManager({ site, categories, brands, preview, initialView = "all" }: { site: AdminSite; categories: { slug: string; name: string }[]; brands: string[]; preview: ProductPreviewData; initialView?: "all" | "draft" }) {
   const meta = META[site];
-  const router = useRouter();
+  const refresh = useRefreshAdminProducts();
   const [view, setView] = useState<"all" | "published" | "draft">(initialView);
   /** Selected rows (backend ids) for the bulk "Đăng / Chuyển về nháp" bar. */
   const [selected, setSelected] = useState<Set<number>>(new Set());
@@ -167,7 +156,16 @@ export function ProductManager({ site, products, categories, brands, preview, in
   const catName = useMemo(() => new Map(categories.map((c) => [c.slug, c.name])), [categories]);
   const catTone = useMemo(() => new Map(categories.map((c, i) => [c.slug, TAG_TONES[i % TAG_TONES.length]])), [categories]);
 
-  // labels in use (the admin list holds every product, drafts included, so filtering/sorting happens here)
+  // All data from the ADMIN API (GET /admin/products, drafts included, never cached by Next) – the public
+  // /products list is published-only and cached for visitors. Filters, sort and pages are done by the backend.
+  const index = useAdminProductIndex(site); // whole set: label options, taken slugs, preview "related"
+  const products = useMemo(() => index.data ?? [], [index.data]);
+  const counts = useAdminProductCounts(site);
+  const beCategories = useCategories(SITE_TYPE_OF[site]);
+  const categoryId = cat ? beCategories.data?.find((c) => c.slug === cat)?.id : undefined;
+  const name = useDebouncedValue(q.trim(), 300);
+
+  // label options: labels in use, with counts (case-insensitive)
   const flags = useMemo(() => {
     const m = new Map<string, { flag: string; n: number }>();
     for (const p of products) {
@@ -181,32 +179,32 @@ export function ProductManager({ site, products, categories, brands, preview, in
     return [...m.values()].sort((a, b) => b.n - a.n || a.flag.localeCompare(b.flag, "vi"));
   }, [products]);
 
-  const rows = useMemo(() => {
-    const term = slugify(q);
-    const wantFlag = flagFilter.toLocaleLowerCase("vi");
-    const list = products.filter(
-      (p) =>
-        (view === "all" || (view === "draft" ? p.published === false : p.published !== false)) &&
-        (!cat || p.categorySlug === cat) &&
-        (!flagFilter || (flagFilter === NO_FLAG ? !p.flag?.trim() : p.flag?.trim().toLocaleLowerCase("vi") === wantFlag)) &&
-        (!term || slugify(`${p.name} ${p.sku} ${p.brand ?? ""} ${p.keySpec ?? ""} ${p.flag ?? ""}`).includes(term)),
-    );
-    return sortAdminProducts(list, sortBy, order);
-  }, [products, view, cat, flagFilter, q, sortBy, order]);
-
-  // one page of 15 from the page source. TEMPORARY in-memory source (the admin list already holds every product);
-  // same envelope as GET /api/v1/products, so a backend source can replace `localPage` without touching the table.
-  const pager = usePagination({ pages: pageCount(rows.length, PER_PAGE.admin), total: rows.length, perPage: PER_PAGE.admin, resetKey: [view, q, cat, flagFilter, sortBy, order] });
-  const pageRows = localPage(rows, pager.page, PER_PAGE.admin).items;
+  // backend pagination: 15 per page; the hook only tracks the page (back to 1 when a filter/tab changes)
+  const [pageInfo, setPageInfo] = useState({ pages: 1, total: 0 });
+  const pager = usePagination({ ...pageInfo, perPage: PER_PAGE.admin, resetKey: [view, name, cat, flagFilter, sortBy, order] });
+  const list = useAdminProductPage(site, {
+    page: pager.page,
+    perPage: PER_PAGE.admin,
+    view,
+    name,
+    categoryId,
+    flag: flagFilter,
+    sortBy,
+    order,
+  });
+  const pageRows = useMemo(() => list.data?.items ?? [], [list.data]);
+  if (list.data && (list.data.pages !== pageInfo.pages || list.data.total !== pageInfo.total)) setPageInfo({ pages: list.data.pages, total: list.data.total });
+  const loading = list.isPending || (cat !== "" && beCategories.isPending);
 
   const views = [
-    { id: "all" as const, label: "Tất cả", n: products.length },
-    { id: "published" as const, label: "Đã đăng", n: products.filter((p) => p.published !== false).length },
-    { id: "draft" as const, label: "Nháp", n: products.filter((p) => p.published === false).length },
+    { id: "all" as const, label: "Tất cả", n: counts.all },
+    { id: "published" as const, label: "Đã đăng", n: counts.published },
+    { id: "draft" as const, label: "Nháp", n: counts.draft },
   ];
 
   const selectable = pageRows.filter((p) => p.beId !== undefined);
-  const selectedRows = products.filter((p) => p.beId !== undefined && selected.has(p.beId));
+  // selection survives page changes: rows of other pages come from the index (drafts included)
+  const selectedRows = [...new Map([...products, ...pageRows].filter((p) => p.beId !== undefined && selected.has(p.beId)).map((p) => [p.beId, p])).values()];
   const selectedDrafts = selectedRows.filter((p) => p.published === false);
   const selectedPublished = selectedRows.filter((p) => p.published !== false);
   const allShownSelected = selectable.length > 0 && selectable.every((p) => selected.has(p.beId!));
@@ -223,7 +221,7 @@ export function ProductManager({ site, products, categories, brands, preview, in
     if (res.ok) n.success(publish ? `Đã đăng ${res.ok} sản phẩm` : `Đã chuyển ${res.ok} sản phẩm về nháp`, { description: publish ? `Đã hiện trên chuyên trang ${meta.title}.` : "Đã ẩn khỏi website." });
     if (res.failed.length) n.error(`${res.failed.length} sản phẩm chưa cập nhật được`, { description: res.failed[0].error });
     setSelected(new Set());
-    router.refresh();
+    refresh();
   }
 
   /**
@@ -234,9 +232,10 @@ export function ProductManager({ site, products, categories, brands, preview, in
     if (duplicating || opening) return;
     setDuplicating(p.slug);
     try {
-      const res = await loadProductForEdit(site, p.slug);
+      const res = await loadProductForEdit(site, p.beId!);
       if (!res.ok) {
         n.error("Chưa nhân bản được", { description: res.error, record: false });
+        if (res.gone) refresh();
         return;
       }
       const photos = await copyProductImages(res.product.images);
@@ -263,9 +262,12 @@ export function ProductManager({ site, products, categories, brands, preview, in
     if (opening) return;
     setOpening(p.slug);
     try {
-      const res = await loadProductForEdit(site, p.slug);
+      const res = await loadProductForEdit(site, p.beId!);
       if (res.ok) setEditing({ original: p.slug, data: { ...structuredClone(p), ...res.product } });
-      else n.error("Chưa mở được sản phẩm", { description: res.error, record: false });
+      else {
+        n.error("Chưa mở được sản phẩm", { description: res.error, record: false });
+        if (res.gone) refresh(); // deleted elsewhere: drop the stale row
+      }
     } catch {
       n.error("Chưa mở được sản phẩm", { description: "Mất kết nối tới máy chủ. Kiểm tra mạng rồi thử lại.", record: false });
     } finally {
@@ -279,15 +281,17 @@ export function ProductManager({ site, products, categories, brands, preview, in
     startDelete(async () => {
       // No "undo": the backend deletes the product together with its images in the bucket (doc §4 DELETE),
       // so a re-created product could neither get its images nor (from the list) its long description back.
-      const res = await n.promise(deleteProduct(site, target.slug), {
+      const res = await n.promise(deleteProduct(site, target.beId!), {
         loading: { title: "Đang xoá sản phẩm…", description: target.name },
         success: { title: "Đã xoá sản phẩm", description: `“${target.name}” đã gỡ khỏi chuyên trang ${meta.title}` },
         error: failure("Chưa xoá được sản phẩm"),
       });
       setConfirmDelete(null);
-      if (res?.ok) {
+      if (res?.ok) setEditing(null);
+      if (res?.ok || (res && !res.ok && res.code === "GONE")) {
         setEditing(null);
-        router.refresh();
+        setSelected((sel) => { const next = new Set(sel); next.delete(target.beId!); return next; });
+        refresh();
       }
     });
   }
@@ -323,7 +327,7 @@ export function ProductManager({ site, products, categories, brands, preview, in
                 onClick={() => { setView(v.id); setSelected(new Set()); }}
                 className={cn("relative inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-sm transition-colors", view === v.id ? "font-medium text-hub-ink after:absolute after:inset-x-2 after:-bottom-2 after:h-0.5 after:rounded-full after:bg-hub-ink" : "text-hub-ink/55 hover:bg-hub-ink/5 hover:text-hub-ink")}
               >
-                {v.label} <span className="text-[12px] tabular-nums text-hub-ink/40">{v.n}</span>
+                {v.label} <span className="text-[12px] tabular-nums text-hub-ink/40">{v.n ?? "…"}</span>
               </button>
             ))}
           </div>
@@ -331,7 +335,7 @@ export function ProductManager({ site, products, categories, brands, preview, in
             <label className="relative" data-tour="db-search">
               <span className="sr-only">Tìm sản phẩm</span>
               <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-hub-ink/40" aria-hidden />
-              <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm tên, mã, thông số…" className="h-8 w-56 rounded-md bg-hub-canvas pl-8 pr-2 text-sm outline-none placeholder:text-hub-ink/40 focus:bg-hub-paper focus:shadow-[0_0_0_1px_var(--color-hub-blue),0_0_0_4px_var(--color-hub-blue-tint)]" />
+              <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm theo tên sản phẩm…" className="h-8 w-56 rounded-md bg-hub-canvas pl-8 pr-2 text-sm outline-none placeholder:text-hub-ink/40 focus:bg-hub-paper focus:shadow-[0_0_0_1px_var(--color-hub-blue),0_0_0_4px_var(--color-hub-blue-tint)]" />
             </label>
             <select value={cat} onChange={(e) => setCat(e.target.value)} aria-label="Lọc theo danh mục" data-tour="db-filter" className={FILTER_SELECT}>
               <option value="">Mọi danh mục</option>
@@ -341,7 +345,6 @@ export function ProductManager({ site, products, categories, brands, preview, in
             </select>
             <select value={flagFilter} onChange={(e) => setFlagFilter(e.target.value)} aria-label="Lọc theo nhãn" className={FILTER_SELECT}>
               <option value="">Mọi nhãn</option>
-              <option value={NO_FLAG}>Không có nhãn</option>
               {flags.map((f) => (
                 <option key={f.flag} value={f.flag}>{f.flag} ({f.n})</option>
               ))}
@@ -391,7 +394,7 @@ export function ProductManager({ site, products, categories, brands, preview, in
 
         {/* table */}
         <div className="relative mt-2 overflow-x-auto">
-          <table className="w-full min-w-[720px] border-collapse text-left text-sm">
+          <table aria-busy={list.isFetching} className={cn("w-full min-w-[720px] border-collapse text-left text-sm transition-opacity", list.isPlaceholderData && "opacity-60")}>
             <thead>
               <tr className="border-b border-hub-line text-[12px] text-hub-ink/50">
                 <th scope="col" className="w-8 py-2 pl-1 font-normal">
@@ -462,7 +465,18 @@ export function ProductManager({ site, products, categories, brands, preview, in
               ))}
             </tbody>
           </table>
-          {rows.length === 0 && (
+          {loading && (
+            <p className="flex items-center justify-center gap-2 py-16 text-[15px] text-hub-ink/55" aria-live="polite">
+              <Loader2 className="size-4 animate-spin" /> Đang tải danh sách…
+            </p>
+          )}
+          {list.isError && !list.data && (
+            <div className="py-16 text-center" role="alert">
+              <p className="text-[15px] text-hub-ink/70">Chưa tải được danh sách sản phẩm.</p>
+              <button type="button" onClick={() => list.refetch()} className={cn(BTN_TEXT, "mt-2 text-hub-blue")}>Thử lại</button>
+            </div>
+          )}
+          {!loading && list.data && pageRows.length === 0 && (
             <div className="py-16 text-center">
               <p className="text-[15px] text-hub-ink/60">Không có {meta.noun} nào khớp bộ lọc.</p>
               <button type="button" onClick={() => { setQ(""); setCat(""); setFlagFilter(""); setView("all"); }} className={cn(BTN_TEXT, "mt-2 text-hub-blue")}>
@@ -473,7 +487,7 @@ export function ProductManager({ site, products, categories, brands, preview, in
           <button type="button" onClick={() => setEditing({ original: null, data: blank(site) })} className="flex w-full items-center gap-2 border-b border-hub-line px-1 py-2.5 text-left text-sm text-hub-ink/45 transition-colors hover:bg-hub-ink/[0.025] hover:text-hub-ink">
             <Plus className="size-4" /> Mới
           </button>
-          <AdminPager pager={pager} noun={meta.noun} all={products.length} />
+          <AdminPager pager={pager} noun={meta.noun} all={view === "all" ? counts.all : view === "draft" ? counts.draft : counts.published} />
         </div>
       </div>
 
@@ -491,7 +505,7 @@ export function ProductManager({ site, products, categories, brands, preview, in
           onDelete={(p) => setConfirmDelete(p)}
           onSaved={() => {
             setEditing(null);
-            router.refresh();
+            refresh();
           }}
         />
       )}
@@ -583,7 +597,7 @@ function ProductPeek({ site, original, initial, categories, brands: _brands /* T
       return;
     }
     start(async () => {
-      const res = await n.promise(saveProduct(site, payload(site, p) as ProductCore, original), {
+      const res = await n.promise(saveProduct(site, payload(site, p) as ProductCore, original ? (initial.beId ?? null) : null), {
         loading: { title: original ? "Đang lưu thay đổi…" : "Đang thêm sản phẩm…", description: p.name },
         success: {
           title: original ? "Đã lưu thay đổi" : "Đã thêm sản phẩm mới",
@@ -593,6 +607,7 @@ function ProductPeek({ site, original, initial, categories, brands: _brands /* T
         error: failure(original ? "Chưa lưu được thay đổi" : "Chưa thêm được sản phẩm"),
       });
       if (res?.ok) onSaved();
+      else if (res?.code === "GONE") onSaved(); // deleted meanwhile: close the form, reload the list
       else if (res) {
         setShowErrors(true);
         setServerErrors(res.fieldErrors ?? {});

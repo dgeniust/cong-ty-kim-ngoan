@@ -1,11 +1,12 @@
 /**
  * Product endpoints (FRONTEND_API_INTEGRATION.md §4 "Product", §5.2–5.3).
- * There is no admin GET list (405) — the admin uses the public list.
+ * Public endpoints (`/products`, `/products/{slug}`) return PUBLISHED products only (backend 11/12/2026);
+ * the admin uses `/admin/products` (list with `is_published`) and `/admin/products/{id}` – never the public ones.
  */
 import { CACHE_TAGS, REVALIDATE } from "@/lib/api/cache";
 import { API_PREFIX } from "@/lib/api/constants";
 import { seg, type ApiTransport } from "@/lib/api/http";
-import type { AdminProduct, Product, ProductCreateInput, ProductListQuery, ProductPage, ProductUpdateInput, SlugCheckResponse } from "@/types/api";
+import type { AdminProduct, AdminProductListQuery, Product, ProductCreateInput, ProductListQuery, ProductPage, ProductUpdateInput, SlugCheckResponse } from "@/types/api";
 import { buildProductCreateForm, buildProductUpdateForm } from "./upload.service";
 
 const cacheHints = { revalidate: REVALIDATE.products, tags: [CACHE_TAGS.products] };
@@ -14,7 +15,7 @@ const cacheHints = { revalidate: REVALIDATE.products, tags: [CACHE_TAGS.products
 export function createProductService(t: ApiTransport) {
   return {
     /**
-     * Endpoint & Method: `GET /api/v1/products` — "Danh sách sản phẩm dùng chung website/admin" (Public).
+     * Endpoint & Method: `GET /api/v1/products` — "Danh sách sản phẩm công khai" (Public, published only).
      * Input (query): `page`(>=1), `per_page`(1–100), `sort_by`(id|name|created_at|updated_at),
      * `order`(asc|desc), `category_id`(exact category, children NOT included), `site_type`.
      * Output: `200 ProductPage { items, page, per_page, total, pages }` (items without long_description).
@@ -28,7 +29,16 @@ export function createProductService(t: ApiTransport) {
     },
 
     /**
-     * Endpoint & Method: `GET /api/v1/products/{slug}` — "Chi tiết sản phẩm" (Public).
+     * Endpoint & Method: `GET /api/v1/admin/products` — "Danh sách sản phẩm admin gồm bản nháp" (Access JWT).
+     * Input (query): the public filters + `is_published` (true/false; omit = both).
+     * Output: `200 ProductPage`. Errors: 401, 422, 500. Never cached (authenticated, admin must see writes at once).
+     */
+    adminList(query: AdminProductListQuery = {}, signal?: AbortSignal) {
+      return t.request<ProductPage>({ path: `${API_PREFIX}/admin/products`, query: { ...query }, signal, auth: true });
+    },
+
+    /**
+     * Endpoint & Method: `GET /api/v1/products/{slug}` — "Chi tiết sản phẩm" (Public; a draft is 404).
      * Output: `200 Product` with `long_description`, `category`, `images` (no `image_items`).
      * Errors: 404 `NOT_FOUND`, 500.
      */

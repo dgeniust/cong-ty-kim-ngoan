@@ -5,7 +5,8 @@ import { ArrowUpRight, BookOpenText, FileText, Newspaper, PackagePlus, Package, 
 import { GuideLauncher } from "@/components/admin/guide/guide-provider";
 import { ProductArt } from "@/components/shared/product-art";
 import { AdminGreeting } from "@/components/admin/admin-greeting";
-import { getAdminCatalogProducts, getAdminFertilizerProducts } from "@/lib/products/server";
+import { getCatalogProducts, getFertilizerProducts } from "@/lib/products/server";
+import { AdminProductTotal } from "@/components/admin/admin-product-total";
 import { countArticles } from "@/lib/articles/server";
 import { getRawSettings } from "@/lib/settings/server";
 import { cn } from "@/lib/utils";
@@ -17,14 +18,14 @@ export default async function AdminOverview() {
   // Backend lists fall back to [] here so the overview (and its backend-status panel) still renders when the backend fails.
   const none = () => [];
   const zero = () => ({ published: 0, drafts: 0, total: 0 });
-  const [settings, pb, lx, st, apb, alx, ast] = await Promise.all([getRawSettings(), getAdminFertilizerProducts().catch(none), getAdminCatalogProducts("lopxe").catch(none), getAdminCatalogProducts("satthep").catch(none), countArticles("phanbon").catch(zero), countArticles("lopxe").catch(zero), countArticles("satthep").catch(zero)]);
+  const [settings, pb, lx, st, apb, alx, ast] = await Promise.all([getRawSettings(), getFertilizerProducts().catch(none), getCatalogProducts("lopxe").catch(none), getCatalogProducts("satthep").catch(none), countArticles("phanbon").catch(zero), countArticles("lopxe").catch(zero), countArticles("satthep").catch(zero)]);
   const hour = new Date().getHours();
   const greet = hour < 11 ? "Chào buổi sáng" : hour < 18 ? "Chào buổi chiều" : "Chào buổi tối";
 
   const dbs = [
-    { href: "/admin/san-pham/phanbon", label: "Phân bón & thuốc BVTV", count: pb.length, featured: pb.filter((p) => p.featured).length, tone: "bg-hub-mint-soft", ring: "border-sector-phanbon", art: null },
-    { href: "/admin/san-pham/lopxe", label: "Lốp xe ô tô", count: lx.length, featured: lx.filter((p) => p.featured).length, tone: "bg-lopxe-soft", ring: "border-sector-lopxe", art: "tyre" as const },
-    { href: "/admin/san-pham/satthep", label: "Tôn – sắt thép", count: st.length, featured: st.filter((p) => p.featured).length, tone: "bg-satthep-soft", ring: "border-sector-satthep", art: "ibeam" as const },
+    { href: "/admin/san-pham/phanbon", label: "Phân bón & thuốc BVTV", site: "phanbon" as const, featured: pb.filter((p) => p.featured).length, tone: "bg-hub-mint-soft", ring: "border-sector-phanbon", art: null },
+    { href: "/admin/san-pham/lopxe", label: "Lốp xe ô tô", site: "lopxe" as const, featured: lx.filter((p) => p.featured).length, tone: "bg-lopxe-soft", ring: "border-sector-lopxe", art: "tyre" as const },
+    { href: "/admin/san-pham/satthep", label: "Tôn – sắt thép", site: "satthep" as const, featured: st.filter((p) => p.featured).length, tone: "bg-satthep-soft", ring: "border-sector-satthep", art: "ibeam" as const },
   ];
 
   return (
@@ -88,7 +89,7 @@ export default async function AdminOverview() {
               </span>
               <span className="mt-4 text-[17px] font-semibold tracking-[-0.01em] text-hub-ink">{d.label}</span>
               <span className="mt-2 flex flex-wrap gap-1.5 text-[12px]">
-                <span className="rounded-full bg-hub-canvas px-2 py-0.5 tabular-nums text-hub-ink/70">{d.count} sản phẩm</span>
+                <span className="rounded-full bg-hub-canvas px-2 py-0.5 tabular-nums text-hub-ink/70"><AdminProductTotal site={d.site} /></span>
                 <span className="rounded-full bg-hub-blue-tint px-2 py-0.5 tabular-nums text-hub-blue">{d.featured} bán chạy</span>
               </span>
               <span className="mt-auto inline-flex items-center gap-1 pt-4 text-sm font-medium text-hub-blue">

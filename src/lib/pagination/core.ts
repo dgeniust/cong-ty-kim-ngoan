@@ -6,10 +6,9 @@
  *
  * Sources:
  *  - backend: `GET /api/v1/products?page=&per_page=…` returns the envelope directly;
- *  - `localPage`: TEMPORARY adapter that builds the same envelope from a list already in memory, used while the
- *    backend cannot filter what a list needs (public product API also returns drafts and `category_id` does not
- *    include sub-categories – see lib/products/paging.server.ts `PRODUCT_PAGING`). Swapping the source does not
- *    change any list or component.
+ *  - `localPage`: builds the same envelope from a list already in memory, only where the backend cannot filter
+ *    what a list needs (a category WITH sub-categories: `category_id` does not include children – see
+ *    lib/products/paging.server.ts; news sections). Swapping the source does not change any list or component.
  */
 import type { Paginated } from "@/types/api";
 

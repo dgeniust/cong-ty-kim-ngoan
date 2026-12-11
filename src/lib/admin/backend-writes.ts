@@ -65,9 +65,13 @@ async function toFile(src: string, field: string): Promise<File> {
   return new File([blob], name + format.ext, { type: format.mime });
 }
 
+/** The product/record no longer exists on the backend (deleted elsewhere or by another admin). */
+class GoneError extends Error {}
+
 /** Map backend slug/category/image errors onto the admin form fields. */
 function fieldOf(error: unknown): { field?: string; message: string } {
   if (error instanceof FieldError) return { field: error.field, message: error.message };
+  if (error instanceof GoneError) return { message: error.message };
   if (isApiError(error)) {
     if (["PRODUCT_SLUG_EXISTS", "NEWS_SLUG_EXISTS", "SLUG_INVALID"].includes(error.code)) return { field: "slug", message: error.message };
     if (["CATEGORY_NOT_FOUND", "CATEGORY_SITE_MISMATCH"].includes(error.code)) return { field: "categorySlug", message: error.message };
@@ -77,7 +81,7 @@ function fieldOf(error: unknown): { field?: string; message: string } {
   return { message: "Chưa lưu được. Vui lòng thử lại." };
 }
 
-export type WriteResult = { ok: true; slug?: string } | { ok: false; error: string; fieldErrors?: Record<string, string>; code?: "FORBIDDEN" };
+export type WriteResult = { ok: true; slug?: string } | { ok: false; error: string; fieldErrors?: Record<string, string>; code?: "FORBIDDEN" | "GONE" };
 
 /** Run a write and turn any failure into a form result (field error or toast message). */
 async function asResult(run: () => Promise<{ slug?: string } | void>): Promise<WriteResult> {
@@ -87,6 +91,7 @@ async function asResult(run: () => Promise<{ slug?: string } | void>): Promise<W
   } catch (e) {
     const { field, message } = fieldOf(e);
     if (isApiError(e) && e.status === 401) return { ok: false, error: message, code: "FORBIDDEN" };
+    if (e instanceof GoneError) return { ok: false, error: message, code: "GONE" };
     return { ok: false, error: field ? "Vui lòng kiểm tra các ô được đánh dấu" : message, fieldErrors: field ? { [field]: message } : undefined };
   }
 }
@@ -109,11 +114,17 @@ export type ProductCore = {
   published?: boolean;
 };
 
-async function findBackendProduct(site: VerticalId, slug: string): Promise<BeAdminProduct | null> {
+/** Message when a product id no longer exists on the backend (deleted elsewhere). */
+export const PRODUCT_GONE = "Sản phẩm không còn trên hệ thống – danh sách đã được tải lại.";
+
+/**
+ * The product by backend id through the ADMIN detail API (`GET /admin/products/{id}`), drafts included.
+ * The public `/products/{slug}` must not be used here: it returns published products only (a draft is 404).
+ */
+async function findBackendProduct(site: VerticalId, id: number): Promise<BeAdminProduct | null> {
   try {
-    const p = await browserApi.products.getBySlug(slug, undefined, { fresh: true });
-    if (p.site_type !== SITE_TYPE_OF[site]) return null;
-    return await browserApi.products.getAdmin(p.id);
+    const p = await browserApi.products.getAdmin(id);
+    return p.site_type === SITE_TYPE_OF[site] ? p : null;
   } catch (e) {
     if (isApiError(e) && e.status === 404) return null;
     throw e;
@@ -123,20 +134,20 @@ async function findBackendProduct(site: VerticalId, slug: string): Promise<BeAdm
 /**
  * Everything the edit form needs that the list API does not return (`long_description` is only in the
  * detail API). Opening the form with list data would show an empty long description and the next save
- * would wipe it on the backend.
+ * would wipe it on the backend. Admin detail API by id (drafts included).
  */
-export async function loadProductForEdit(site: VerticalId, slug: string): Promise<{ ok: true; product: { shortDescription: string; description: string; flag: string; images: string[] } } | { ok: false; error: string }> {
+export async function loadProductForEdit(site: VerticalId, id: number): Promise<{ ok: true; product: { shortDescription: string; description: string; flag: string; images: string[] } } | { ok: false; error: string; gone?: boolean }> {
   try {
-    const p = await browserApi.products.getBySlug(slug, undefined, { fresh: true });
-    if (p.site_type !== SITE_TYPE_OF[site]) return { ok: false, error: "Sản phẩm không thuộc chuyên trang này." };
+    const p = await findBackendProduct(site, id);
+    if (!p) return { ok: false, error: PRODUCT_GONE, gone: true };
     return { ok: true, product: { shortDescription: p.short_description, description: toRichHtml(p.long_description), flag: p.flag ?? "", images: (p.images ?? []).map((u) => toMediaUrl(u)) } };
   } catch (e) {
-    return { ok: false, error: isApiError(e) && e.status === 404 ? "Sản phẩm không còn trên hệ thống – tải lại trang." : fieldOf(e).message };
+    return { ok: false, error: fieldOf(e).message };
   }
 }
 
-/** Create (`originalSlug` = null) or update one product. */
-export function saveProduct(site: VerticalId, input: ProductCore, originalSlug: string | null): Promise<WriteResult> {
+/** Create (`originalId` = null) or update the product with this backend id. */
+export function saveProduct(site: VerticalId, input: ProductCore, originalId: number | null): Promise<WriteResult> {
   return asResult(async () => {
     const categories = await browserApi.categories.list({ site_type: SITE_TYPE_OF[site] });
     const category = categories.find((c) => c.slug === input.categorySlug);
@@ -155,7 +166,9 @@ export function saveProduct(site: VerticalId, input: ProductCore, originalSlug: 
       ...(input.published !== undefined ? { is_published: input.published } : {}),
     };
     const images = input.images ?? [];
-    const existing = originalSlug ? await findBackendProduct(site, originalSlug) : null;
+    const existing = originalId !== null ? await findBackendProduct(site, originalId) : null;
+    // editing a product that was deleted meanwhile: never re-create it silently
+    if (originalId !== null && !existing) throw new GoneError(PRODUCT_GONE);
 
     if (!existing) {
       const files = await Promise.all(images.map((src) => toFile(src, "images")));
@@ -228,11 +241,15 @@ export async function copyProductImages(urls: string[]): Promise<{ images: strin
   return { images, skipped };
 }
 
-/** Delete a product (and its images) by slug. A slug that no longer exists counts as done. */
-export function deleteProduct(site: VerticalId, slug: string): Promise<WriteResult> {
+/**
+ * Delete a product (and its images) by backend id (`DELETE /admin/products/{id}`).
+ * A product that no longer exists is reported (`PRODUCT_GONE`), not shown as deleted.
+ */
+export function deleteProduct(site: VerticalId, id: number): Promise<WriteResult> {
   return asResult(async () => {
-    const existing = await findBackendProduct(site, slug);
-    if (existing) await browserApi.products.remove(existing.id);
+    const existing = await findBackendProduct(site, id);
+    if (!existing) throw new GoneError(PRODUCT_GONE);
+    await browserApi.products.remove(existing.id);
   });
 }
 

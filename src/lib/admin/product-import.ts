@@ -126,7 +126,8 @@ const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 async function existingSlugs(): Promise<Set<string>> {
   const out = new Set<string>();
   for (let page = 1; page <= 30; page++) {
-    const res = await browserApi.products.list({ page, per_page: MAX_PER_PAGE });
+    // admin list: drafts included (the public list has published products only)
+    const res = await browserApi.products.adminList({ page, per_page: MAX_PER_PAGE });
     for (const p of res.items) out.add(p.slug);
     if (page >= res.pages) break;
   }

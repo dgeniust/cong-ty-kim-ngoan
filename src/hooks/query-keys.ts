@@ -2,7 +2,7 @@
  * Centralized React Query keys. Hierarchical so `invalidateQueries({ queryKey: queryKeys.products.all })`
  * refreshes every product list + detail after a mutation.
  */
-import type { ContactMessageListQuery, NewsListQuery, ProductListQuery, SiteType } from "@/types/api";
+import type { AdminProductListQuery, ContactMessageListQuery, NewsListQuery, ProductListQuery, SiteType } from "@/types/api";
 
 export type SlugKind = "categories" | "products" | "news";
 
@@ -17,6 +17,11 @@ export const queryKeys = {
     lists: ["products", "list"] as const,
     list: (query: ProductListQuery) => ["products", "list", query] as const,
     admin: (id: number) => ["products", "admin", id] as const,
+    /** Admin lists (GET /admin/products, drafts included) – invalidate after every product write. */
+    adminLists: ["products", "admin-list"] as const,
+    adminList: (query: AdminProductListQuery) => ["products", "admin-list", query] as const,
+    adminCount: (siteType: SiteType, published?: boolean) => ["products", "admin-list", "count", siteType, published ?? "all"] as const,
+    adminIndex: (siteType: SiteType) => ["products", "admin-list", "index", siteType] as const,
   },
   news: {
     all: ["news"] as const,

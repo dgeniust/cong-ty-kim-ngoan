@@ -20,8 +20,6 @@ export type ProductSite = "phanbon" | CatalogSite;
 /** Every PUBLISHED fertilizer product. List items have no long description (the detail page loads it). */
 export const getFertilizerProducts = cache(async (): Promise<Product[]> => (await fetchAllProducts("phanbon")).filter(isPublished).map(toFertilizerProduct));
 
-/** Admin: every fertilizer product, drafts included (`published: false`). */
-export const getAdminFertilizerProducts = cache(async (): Promise<Product[]> => (await fetchAllProducts("phanbon")).map(toFertilizerProduct));
 
 /** One fertilizer product with its full description, `undefined` on 404. */
 export const getFertilizerProduct = cache(async (slug: string): Promise<Product | undefined> => {
@@ -34,8 +32,6 @@ export const getCatalogProducts = cache(async (site: CatalogSite): Promise<Catal
   (await fetchAllProducts(site)).filter(isPublished).map((p) => toCatalogProduct(site, p)),
 );
 
-/** Admin: every product of a tyre/steel site, drafts included. */
-export const getAdminCatalogProducts = cache(async (site: CatalogSite): Promise<CatalogProduct[]> => (await fetchAllProducts(site)).map((p) => toCatalogProduct(site, p)));
 
 /** One tyre/steel product with its full description, `undefined` on 404. */
 export const getCatalogProduct = cache(async (site: CatalogSite, slug: string): Promise<CatalogProduct | undefined> => {

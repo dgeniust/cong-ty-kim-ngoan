@@ -73,6 +73,12 @@ export interface ProductListQuery extends PaginationQuery {
   flag?: string;
 }
 
+/** Query of `GET /api/v1/admin/products` (Access JWT): the public filters + draft/published. */
+export interface AdminProductListQuery extends ProductListQuery {
+  /** `true` published only, `false` drafts only, omit = both. */
+  is_published?: boolean;
+}
+
 /**
  * One entry of the `image_plan` JSON sent with `PUT /api/v1/admin/products/{id}`.
  * Either keep an existing image by id, or place the N-th newly appended file.

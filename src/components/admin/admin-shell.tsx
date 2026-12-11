@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useAdminProductTotals } from "@/hooks/use-admin-products";
 import {
   ExternalLink,
   FileText,
@@ -37,17 +38,17 @@ type AdminNavCounts = {
 
 /** Notion-style admin shell with a sidebar: workspace · pages · product databases. */
 export function AdminShell({
-  counts,
   articleCounts,
   children,
 }: {
-  counts: AdminNavCounts;
   articleCounts: AdminNavCounts;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const unread = useContactUnread();
+  // product totals from the admin API (drafts included) – the public list is published-only and cached
+  const counts = useAdminProductTotals();
   const { username: user } = useAdminAuth();
   // eslint-disable-next-line react-hooks/set-state-in-effect -- close the mobile menu on navigation
   useEffect(() => setOpen(false), [pathname]);
@@ -171,7 +172,7 @@ export function AdminShell({
                   className={cn("size-1.5 rounded-full", SECTOR_DOT[d.id])}
                 />
                 <span className="text-[12px] tabular-nums text-hub-ink/45">
-                  {counts[d.id]}
+                  {counts[d.id] ?? ""}
                 </span>
               </Link>
             ))}

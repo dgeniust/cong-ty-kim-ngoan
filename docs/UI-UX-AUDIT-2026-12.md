@@ -19,7 +19,7 @@ Lưu ý: môi trường rà chặn kho ảnh R2 và Google Maps, nên ảnh sả
 - [ ] **Video đầu trang Phân bón nặng 10 MB** (`/videos/pb-hero-720.mp4`). Trang `/phanbon` tải 11–13 MB, mất khoảng 20 s ở mạng chậm. Nén lại H.264 720p CRF ~28, không tiếng, để còn ≤ 2,5 MB.
 - [ ] **Video Lốp xe lấy từ máy chủ ngoài** (`assets.mixkit.co`, 4,9 MB). Web phụ thuộc vào máy chủ ngoài: chậm hoặc mất là trang trống, và không kiểm soát được cache. Nên tải về `public/videos` hoặc R2, nén như trên.
 - [ ] **Nội dung mẫu còn lưu trong backend**: chi tiết sản phẩm vẫn hiện "Hàng chính hãng 100%", FAQ, cam kết…; Facebook = `https://facebook.com`. Vào Admin → Nội dung website để sửa thành nội dung thật hoặc xoá.
-- [ ] **Backend công khai trả cả bản nháp** (thực tế 12/24 sản phẩm phân bón là nháp), và `category_id` không lấy danh mục con. Web đang lọc và chia trang tạm ở phía web (`PRODUCT_PAGING = "frontend"`). Khi backend có lọc nháp và lọc cây danh mục, đổi cờ thành `"backend"`.
+- [x] **Backend công khai trả cả bản nháp**: backend đã sửa (11/12). Trang khách chia trang bằng backend, chỉ danh mục cha có danh mục con còn gộp ở web (`category_id` chưa lấy danh mục con). Admin dùng `/admin/products`.
 
 ## Nên làm – trung bình
 

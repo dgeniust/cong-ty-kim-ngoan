@@ -144,13 +144,14 @@ Tổng request mặc định tối đa 52.000.000 byte; mỗi ảnh tối đa 5.
 | Nhu cầu | API đúng |
 | --- | --- |
 | List category cho website/admin | GET /api/v1/categories |
-| List product cho website/admin | GET /api/v1/products |
-| Product để hiển thị | GET /api/v1/products/{slug} |
-| Product để lấy ID ảnh sửa | GET /api/v1/admin/products/{product_id} |
+| List product cho website (chỉ bản đã đăng) | GET /api/v1/products |
+| List product cho admin, gồm draft (`is_published`) | GET /api/v1/admin/products |
+| Product để hiển thị (draft trả 404) | GET /api/v1/products/{slug} |
+| Product để mở form sửa / xoá (gồm draft, có ID ảnh) | GET /api/v1/admin/products/{product_id} |
 | News công khai | GET /api/v1/news và /api/v1/news/{slug} |
 | News quản trị, gồm draft | GET /api/v1/admin/news và /api/v1/admin/news/{news_id} |
 
-GET list /api/v1/admin/categories và /api/v1/admin/products đã bị bỏ, trả 405 vì cùng đường dẫn còn POST. Category không có GET admin detail theo ID; lấy slug từ list rồi gọi public detail khi cần.
+Cập nhật 11/12/2026: `/api/v1/products` và `/api/v1/news` chỉ trả bản đã đăng; admin dùng `GET /api/v1/admin/products` và `GET /api/v1/admin/news` (lọc `is_published`), chi tiết theo ID ở `/admin/.../{id}`. Admin không được dùng API công khai cho sản phẩm/tin (draft sẽ 404). GET list `/api/v1/admin/categories` vẫn không có (405). Category không có GET admin detail theo ID; lấy slug từ list rồi gọi public detail khi cần.
 
 
 ## 2. Danh mục đầy đủ endpoint
@@ -169,7 +170,8 @@ GET list /api/v1/admin/categories và /api/v1/admin/products đã bị bỏ, tr�
 | PUT | `/api/v1/admin/categories/{category_id}` | Access JWT | Cập nhật danh mục |
 | DELETE | `/api/v1/admin/categories/{category_id}` | Access JWT | Xóa danh mục |
 | GET | `/api/v1/admin/products/check-slug` | Access JWT | Kiểm tra slug sản phẩm |
-| GET | `/api/v1/products` | Public | Danh sách sản phẩm dùng chung website/admin |
+| GET | `/api/v1/products` | Public | Danh sách sản phẩm công khai (chỉ bản đã đăng) |
+| GET | `/api/v1/admin/products` | Access JWT | Danh sách sản phẩm admin gồm draft (`is_published`) |
 | GET | `/api/v1/products/{slug}` | Public | Chi tiết sản phẩm |
 | GET | `/api/v1/admin/products/{product_id}` | Access JWT | Chi tiết sản phẩm admin |
 | PUT | `/api/v1/admin/products/{product_id}` | Access JWT | Cập nhật sản phẩm và quản lý ảnh |
@@ -1074,6 +1076,14 @@ Response ví dụ:
 ~~~
 
 **Lỗi khai báo:** 404, 500. Xem bảng error_code ở phần 6. Các status chung của limiter/body limit vẫn có thể xảy ra.
+
+### GET /api/v1/admin/products
+
+**Quyền:** Access JWT. **Query:** giống `GET /api/v1/products` (`name, flag, page, per_page, sort_by, order, category_id, site_type`) + `is_published` (`true` = đã đăng, `false` = nháp, bỏ trống = cả hai).
+
+**Kết quả:** `200 ProductPage { items, page, per_page, total, pages }`. **Lỗi:** 401, 422, 500.
+
+Web dùng ở: bảng sản phẩm admin (15/trang, các tab Tất cả / Đã đăng / Nháp), số đếm ở sidebar và trang tổng quan, kiểm tra slug trùng khi nhập Excel. Không cache (có token).
 
 ### GET /api/v1/admin/products/{product_id}
 
