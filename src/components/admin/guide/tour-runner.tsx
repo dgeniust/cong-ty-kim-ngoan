@@ -1,7 +1,8 @@
 "use client";
 
+import { useAdminPathname } from "@/hooks/use-admin-pathname";
 import { useEffect, useRef, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, Lightbulb, Loader2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { siteLabel, type Guide, type GuideSite, type TourStep } from "./tours";
@@ -85,7 +86,7 @@ function place(rect: Rect | null, W: number, H: number, vw: number, vh: number, 
 
 export function TourRunner({ guide, site, steps, index, onNext, onPrev, onClose }: { guide: Guide; site: GuideSite; steps: TourStep[]; index: number; onNext: () => void; onPrev: () => void; onClose: (finished: boolean) => void }) {
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = useAdminPathname();
   const step = steps[index];
   const route = guide.route?.(site);
   const last = index === steps.length - 1;

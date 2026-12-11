@@ -1,10 +1,10 @@
-import { OG_SIZE, OG_THEMES, ogImage } from "@/lib/og";
+import { OG_SIZE, OG_THEMES, SECTOR_OG_CONTENT_TYPE, SECTOR_OG_PHOTO, ogSectorImage } from "@/lib/og";
 import { SITE_HOST } from "@/lib/site";
 import { getSettings } from "@/lib/settings/server";
 import { CATALOG_SITES, isCatalogSite } from "@/lib/verticals";
 
-/** Share image of /lopxe and /satthep: one card per sector (name, tagline, its phone and address). */
-export const contentType = "image/png";
+/** Share image of /lopxe and /satthep: the sector's own hero photo + name, tagline, phone and address. */
+export const contentType = SECTOR_OG_CONTENT_TYPE;
 
 export function generateStaticParams() {
   return CATALOG_SITES.map((site) => ({ site }));
@@ -23,5 +23,5 @@ export default async function Image({ params }: { params: Promise<{ site: string
   const { COMPANY, VERTICALS } = await getSettings();
   const id = isCatalogSite(site) ? site : "lopxe";
   const v = VERTICALS[id];
-  return ogImage({ eyebrow: v.name, title: v.tagline, subtitle: v.description, footer: `${SITE_HOST}${v.base}  ·  ${v.phone}  ·  ${COMPANY.area}`, theme: OG_THEMES[id] });
+  return ogSectorImage({ photo: SECTOR_OG_PHOTO[id], eyebrow: v.name, title: v.tagline, subtitle: v.description, footer: `${SITE_HOST}${v.base}  ·  ${v.phone}  ·  ${COMPANY.area}`, theme: OG_THEMES[id] });
 }

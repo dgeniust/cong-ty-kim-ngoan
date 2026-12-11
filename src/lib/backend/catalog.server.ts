@@ -21,7 +21,6 @@ import type { Category as BeCategory, CategoryTree, Product as BeProduct, Produc
 
 // pure backend → view-model mappers live in catalog.mappers.ts (also used by the admin in the browser)
 export { isPublished, toCatalogCategories, toCatalogProduct, toFertilizerCategories, toFertilizerProduct } from "./catalog.mappers";
-import { isPublished } from "./catalog.mappers";
 
 /** Draft = `is_published === false`; records written before the field existed count as published. */
 

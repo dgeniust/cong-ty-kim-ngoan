@@ -13,6 +13,7 @@
  */
 import type { AdminResource } from "./cache";
 import { BROWSER_API_ORIGIN, getAccessToken } from "@/lib/auth/admin-auth";
+import { toAdminPath } from "@/hooks/use-admin-pathname";
 import { logger } from "@/lib/logger";
 import { UPLOAD_TIMEOUT_MS } from "./constants";
 import { ApiError } from "./errors";
@@ -25,9 +26,13 @@ let redirecting = false;
 /** Single-flight full navigation to the login page (drops every in-memory cache of the old session). */
 export function redirectToLogin(reason: "expired" | "required" = "expired") {
   if (redirecting || typeof window === "undefined") return;
-  if (window.location.pathname.startsWith("/admin/login")) return;
+  const path = window.location.pathname;
+  // on admin.kimngoan.com the admin is served without the /admin prefix (src/proxy.ts): /san-pham/phanbon is
+  // /admin/san-pham/phanbon. `next` always carries the internal /admin path (safeAdminRedirect only accepts those).
+  const internal = toAdminPath(path);
+  if (internal.startsWith("/admin/login")) return;
   redirecting = true;
-  const next = window.location.pathname + window.location.search;
+  const next = internal + window.location.search;
   // A full navigation (not router.push) is intentional: it drops every in-memory cache of the old session.
   // eslint-disable-next-line @next/next/no-location-assign-relative-destination
   window.location.assign(`/admin/login?next=${encodeURIComponent(next)}&reason=${reason}`);

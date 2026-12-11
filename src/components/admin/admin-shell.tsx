@@ -1,8 +1,9 @@
 "use client";
 
+import { useAdminPathname } from "@/hooks/use-admin-pathname";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { PUBLIC_HOME } from "@/lib/site";
 import { useAdminProductTotals } from "@/hooks/use-admin-products";
 import {
   ExternalLink,
@@ -44,7 +45,7 @@ export function AdminShell({
   articleCounts: AdminNavCounts;
   children: React.ReactNode;
 }) {
-  const pathname = usePathname();
+  const pathname = useAdminPathname();
   const [open, setOpen] = useState(false);
   const unread = useContactUnread();
   // product totals from the admin API (drafts included) – the public list is published-only and cached
@@ -202,7 +203,8 @@ export function AdminShell({
         data-tour="nav-footer"
         className="shrink-0 space-y-0.5 border-t border-hub-line pt-3"
       >
-        <a href="/" target="_blank" rel="noopener" className={item(false)}>
+        {/* absolute: on admin.kimngoan.com "/" is the admin overview */}
+        <a href={PUBLIC_HOME} target="_blank" rel="noopener" className={item(false)}>
           <ExternalLink className="size-4" strokeWidth={1.8} aria-hidden /> Xem
           website
         </a>

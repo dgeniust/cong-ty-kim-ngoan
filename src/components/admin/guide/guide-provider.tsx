@@ -1,8 +1,8 @@
 "use client";
 
+import { useAdminPathname } from "@/hooks/use-admin-pathname";
 import dynamic from "next/dynamic";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { usePathname } from "next/navigation";
 import { BookOpenText, Sparkles } from "lucide-react";
 import { notify } from "@/hooks/use-notify";
 import { cn } from "@/lib/utils";
@@ -24,7 +24,7 @@ const useGuide = () => {
 const NEXT: Record<string, string> = { intro: "add-product", "add-product": "edit-product", "edit-product": "settings" };
 
 export function GuideProvider({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
+  const pathname = useAdminPathname();
   const currentSite = (pathname.match(/^\/admin\/san-pham\/(phanbon|lopxe|satthep)/)?.[1] as GuideSite | undefined) ?? "phanbon";
   const [center, setCenter] = useState<{ id?: string } | null>(null);
   const [tour, setTour] = useState<{ guide: Guide; site: GuideSite; steps: TourStep[]; index: number } | null>(null);

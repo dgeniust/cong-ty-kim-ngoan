@@ -11,6 +11,11 @@ const PRODUCTION_FALLBACK = "https://kimngoan.com";
  * domain (share cards then fetched images through another host and some apps showed a bare logo card).
  */
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || (process.env.NODE_ENV === "production" ? PRODUCTION_FALLBACK : "http://localhost:3000")).replace(/\/$/, "");
+/**
+ * Public home page for links from the admin: absolute in production (on admin.kimngoan.com "/" is the admin
+ * overview), "/" in development.
+ */
+export const PUBLIC_HOME = process.env.NODE_ENV === "production" ? `${SITE_URL}/` : "/";
 /** Display host, e.g. kimngoan.com */
 export const SITE_HOST = new URL(SITE_URL).host.replace(/^www\./, "");
 

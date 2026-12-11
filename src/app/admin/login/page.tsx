@@ -1,5 +1,5 @@
+import { PUBLIC_HOME } from "@/lib/site";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { LoginForm } from "@/components/admin/login-form";
 import { ProductArt } from "@/components/shared/product-art";
 import { getSettings } from "@/lib/settings/server";
@@ -26,7 +26,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <LoginForm next={safeNext} expired={reason === "expired"} />
         </div>
         <p className="mt-5 text-center text-sm text-hub-ink/50">
-          <Link href="/" className="hover:text-hub-ink hover:underline">← Về website</Link>
+          <a href={PUBLIC_HOME} className="hover:text-hub-ink hover:underline">← Về website</a>
         </p>
       </div>
     </main>
