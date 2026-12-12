@@ -1,18 +1,25 @@
 # Hiệu năng chuyển trang (12/2026)
 
-## Nguyên nhân chậm 1–2 s
+## Nguyên nhân chậm 1–2 s (đo trên kimngoan.com, 12/12/2026, máy ở Việt Nam)
 
-1. **proxy.ts chạy trên mọi request.** Trên Vercel, proxy là Routing Middleware (Node.js), chạy *trước* lớp cache.
-   Matcher cũ khớp mọi đường dẫn, nên mỗi lần mở trang hoặc prefetch đều phải ghé function ở iad1 (Mỹ) trước,
-   kể cả trang tĩnh đã nằm sẵn trên CDN. Từ Việt Nam, mỗi lần mất thêm khoảng 0,2–0,3 s, cộng thời gian khởi động
-   function nguội.
-2. **Trang động chỉ được prefetch khung xương.** Danh sách sản phẩm (?page, bộ lọc), danh mục, danh sách tin, tìm kiếm
-   là trang động (ƒ). `<Link>` chỉ tải trước phần loading, nên khi bấm vẫn phải đợi máy chủ ở Mỹ trả trang.
-3. **Trang danh sách Lốp xe / Sắt thép gọi backend 2 vòng nối tiếp** khi cache hết hạn (khoảng 0,5 s thay vì 0,25 s).
-4. **CPU điện thoại**: trang chủ Phân bón có khoảng 1.450 phần tử, 55 ảnh, 63 SVG. Trên máy tầm trung, riêng việc dựng
-   trang mất khoảng 1 s. Không phải lỗi; muốn giảm phải làm gọn trang.
+Header `x-vercel-id: hkg1::iad1`: request vào CDN ở Hong Kong, function chạy ở Washington (Mỹ), cùng nơi với backend Railway.
 
-Backend Railway và function Vercel cùng ở `iad1`, nên **không** dời region: sẽ làm chậm mọi lần đọc backend.
+| Loại request | Thời gian tới byte đầu (trung vị) |
+|---|---|
+| File tĩnh `_next/static` (CDN) | 70 ms |
+| Trang tĩnh có cache (`/phanbon`, chi tiết sản phẩm) | 120–180 ms |
+| Trang động: danh sách sản phẩm, trang 2, danh mục, tin tức, Lốp xe | **370–870 ms**, lúc chậm 1,5–2,8 s |
+
+1. **Trang động phải sang Mỹ mỗi lần bấm.** Mức thấp nhất khoảng 0,35 s chỉ là đường đi Việt Nam → Hong Kong → Mỹ → về,
+   cộng thời gian dựng trang; lúc function vừa khởi động hoặc cache dữ liệu hết hạn thì lên 1–2 s.
+2. **Trang động chỉ được prefetch khung xương.** Khi bấm vẫn phải đợi trọn khoảng thời gian ở trên.
+3. **Trang danh mục không có `loading.tsx`**: bấm vào danh mục thì màn hình đứng yên 0,66–0,74 s.
+4. **Lốp xe / Sắt thép gọi backend 2 vòng nối tiếp** khi cache hết hạn.
+5. **CPU điện thoại**: trang chủ Phân bón có khoảng 1.450 phần tử, 55 ảnh, 63 SVG; dựng trang mất khoảng 1 s trên máy tầm trung.
+
+Đính chính: proxy.ts có chạy trên mọi request, nhưng đo thật thì trang tĩnh đi qua proxy (127 ms) gần bằng
+robots.txt không qua proxy (141 ms). Vì vậy bỏ proxy chủ yếu giúp bớt một function trên mỗi request (chi phí, nguy cơ
+khởi động nguội), **không** phải nguồn chính của 1–2 s. Bộ giả lập độ trễ dùng ở lần đo đầu đã tính dư phần này.
 
 ## Đã sửa
 
@@ -21,6 +28,7 @@ Backend Railway và function Vercel cùng ở `iad1`, nên **không** dời regi
 | Bỏ proxy.ts; định tuyến kimngoan.com ↔ admin.kimngoan.com bằng luật tĩnh (redirect/rewrite/header có điều kiện `host`) chạy thẳng trên CDN | `src/lib/host-routing.ts`, `next.config.ts` |
 | Link tới **trang động**: rê chuột / chạm là tải trước cả trang (`experimental.dynamicOnHover` + `unstable_dynamicOnHover`). Link tới trang tĩnh giữ nguyên, vì bật cho trang tĩnh sẽ mất bước prefetch thường và làm chậm hơn | `src/components/shared/link.tsx` |
 | Link tới các trang danh sách chính (Sản phẩm, Tin tức) và nút Trang trước/Trang sau: tải trước đầy đủ ngay khi hiện trên màn hình (điện thoại không có rê chuột) | `link.tsx`, `pagination.tsx` |
+| Trang danh mục: thêm khung chờ (hiện ngay khi bấm) | `(phanbon)/phanbon/danh-muc/[slug]/loading.tsx` |
 | Trang danh sách chuyên trang: mọi lệnh đọc độc lập chạy cùng lúc | `(verticals)/[site]/san-pham/page.tsx` |
 | Đọc tin tức nhiều trang: song song (như sản phẩm) | `lib/backend/news.server.ts` |
 | Đọc công khai phía máy chủ: timeout 8 s, thử lại 1 lần (trước: 15 s × 3 lần ≈ 45 s khi backend sập) | `lib/api/server-transport.ts` |
@@ -28,30 +36,23 @@ Backend Railway và function Vercel cùng ở `iad1`, nên **không** dời regi
 Toàn bộ public site dùng `import Link from "@/components/shared/link"`; admin dùng `next/link`.
 Khi một route đổi giữa tĩnh và động, nhớ sửa regex `DYNAMIC` trong `link.tsx` theo bảng route của `next build`.
 
-## Kết quả đo
+## Kết quả mong đợi sau khi deploy
 
-Bản production (`next build` + `next start`) nối backend thật, chạy phía sau bộ giả lập độ trễ Vercel từ Việt Nam:
-- request phục vụ từ CDN: +30 ms;
-- request phải chạy function ở iad1: +230 ms (bản cũ: mọi request trang vì có proxy; bản mới: chỉ trang động).
+Tính từ số đo thật ở trên (thời gian đợi máy chủ của trang động khoảng 0,37–0,87 s):
 
-Chưa tính thời gian khởi động function nguội, nên trên web thật bản cũ còn chậm hơn số dưới đây.
-Mỗi ô là trung vị của 5 lần đo, tính từ lúc bấm/chạm đến khi nội dung trang mới hiện đủ (hết khung xương).
-
-| Chuyển trang | Máy tính trước → sau | Điện thoại* trước → sau |
+| Thao tác | Trước | Sau |
 |---|---|---|
-| Phân bón → Sản phẩm | 0,35 → 0,24 s | 0,90 → 0,78 s |
-| Sản phẩm → trang 2 | 0,33 → 0,07 s | 0,70 → 0,39 s |
-| Sản phẩm → danh mục | 0,34 → 0,10 s | 0,68 → 0,59 s |
-| Phân bón → Tin tức | 0,35 → 0,05 s | 0,65 → 0,35 s |
-| Lốp xe → Sản phẩm | 0,34 → 0,11 s | 0,84 → 0,70 s |
-| Sắt thép → Tin tức | 0,34 → 0,08 s | 0,65 → 0,26 s |
-| Trang tổng → Tin tức | 0,33 → 0,05 s | 0,51 → 0,22 s |
-| Sản phẩm → chi tiết (tĩnh) | 0,08 → 0,07 s | 0,38 → 0,32 s |
-| Trang tổng → Phân bón (tĩnh, nặng) | 0,30 → 0,32 s | 1,6 → 1,1 s (dao động nhiều, chủ yếu do CPU) |
+| Bấm menu "Sản phẩm" / "Tin tức", nút Trang trước / Trang sau | khung xương rồi đợi 0,37–0,87 s | gần như tức thì (đã tải trước khi link hiện trên màn hình) |
+| Máy tính: bấm danh mục, số trang, tìm kiếm | đợi 0,37–0,87 s | rê chuột thường 0,2–0,5 s trước khi bấm, nên phần lớn thời gian đợi bị che hết |
+| Điện thoại: chạm danh mục, số trang | đợi 0,37–0,87 s, danh mục không có khung chờ | khung chờ hiện ngay; đợi ít hơn khoảng 0,1 s (tải từ lúc chạm) |
+| Trang tĩnh (chi tiết sản phẩm, bài viết, trang chủ) | 0,1–0,2 s | không đổi |
 
-\* Điện thoại: CPU chậm 4 lần, mạng 9 Mbps, chạm rồi bấm. Máy tính: rê chuột 0,25 s rồi bấm.
+Đo trong sandbox (bản production, backend thật, giả lập độ trễ), so với bản cũ:
+máy tính 0,33–0,35 s → 0,05–0,24 s ở các trang động; điện thoại (CPU chậm 4 lần) 0,51–0,90 s → 0,22–0,78 s.
 
-Lần tải đầu (gõ địa chỉ / mở từ Zalo, Google) của trang tĩnh, theo cùng mô hình: thời gian trả byte đầu tiên 0,26 s → 0,06 s, vì không còn đi qua proxy.
+Muốn giảm tiếp mức sàn 0,35 s của trang động thì phải đưa function Vercel về gần người dùng (`"regions": ["hkg1"]`
+trong vercel.json). Đổi lại, mỗi lần đọc backend (khi cache hết hạn, và các trang admin) sẽ chậm thêm khoảng 0,2 s,
+vì backend vẫn ở Mỹ; tốt nhất là chuyển backend Railway sang châu Á cùng lúc. Việc này **chưa làm**, chờ quyết định.
 
 ## Cách đo lại
 
