@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/shared/link";
 import { Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { telHref } from "@/lib/verticals";

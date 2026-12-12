@@ -22,14 +22,12 @@ export { toArticle, type BeArticle } from "./news-mapper";
 
 const MAX_PAGES = 10;
 
+/** Page 1 tells the page count; the other pages (at most MAX_PAGES) are then read IN PARALLEL, kept in page order. */
 async function collect(load: (page: number) => Promise<NewsPage>): Promise<NewsListItem[]> {
-  const out: NewsListItem[] = [];
-  for (let page = 1; page <= MAX_PAGES; page++) {
-    const res = await load(page);
-    out.push(...res.items);
-    if (page >= res.pages) break;
-  }
-  return out;
+  const first = await load(1);
+  const last = Math.min(first.pages, MAX_PAGES);
+  const rest = await Promise.all(Array.from({ length: Math.max(0, last - 1) }, (_, i) => load(i + 2)));
+  return [first, ...rest].flatMap((res) => res.items);
 }
 
 /** Published news of a site (public endpoint). */

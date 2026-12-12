@@ -2,7 +2,7 @@ import { fitTitle, metaDescription, socialMeta } from "@/lib/seo";
 import type { Metadata } from "next";
 import Form from "next/form";
 import { cleanQuery, SEARCH_MAX_LENGTH } from "@/lib/search/text";
-import Link from "next/link";
+import Link from "@/components/shared/link";
 import { Search } from "lucide-react";
 import { VPageHead } from "@/components/verticals/v-page-head";
 import { VProductCard } from "@/components/verticals/v-product-card";
@@ -64,14 +64,20 @@ export default async function ProductListing({ params, searchParams }: Props) {
   const { nhom, hang, q: rawQ } = sp;
   const q = cleanQuery(rawQ) || undefined;
   const filter = parseProductFilter(sp);
-  const [categories, brands, flags] = await Promise.all([getCategories(site), getBrands(site), getFlagOptions(site)]);
-  const category = nhom ? await getCategory(site, nhom) : undefined;
-  const brand = hang && brands.includes(hang) ? hang : undefined;
+  // Every independent read starts at once (no waterfall). The product page only waits for what it depends on:
+  // the category list when ?nhom= is set, the brand list when ?hang= is set (plain listing → nothing to wait for).
+  const categoriesP = getCategories(site);
+  const brandsP = getBrands(site);
+  const categoryP = nhom ? getCategory(site, nhom) : Promise.resolve(undefined);
+  const brandP = hang ? brandsP.then((list) => (list.includes(hang) ? hang : undefined)) : Promise.resolve(undefined);
   // label, sort and search text → backend; category subtree → GET /api/v1/categories/{slug}; brand filtered here
   // one page: PER_PAGE.catalog (12)
-  const [result, children] = await Promise.all([
-    findProducts(site, { category: category?.slug, brand, q, filter, page: readPage(sp.page), perPage: PER_PAGE.catalog }),
-    category ? fetchCategoryChildren(category.slug) : Promise.resolve([]),
+  const resultP = Promise.all([categoryP, brandP]).then(([c, b]) =>
+    findProducts(site, { category: c?.slug, brand: b, q, filter, page: readPage(sp.page), perPage: PER_PAGE.catalog }),
+  );
+  const childrenP = categoryP.then((c) => (c ? fetchCategoryChildren(c.slug) : []));
+  const [categories, brands, flags, category, brand, result, children, heads] = await Promise.all([
+    categoriesP, brandsP, getFlagOptions(site), categoryP, brandP, resultP, childrenP, getWebContent("web.pages.heads"),
   ]);
   const { items, approximate } = result;
   const base = `${vertical.base}/san-pham`;
@@ -95,7 +101,7 @@ export default async function ProductListing({ params, searchParams }: Props) {
     <>
       <VPageHead
         vertical={vertical}
-        image={(await getWebContent("web.pages.heads"))[site]["san-pham"]}
+        image={heads[site]["san-pham"]}
         crumbs={category ? [{ label: "Sản phẩm", href: base }, { label: category.name }] : [{ label: "Sản phẩm" }]}
         title={category?.name ?? "Tất cả sản phẩm"}
         lead={category ? undefined /* TODO(BE): category.description */ : vertical.description}

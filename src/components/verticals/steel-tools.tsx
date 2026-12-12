@@ -2,7 +2,7 @@
 
 
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/link";
 import { ArrowUpRight } from "lucide-react";
 import type { ArtKind } from "@/types/catalog";
 import { cn } from "@/lib/utils";

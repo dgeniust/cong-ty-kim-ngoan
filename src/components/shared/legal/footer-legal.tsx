@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/shared/link";
 import { BrandText } from "@/components/shared/brand-text";
 import { LEGAL_LINKS, isRealEmail } from "@/constants/legal";
 import { telHref } from "@/lib/verticals";

@@ -2,7 +2,7 @@
 import { SmartImage } from "@/components/shared/smart-image";
 import { EmptyNotice } from "@/components/shared/empty-notice";
 import { useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/link";
 import { ArrowRight, Camera, Check, Cherry, Leaf as LeafIcon, Phone, Shovel, Sprout, type LucideIcon } from "lucide-react";
 import type { PlantDoctorData, SymptomIcon, ZoneId } from "@/constants/plant-doctor";
 import { telHref } from "@/lib/verticals";

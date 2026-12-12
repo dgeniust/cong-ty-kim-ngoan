@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/shared/link";
 import { HubNewsCard } from "@/components/hub/hub-news-card";
 import { Reveal } from "@/components/shared/reveal";
 import { getNews } from "@/lib/data/news";

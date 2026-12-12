@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/shared/link";
 import type { LucideIcon } from "lucide-react";
 import { Building2, CalendarCheck2, FileText, Mail, MapPin, Phone, ShieldCheck } from "lucide-react";
 import { BrandText } from "@/components/shared/brand-text";

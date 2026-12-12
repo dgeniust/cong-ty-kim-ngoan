@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/shared/link";
 import { SmartImage } from "@/components/shared/smart-image";
 import type { NewsItem } from "@/types/catalog";
 import { formatDate } from "@/lib/format";

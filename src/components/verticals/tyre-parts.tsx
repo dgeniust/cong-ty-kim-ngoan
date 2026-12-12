@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/shared/link";
 import { ArrowRight, ArrowUpRight, Check, Phone } from "lucide-react";
 import type { CatalogProduct } from "@/types/catalog";
 import type { TyreTier } from "@/constants/vertical-extras";

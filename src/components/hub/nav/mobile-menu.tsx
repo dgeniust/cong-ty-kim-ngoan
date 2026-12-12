@@ -2,7 +2,7 @@
 
 import { MenuPanel } from "@/components/shared/menu-panel";
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/link";
 import { ChevronDown, Phone } from "lucide-react";
 import type { NavItem } from "@/constants/hub-nav";
 import { SECTOR_DOT, telHref } from "@/lib/verticals";

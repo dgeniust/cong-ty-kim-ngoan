@@ -1,6 +1,6 @@
 import { getHubNav } from "@/lib/hub/nav.server";
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/shared/link";
 import { BrandMark } from "@/components/shared/brand-mark";
 import { ArrowRight, Mail, Phone } from "lucide-react";
 import { telHref } from "@/lib/verticals";

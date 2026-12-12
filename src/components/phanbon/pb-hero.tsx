@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/shared/link";
 import { ArrowRight, BadgeCheck, Clock, HeartHandshake, Leaf, MapPin, Phone, Truck } from "lucide-react";
 import { Container } from "@/components/shared/container";
 import { MediaVideo } from "@/components/shared/media-video";

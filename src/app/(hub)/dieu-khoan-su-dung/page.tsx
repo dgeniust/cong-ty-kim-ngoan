@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/shared/link";
 import { BadgeInfo, Copyright, Handshake, ShieldAlert } from "lucide-react";
 import { ContactChannels } from "@/components/shared/legal/contact-channels";
 import { LegalDocument, type LegalSection } from "@/components/shared/legal/legal-document";

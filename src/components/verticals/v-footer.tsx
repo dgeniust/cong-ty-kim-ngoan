@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/shared/link";
 import { BrandMark } from "@/components/shared/brand-mark";
 import { Clock, Mail, MapPin, Phone } from "lucide-react";
 import { MapEmbed } from "@/components/shared/map-embed";

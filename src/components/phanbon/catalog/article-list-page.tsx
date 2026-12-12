@@ -1,5 +1,5 @@
 import { isHiddenHref } from "@/constants/hidden-pages";
-import Link from "next/link";
+import Link from "@/components/shared/link";
 import { Container } from "@/components/shared/container";
 import { articleSections } from "@/lib/mock/articles";
 import { getFertilizerArticles } from "@/lib/articles/server";

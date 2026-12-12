@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Loader2, Newspaper, Package, Search, X } from "lucide-react";
 import { SmartImage } from "@/components/shared/smart-image";

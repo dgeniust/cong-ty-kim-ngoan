@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/shared/link";
 
 /** Featured fertilizer brands – click to search products by brand. Real logos will replace the initials tile once available. */
 const BRANDS = ["Phú Mỹ", "Lâm Thao", "Mặt Trời Mới", "Đầu Trâu", "Con Cò", "Komix"];

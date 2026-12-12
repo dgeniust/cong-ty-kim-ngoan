@@ -2,7 +2,7 @@
 
 
 import { useEffect, useId, useRef, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/link";
 import { ArrowRight, ArrowUpRight, Phone } from "lucide-react";
 import { ProductArt } from "@/components/shared/product-art";
 import { ProductFlag } from "@/components/shared/product-flag";

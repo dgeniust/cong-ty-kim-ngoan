@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/shared/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { pageHref, pageWindow } from "@/lib/pagination/core";
 import { cn } from "@/lib/utils";
@@ -32,7 +32,7 @@ export function Pagination({
 
   return (
     <nav aria-label="Phân trang" className={cn("mt-14 flex items-center justify-center gap-1 sm:gap-1.5", className)}>
-      <Link href={href(page - 1)} rel="prev" scroll aria-label="Trang trước" aria-disabled={page === 1} tabIndex={page === 1 ? -1 : undefined} className={edge(page === 1)}>
+      <Link href={href(page - 1)} prefetch={page > 1 ? true : false} rel="prev" scroll aria-label="Trang trước" aria-disabled={page === 1} tabIndex={page === 1 ? -1 : undefined} className={edge(page === 1)}>
         <ChevronLeft className="size-5" />
       </Link>
       {pageWindow(page, totalPages).map((p, i) =>
@@ -46,7 +46,8 @@ export function Pagination({
           </Link>
         ),
       )}
-      <Link href={href(page + 1)} rel="next" aria-label="Trang sau" aria-disabled={page === totalPages} tabIndex={page === totalPages ? -1 : undefined} className={edge(page === totalPages)}>
+      {/* previous / next page: fully prefetched while visible – the next tap is instant, also on phones (no hover) */}
+      <Link href={href(page + 1)} prefetch={page < totalPages ? true : false} rel="next" aria-label="Trang sau" aria-disabled={page === totalPages} tabIndex={page === totalPages ? -1 : undefined} className={edge(page === totalPages)}>
         <ChevronRight className="size-5" />
       </Link>
     </nav>

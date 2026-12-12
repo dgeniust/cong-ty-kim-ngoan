@@ -1,6 +1,6 @@
 import { EmptyText } from "@/components/shared/empty-notice";
 import type { ReactNode } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/link";
 import { ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { BrandText } from "@/components/shared/brand-text";

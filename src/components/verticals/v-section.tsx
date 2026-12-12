@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/shared/link";
 import { ArrowRight } from "lucide-react";
 import { Reveal } from "@/components/shared/reveal";
 import { cn } from "@/lib/utils";

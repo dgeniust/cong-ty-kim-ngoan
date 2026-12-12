@@ -27,7 +27,7 @@ let redirecting = false;
 export function redirectToLogin(reason: "expired" | "required" = "expired") {
   if (redirecting || typeof window === "undefined") return;
   const path = window.location.pathname;
-  // on admin.kimngoan.com the admin is served without the /admin prefix (src/proxy.ts): /san-pham/phanbon is
+  // on admin.kimngoan.com the admin is served without the /admin prefix (lib/host-routing.ts): /san-pham/phanbon is
   // /admin/san-pham/phanbon. `next` always carries the internal /admin path (safeAdminRedirect only accepts those).
   const internal = toAdminPath(path);
   if (internal.startsWith("/admin/login")) return;

@@ -8,7 +8,7 @@
  * Changing a filter keeps the other params (category, brand, search) and resets the page to 1.
  */
 import { useId, useTransition } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowDownWideNarrow, ArrowUpNarrowWide, ChevronDown, Loader2, Tag, X } from "lucide-react";
 import { defaultOrder, filterParams, isFiltered, SORT_FIELDS, type OrderKey, type ProductFilter, type SortKey } from "@/lib/products/filters";

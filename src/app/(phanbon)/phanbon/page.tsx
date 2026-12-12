@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/shared/link";
 import { EmptyText } from "@/components/shared/empty-notice";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 // CONTACT FORM PAUSED – the call-back form sends a contact message:

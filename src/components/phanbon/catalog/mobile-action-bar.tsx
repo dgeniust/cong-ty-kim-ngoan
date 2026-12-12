@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/shared/link";
 import { MessageCircle, Phone, Search } from "lucide-react";
 import { telHref } from "@/lib/verticals";
 

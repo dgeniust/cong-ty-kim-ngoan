@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/shared/link";
 import { SmartImage } from "@/components/shared/smart-image";
 import { ProductFlag } from "@/components/shared/product-flag";
 import type { Product } from "@/types/phanbon";

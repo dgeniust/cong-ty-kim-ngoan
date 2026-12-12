@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/shared/link";
 import { ChevronRight } from "lucide-react";
 import { JsonLd } from "@/components/shared/json-ld";
 import { absoluteUrl } from "@/lib/site";

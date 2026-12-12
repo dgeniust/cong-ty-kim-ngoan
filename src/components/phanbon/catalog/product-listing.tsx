@@ -1,5 +1,5 @@
 import { telHref } from "@/lib/verticals";
-import Link from "next/link";
+import Link from "@/components/shared/link";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/shared/container";
 import { JsonLd } from "@/components/shared/json-ld";

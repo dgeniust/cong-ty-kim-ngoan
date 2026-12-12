@@ -1,10 +1,14 @@
 import type { NextConfig } from "next";
 import { PUBLIC_IMAGE_HOSTS } from "./src/lib/image-hosts";
 import { resolveApiOrigin } from "./src/lib/api-origin";
+import { hostRouting } from "./src/lib/host-routing";
+import { SITE_URL } from "./src/lib/site";
 
 const IS_PROD = process.env.NODE_ENV === "production";
 /** Backend origin: one variable (API_ORIGIN) for the server and, inlined below, for the browser. */
 const API_ORIGIN = resolveApiOrigin(process.env.API_ORIGIN);
+/** kimngoan.com ↔ admin.kimngoan.com routing as static CDN rules (no proxy function on every request). */
+const HOSTS = hostRouting(SITE_URL, process.env.ADMIN_HOST);
 
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -39,6 +43,10 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: { "/**": ["./snapshots/common.snapshot.json"] },
   experimental: {
     agentFeedback: true,
+    // Links to dynamic pages (product lists, categories, news lists, search) prefetch only their loading skeleton
+    // while visible; with this flag (+ `unstable_dynamicOnHover` on components/shared/link.tsx) hovering or touching
+    // the link prefetches the WHOLE page, so the server round trip happens before the click.
+    dynamicOnHover: true,
   },
   images: {
     // WebP only: AVIF encoding is several times slower than WebP (first resize of a photo), and WebP is
@@ -76,8 +84,12 @@ const nextConfig: NextConfig = {
   // },
   // Removed pages (constants/hidden-pages.ts REMOVED_PATH_PREFIXES): old links and search results land on the
   // closest section instead of a 404. Permanent (308) so search engines drop the old URLs.
+  async rewrites() {
+    return { beforeFiles: HOSTS.rewrites, afterFiles: [], fallback: [] };
+  },
   async redirects() {
     return [
+      ...HOSTS.redirects,
       { source: "/phanbon/gioi-thieu", destination: "/phanbon#gioi-thieu", permanent: true },
       { source: "/phanbon/gioi-thieu/:slug*", destination: "/phanbon#gioi-thieu", permanent: true },
     ];
@@ -85,6 +97,7 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path(.*)", headers: securityHeaders },
+      ...HOSTS.headers,
       {
         source: "/admin/:path(.*)",
         headers: [

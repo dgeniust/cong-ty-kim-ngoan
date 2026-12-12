@@ -1,6 +1,6 @@
 import { SmartImage } from "@/components/shared/smart-image";
 import { ArrowRight } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/shared/link";
 import type { NavItem } from "@/constants/hub-nav";
 import { SECTOR_DOT } from "@/lib/verticals";
 import { cn } from "@/lib/utils";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/shared/link";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/shared/container";
 import { EmptyState } from "@/components/phanbon/catalog/empty-state";

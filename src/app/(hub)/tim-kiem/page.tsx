@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/shared/link";
 import { ArrowRight } from "lucide-react";
 import { HubNewsCard } from "@/components/hub/hub-news-card";
 import { ProductFlag } from "@/components/shared/product-flag";

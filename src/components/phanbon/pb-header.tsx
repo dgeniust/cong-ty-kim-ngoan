@@ -3,7 +3,7 @@
 import { isHiddenHref } from "@/constants/hidden-pages";
 import { telHref } from "@/lib/verticals";
 import { useCallback, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/shared/link";
 import { usePathname } from "next/navigation";
 import { Menu, Phone, X } from "lucide-react";
 import { SiteSearch } from "@/components/shared/search/site-search";

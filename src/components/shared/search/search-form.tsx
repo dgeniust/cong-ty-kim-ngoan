@@ -1,6 +1,6 @@
 import Form from "next/form";
 import { Search, X } from "lucide-react";
-import Link from "next/link";
+import Link from "@/components/shared/link";
 import { SEARCH_MAX_LENGTH } from "@/lib/search/text";
 import { cn } from "@/lib/utils";
 

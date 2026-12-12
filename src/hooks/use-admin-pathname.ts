@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 
-/** `/san-pham/phanbon` (admin.kimngoan.com, served without the prefix – src/proxy.ts) → `/admin/san-pham/phanbon`. */
+/** `/san-pham/phanbon` (admin.kimngoan.com, served without the prefix – lib/host-routing.ts) → `/admin/san-pham/phanbon`. */
 export const toAdminPath = (path: string) => (path === "/admin" || path.startsWith("/admin/") ? path : `/admin${path === "/" ? "" : path}`);
 
 /**

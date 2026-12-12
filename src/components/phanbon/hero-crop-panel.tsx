@@ -1,7 +1,7 @@
 "use client";
 
 
-import Link from "next/link";
+import Link from "@/components/shared/link";
 import { cropKey, cropLabel as label } from "@/lib/content/crop-match";
 import { setCrop, useCrop } from "@/lib/crop-store";
 import { cn } from "@/lib/utils";

@@ -19,7 +19,7 @@
  * honeypot (bots get a fake success, nothing is sent) → fold email + source page + consent record into `content` →
  * POST (never retried) → `{ ok: true }` or a Vietnamese message for the visitor (details only in the console logger).
  */
-import Link from "next/link";
+import Link from "@/components/shared/link";
 import { useId } from "react";
 import { LEGAL_VERSION, PRIVACY_PATH } from "@/constants/legal";
 import { browserApi } from "@/lib/api/browser";

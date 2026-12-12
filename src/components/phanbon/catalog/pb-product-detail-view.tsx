@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/shared/link";
 import type { ProductDetailContext } from "@/components/shared/product-detail/context";
 import { ProductCtaBand } from "@/components/shared/product-detail/product-cta-band";
 import { ProductCtaPanel } from "@/components/shared/product-detail/product-cta-panel";

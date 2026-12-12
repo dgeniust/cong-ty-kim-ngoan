@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { isHiddenHref } from "@/constants/hidden-pages";
-import Link from "next/link";
+import Link from "@/components/shared/link";
 import { ArrowRight, Clock, Mail, MapPin, Phone } from "lucide-react";
 import { MapEmbed } from "@/components/shared/map-embed";
 import { FooterLandscape } from "@/components/hub/footer-landscape";

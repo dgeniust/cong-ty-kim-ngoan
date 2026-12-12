@@ -1,5 +1,5 @@
 import { SmartImage } from "@/components/shared/smart-image";
-import Link from "next/link";
+import Link from "@/components/shared/link";
 import { ProductArt } from "@/components/shared/product-art";
 import type { NewsItem } from "@/types/catalog";
 import { formatDate } from "@/lib/format";

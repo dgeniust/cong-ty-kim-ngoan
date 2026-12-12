@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/shared/link";
 import { ArrowRight, Search } from "lucide-react";
 import { BrandMark } from "@/components/shared/brand-mark";
 import { getSettings } from "@/lib/settings/server";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/shared/link";
 import { EmptyNotice, EmptyText } from "@/components/shared/empty-notice";
 import { ArrowRight, ArrowUpRight, Clock, MapPin, MessageCircle, Phone } from "lucide-react";
 import { Kicker } from "@/components/shared/kicker";

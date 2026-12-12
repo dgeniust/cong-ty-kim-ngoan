@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/shared/link";
 import { ArrowUpRight } from "lucide-react";
 import type { CatalogProduct } from "@/types/catalog";
 import { VERTICALS } from "@/lib/verticals";

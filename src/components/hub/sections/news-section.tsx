@@ -1,5 +1,5 @@
 import { SmartImage } from "@/components/shared/smart-image";
-import Link from "next/link";
+import Link from "@/components/shared/link";
 import { ProductArt } from "@/components/shared/product-art";
 import { Reveal } from "@/components/shared/reveal";
 import { getWebContent } from "@/lib/common/server";
