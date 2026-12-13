@@ -1,7 +1,7 @@
 import { isHiddenHref } from "@/constants/hidden-pages";
 import Link from "@/components/shared/link";
 import { Container } from "@/components/shared/container";
-import { articleSections } from "@/lib/mock/articles";
+import { articleSections } from "@/constants/article-sections";
 import { getFertilizerArticles } from "@/lib/articles/server";
 import { searchArticles } from "@/lib/search/server";
 import { cleanQuery } from "@/lib/search/text";

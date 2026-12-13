@@ -1,7 +1,7 @@
 import Link from "@/components/shared/link";
 import { SmartImage } from "@/components/shared/smart-image";
 import { formatDate } from "@/lib/format";
-import { articleSections } from "@/lib/mock/articles";
+import { articleSections } from "@/constants/article-sections";
 import type { Article } from "@/types/phanbon";
 import { cn } from "@/lib/utils";
 

@@ -20,7 +20,7 @@ const newestFirst = (a: StoredArticle, b: StoredArticle) => b.date.localeCompare
 
 /**
  * Local articles of a site (Giới thiệu, Dịch vụ), drafts included. Stored in the backend key/value store
- * under "web.{site}.articles" (Admin → Bài viết); lib/mock/articles.ts is the fertilizer default.
+ * under "web.{site}.articles" (Admin → Bài viết). No sample articles: nothing saved → empty list.
  */
 export const getLocalArticles = cache(async (site: ArticleSite): Promise<StoredArticle[]> =>
   (await getWebContent(`web.${site}.articles`)).filter((a) => a.section !== "tin-tuc"),
@@ -67,8 +67,8 @@ export async function getPublishedArticle(site: ArticleSite, section: ArticleSec
   return (await getLocalArticles(site)).find((a) => !a.draft && a.section === section && a.slug === slug);
 }
 
-/* ---- fertilizer helpers: same shape as the old lib/mock/articles getters ---- */
+/* ---- fertilizer helpers: typed for the fertilizer pages ---- */
 
 export const getFertilizerArticles = async (section: ArticleSection) => (await getPublishedArticles("phanbon", section)) as Article[];
-/** One published fertilizer-site article of `section` (same shape as the old mock getter). */
+/** One published fertilizer-site article of `section`. */
 export const getFertilizerArticle = async (section: ArticleSection, slug: string) => (await getPublishedArticle("phanbon", section, slug)) as Article | undefined;

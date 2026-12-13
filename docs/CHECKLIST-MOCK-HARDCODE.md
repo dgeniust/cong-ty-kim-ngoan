@@ -42,7 +42,8 @@ Ký hiệu: ☑ xong · ☐ còn phải làm · **[Admin]** chỉ cần nhập t
 - ☑ Tìm kiếm "gần đúng" (`src/lib/search/server.ts`): khi backend trả 0 kết quả, web tự tìm không dấu trên **dữ liệu thật** (chỉ hiện nhãn "gần đúng" khi có kết quả).
 - ☑ Bác sĩ cây trồng: link tới danh mục không còn trên backend → trang tìm kiếm (không ra 404).
 - ☑ Nút "Xem tất cả bài viết" ở trang chủ: nhãn giao diện mặc định khi chữ trống.
-- ☐ **[FE]** `src/lib/mock/articles.ts`: tên/mô tả 3 chuyên mục bài viết Phân bón và bài mẫu (ảnh `/tmp-img.jpg`). Bài mẫu không còn hiện vì `web.phanbon.articles` đã tắt; tệp chỉ còn làm khuôn.
+- ☑ **[FE]** (13/12/2026) Đã xoá `src/lib/mock/` (4 bài mẫu Giới thiệu/Dịch vụ). Bài viết của cả 3 chuyên trang mặc định là danh sách rỗng, kể cả khi bật `SHOW_SAMPLE_CONTENT`. Tên/mô tả 3 chuyên mục chuyển sang `src/constants/article-sections.ts` (nhãn giao diện).
+- ☑ **[FE]** (13/12/2026) Sản phẩm: bỏ hẳn ảnh cây trồng mẫu thay ảnh sản phẩm (`CROP_IMAGE`, `src/lib/hub/home.ts`) và nhóm danh mục viết tay (`cmsCategoryGroups`, đã comment). Sản phẩm, danh mục chỉ lấy từ backend.
 - ☐ **[FE]** Chữ giao diện gán cứng trong component ("Theo cây trồng", "Gửi ảnh cho kỹ thuật viên", nhãn biểu mẫu…): là nhãn giao diện, không phải nội dung mẫu.
 
 ## 4. Dữ liệu mẫu còn trên hệ thống thật (cần sửa trong admin)

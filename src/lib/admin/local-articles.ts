@@ -9,7 +9,7 @@
 import { articleSchema, readingMinutes, type ArticleSite, type StoredArticle } from "@/lib/articles/schema";
 import { loadSavedValue, saveWebContent } from "@/lib/common/client";
 import { getErrorMessage } from "@/lib/api/errors";
-import { fallbackOf, schemaOf } from "@/lib/common/registry";
+import { schemaOf } from "@/lib/common/registry";
 import type { WriteResult } from "./backend-writes";
 
 const keyOf = (site: ArticleSite) => `web.${site}.articles` as const;
@@ -22,7 +22,7 @@ const issuesToFields = (issues: { path: PropertyKey[]; message: string }[]) => {
 
 /**
  * Current local articles of a site, read fresh from the backend.
- * - not stored → the fallback list (empty while sample content is off) · stored JSON null → []
+ * - not stored → an empty list (no sample articles) · stored JSON null → []
  * - stored but invalid → throws: every write rewrites the WHOLE list, so continuing from a default would delete the
  *   real articles. The admin restores a valid version first (Nội dung website → Lịch sử thay đổi).
  * Network/server errors are thrown as well (never read as "not stored").
@@ -30,8 +30,7 @@ const issuesToFields = (issues: { path: PropertyKey[]; message: string }[]) => {
 export async function loadLocalArticles(site: ArticleSite): Promise<StoredArticle[]> {
   const key = keyOf(site);
   const saved = await loadSavedValue(key);
-  if (saved === undefined) return fallbackOf(key) as StoredArticle[];
-  if (saved === null) return [];
+  if (saved === undefined || saved === null) return [];
   const parsed = schemaOf(key).safeParse(saved);
   if (!parsed.success) throw new Error(`Danh sách bài viết đã lưu (${key}) không hợp lệ nên tạm khoá chỉnh sửa để tránh mất bài. Hãy khôi phục một phiên bản cũ trong Nội dung website → Lịch sử thay đổi.`);
   return (parsed.data as StoredArticle[]).filter((a) => a.section !== "tin-tuc");

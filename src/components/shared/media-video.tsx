@@ -16,6 +16,7 @@ const media = (q: string) => ({
   get: () => window.matchMedia(q).matches,
 });
 const SMALL = media("(max-width: 767px)");
+const WIDE = media("(min-width: 1280px)");
 const REDUCE = media("(prefers-reduced-motion: reduce)");
 
 /**
@@ -77,23 +78,24 @@ export function MediaVideo({
   /** null = follow visibility/motion preference; true/false = the visitor pressed the button. */
   const [choice, setChoice] = useState<boolean | null>(null);
   const small = useSyncExternalStore(SMALL.subscribe, SMALL.get, () => null);
+  const wide = useSyncExternalStore(WIDE.subscribe, WIDE.get, () => null);
   const reduceMotion = useSyncExternalStore(REDUCE.subscribe, REDUCE.get, () => false);
   const lightMedia = useSyncExternalStore(noopSubscribe, prefersLightMedia, () => false);
   const reduce = reduceMotion || lightMedia;
 
-  // file order: clips keep their given order; within a clip phones try 540p first (lighter), larger screens
-  // the sharpest file. 360p is always last – it is only for when nothing else loads.
+  // file order: clips keep their given order; within a clip phones try 540p first (lighter), tablets/laptops 720p,
+  // screens ≥ 1280 px wide 1080p when the clip has one. 360p is always last – only for when nothing else loads.
   const sources = useMemo(() => {
     if (small === null) return [];
     const res = (s: string) => Number(/-(\d{3,4})\.mp4$/.exec(s)?.[1] ?? 0);
     const rank = (r: number) => {
-      const i = (small ? [540, 720, 360] : [720, 540, 360]).indexOf(r);
+      const i = (small ? [540, 720, 1080, 360] : wide ? [1080, 720, 540, 360] : [720, 1080, 540, 360]).indexOf(r);
       return i < 0 ? 99 : i;
     };
     const clipOf = (s: string) => s.replace(/-\d{3,4}\.mp4$/, "");
     const clips = [...new Set(video.sources.map(clipOf))];
     return clips.flatMap((c) => video.sources.filter((s) => clipOf(s) === c).sort((a, b) => rank(res(a)) - rank(res(b))));
-  }, [small, video.sources]);
+  }, [small, wide, video.sources]);
 
   // below the fold: wait until the video is about one screen away
   // Above the fold WITHOUT a first frame: load at once (the empty area is all the visitor sees).

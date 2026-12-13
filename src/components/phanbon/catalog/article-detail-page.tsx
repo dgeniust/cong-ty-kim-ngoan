@@ -6,7 +6,7 @@ import { SmartImage } from "@/components/shared/smart-image";
 import { SectionHeading } from "@/components/phanbon/section-heading";
 import { getContent } from "@/lib/content/store";
 import { formatDate } from "@/lib/format";
-import { articleSections } from "@/lib/mock/articles";
+import { articleSections } from "@/constants/article-sections";
 import { getFertilizerArticle, getFertilizerArticles } from "@/lib/articles/server";
 import type { ArticleSection } from "@/types/phanbon";
 import { absoluteUrl } from "@/lib/site";

@@ -16,7 +16,7 @@ Lưu ý: môi trường rà chặn kho ảnh R2 và Google Maps, nên ảnh sả
 
 ## Nên làm – ưu tiên cao
 
-- [ ] **Video đầu trang Phân bón nặng 10 MB** (`/videos/pb-hero-720.mp4`). Trang `/phanbon` tải 11–13 MB, mất khoảng 20 s ở mạng chậm. Nén lại H.264 720p CRF ~28, không tiếng, để còn ≤ 2,5 MB.
+- [x] (13/12/2026: thay bằng video riêng `kn-hero-*`: 540p 2,9 MB cho điện thoại, 720p 4,8 MB, 1080p 8 MB chỉ cho màn ≥ 1280 px) **Video đầu trang Phân bón nặng 10 MB** (`/videos/pb-hero-720.mp4`). Trang `/phanbon` tải 11–13 MB, mất khoảng 20 s ở mạng chậm. Nén lại H.264 720p CRF ~28, không tiếng, để còn ≤ 2,5 MB.
 - [ ] **Video Lốp xe lấy từ máy chủ ngoài** (`assets.mixkit.co`, 4,9 MB). Web phụ thuộc vào máy chủ ngoài: chậm hoặc mất là trang trống, và không kiểm soát được cache. Nên tải về `public/videos` hoặc R2, nén như trên.
 - [ ] **Nội dung mẫu còn lưu trong backend**: chi tiết sản phẩm vẫn hiện "Hàng chính hãng 100%", FAQ, cam kết…; Facebook = `https://facebook.com`. Vào Admin → Nội dung website để sửa thành nội dung thật hoặc xoá.
 - [x] **Backend công khai trả cả bản nháp**: backend đã sửa (11/12). Trang khách chia trang bằng backend, chỉ danh mục cha có danh mục con còn gộp ở web (`category_id` chưa lấy danh mục con). Admin dùng `/admin/products`.

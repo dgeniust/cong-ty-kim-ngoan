@@ -13,15 +13,16 @@ import { mixkit, unsplash, type MediaVideo } from "./media";
 export const PHANBON_MEDIA = {
   /** Full-width hero video (muted loop). */
   heroVideo: {
-    // our own 39 s edit (public/videos): sunlit terraced paddies → field being irrigated → terraces from above,
-    // 1.2 s cross-fades between scenes and back into the first frame, so the loop never jumps.
-    // Built with ffmpeg from Mixkit #13001, #35854, #16132 (720p). The Mixkit clips are the fallback.
-    sources: ["/videos/pb-hero-720.mp4", "/videos/pb-hero-540.mp4", ...mixkit(13001)],
-    poster: "/videos/pb-hero-poster.jpg",
-    // frame 0 of pb-hero-720.mp4 itself, so it can also be painted while the video loads
-    firstFrame: "/videos/pb-hero-poster.jpg",
-    label: "Ruộng lúa bậc thang dưới nắng, cánh đồng đang được tưới và ruộng bậc thang nhìn từ trên cao",
-    credit: "Mixkit #13001, #35854, #16132 – edited (cross-fades, seamless loop)",
+    // the company's own 30 s clip (seamless loop): sunrise over terraced paddies with farmers and a buffalo →
+    // sprinklers watering a corn field → terraces from above → back to the opening scene.
+    // 1080p = the delivered file (moov moved to the front only); 720p/540p re-encoded for smaller screens.
+    // Rename the files when the clip changes: /videos is cached for a week by file name.
+    sources: ["/videos/kn-hero-1080.mp4", "/videos/kn-hero-720.mp4", "/videos/kn-hero-540.mp4"],
+    poster: "/videos/kn-hero-first.jpg",
+    // frame 0 of kn-hero-1080.mp4 itself, so it can also be painted while the video loads
+    firstFrame: "/videos/kn-hero-first.jpg",
+    label: "Bình minh trên ruộng lúa bậc thang có người cấy và trâu, cánh đồng ngô được tưới phun và ruộng bậc thang nhìn từ trên cao",
+    credit: "Kim Ngoan – video riêng của công ty",
   } satisfies MediaVideo,
   /** "Fertilise right" band. */
   fieldVideo: {
@@ -31,6 +32,21 @@ export const PHANBON_MEDIA = {
     credit: "Mixkit #14733 – Tractor fertilizing the field",
   } satisfies MediaVideo,
 } as const;
+
+/**
+ * Files of the previous hero clip (built from Mixkit stock footage), removed from /public. A value saved in the admin
+ * before the change still points at them (plus Mixkit fallbacks), which would show a broken or stock video.
+ */
+const RETIRED_HERO = /^\/videos\/pb-hero-|assets\.mixkit\.co\/videos\/13001\//;
+
+/**
+ * Hero video to show: the saved one, unless it still points at the retired files – then the current built-in clip.
+ * Input: the saved `heroVideo` (Admin → Nội dung website → "Ảnh & video trang Phân bón"). Output: a playable video.
+ */
+export function currentHeroVideo(saved: MediaVideo): MediaVideo {
+  const retired = saved.sources.some((s) => RETIRED_HERO.test(s)) || RETIRED_HERO.test(saved.firstFrame ?? "");
+  return retired ? PHANBON_MEDIA.heroVideo : saved;
+}
 
 /**
  * "Fertilise right" photo strip: work on the main crops of the area (client request: rubber, pepper, cashew,

@@ -39,7 +39,6 @@ import { defaultContent } from "@/lib/content/default-content";
 import { siteContentSchema } from "@/lib/content/schema";
 import { content as lopxeContent } from "@/lib/data/lopxe";
 import { content as satthepContent } from "@/lib/data/satthep";
-import { articles as phanbonSeed } from "@/lib/mock/articles";
 import { defaultSettings } from "@/lib/settings/defaults";
 import { settingsSchema } from "@/lib/settings/schema";
 import type { CatalogContent } from "@/types/catalog";
@@ -70,8 +69,6 @@ const def = <V,>(d: Def<V>) => d;
 /** Product-page copy of one sector without the sample commitments, FAQ and banner (labels kept). */
 const withoutClaims = (c: ProductDetailCopy): ProductDetailCopy => ({ ...c, trust: [], faq: [], band: { title: "", text: "" } });
 
-/** Local articles (non-news sections) of the fertilizer site, as stored. */
-const PHANBON_ARTICLES: StoredArticle[] = phanbonSeed.filter((a) => a.section !== "tin-tuc").map((a) => ({ ...a, site: "phanbon" as const }));
 const articlesSchema = z.array(articleSchema).max(200);
 
 export const WEB_CONTENT = {
@@ -81,7 +78,7 @@ export const WEB_CONTENT = {
   "web.phanbon.content": def({ label: "Nội dung trang Phân bón", group: "Phân bón", description: "Logo, menu, banner, các khối nội dung trang chủ Phân bón, chân trang.", default: defaultContent, schema: siteContentSchema, editor: "/admin/noi-dung-phanbon" }),
   "web.phanbon.media": def({ label: "Ảnh & video trang Phân bón", group: "Phân bón", description: "Video nền đầu trang, video và mẹo 'Bón đúng cách', dải ảnh cây trồng.", default: PHANBON_MEDIA_DEFAULT }),
   "web.phanbon.plant-doctor": def({ label: "Bác sĩ cây trồng", group: "Phân bón", description: "Vùng trên cây, triệu chứng, nguyên nhân và cách xử lý.", default: PLANT_DOCTOR_DEFAULT }),
-  "web.phanbon.articles": def({ label: "Bài Giới thiệu / Dịch vụ (Phân bón)", group: "Phân bón", description: "Bài viết lưu trên trang (Tin tức nằm ở API news).", default: PHANBON_ARTICLES, schema: articlesSchema, editor: "/admin/bai-viet/phanbon" }),
+  "web.phanbon.articles": def({ label: "Bài Giới thiệu / Dịch vụ (Phân bón)", group: "Phân bón", description: "Bài viết lưu trên trang (Tin tức nằm ở API news).", default: [] as StoredArticle[], schema: articlesSchema, editor: "/admin/bai-viet/phanbon" }),
   "web.lopxe.content": def({ label: "Nội dung trang Lốp xe", group: "Lốp xe", description: "Banner, các khối nội dung và lời kêu gọi trên trang chủ Lốp xe.", default: lopxeContent as CatalogContent, schema: catalogContentSchema, editor: "/admin/noi-dung/lopxe" }),
   "web.lopxe.media": def({ label: "Ảnh & video trang Lốp xe", group: "Lốp xe", description: "Video đầu trang, video gai lốp, ảnh cửa hàng, ảnh theo nhóm xe và chữ đi kèm.", default: LOPXE_MEDIA_DEFAULT }),
   "web.lopxe.tyre-tiers": def({ label: "Phân hạng lốp", group: "Lốp xe", description: "3 hạng lốp: tên, mô tả, thương hiệu, điểm so sánh, phù hợp với ai.", default: TYRE_TIERS }),

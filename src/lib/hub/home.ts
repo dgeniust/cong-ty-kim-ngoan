@@ -1,5 +1,4 @@
 import "server-only";
-import { SHOW_SAMPLE_CONTENT } from "@/constants/sample-content";
 import type { HubHome } from "@/constants/hub-home";
 import { getCategories, getProducts } from "@/lib/data/catalog";
 import type { ArtKind, NewsItem } from "@/types/catalog";
@@ -46,15 +45,6 @@ export function buildStats(home: HubHome, company: Company): Stat[] {
 /** One featured product line: real photo if available, else the `art` drawing; `use` = application (crops). */
 export type SpotlightLine = { name: string; group: string; spec?: string; use?: string; href: string; image?: string; /** product packshot → shown whole (object-contain) */ packshot?: boolean; flag?: string; art?: ArtKind };
 
-/** Real crop photo for fertilizer lines (no bag shots yet) – based on the product's first crop. */
-const CROP_IMAGE: Record<string, string> = {
-  "Cà phê": "/coffee.jpg",
-  "Sầu riêng": "/durian.jpg",
-  Tiêu: "/tieu.webp",
-  "Cao su": "/caosu.jpg",
-  Lúa: "/lua.jpg",
-};
-const cropImage = (crops: string[]) => crops.map((c) => CROP_IMAGE[c]).find(Boolean) ?? "/garden.jpg";
 export type Spotlight = HubHome["products"]["sectors"][number] & {
   name: string;
   short: string;
@@ -86,9 +76,8 @@ export async function buildSpotlights(home: HubHome, verticals: Verticals, ferti
       spec: p.packing[0],
       use: p.crops.slice(0, 3).join(", "),
       href: `${verticals.phanbon.base}/san-pham/${p.slug}`,
-      // no product photo: the stock crop photo (CROP_IMAGE) was sample content – off with SHOW_SAMPLE_CONTENT,
-      // the line then shows its drawing (`art`) instead
-      image: p.images.find((src) => !PLACEHOLDER_IMAGE.test(src)) ?? (SHOW_SAMPLE_CONTENT ? cropImage(p.crops) : undefined),
+      // only the product's own photo; without one the line shows its drawing (`art`) – no stock crop photos
+      image: p.images.find((src) => !PLACEHOLDER_IMAGE.test(src)),
       packshot: p.images.some((src) => !PLACEHOLDER_IMAGE.test(src)),
       flag: p.flag,
     })),

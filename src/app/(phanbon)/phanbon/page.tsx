@@ -1,3 +1,4 @@
+import { currentHeroVideo } from "@/constants/phanbon-media";
 import Link from "@/components/shared/link";
 import { EmptyText } from "@/components/shared/empty-notice";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
@@ -80,7 +81,7 @@ export default async function HomePage() {
     <div className="biz-garden relative isolate overflow-x-clip">
       <GardenBackdrop />
       <PbHero
-        heroVideo={PHANBON_MEDIA.heroVideo}
+        heroVideo={currentHeroVideo(PHANBON_MEDIA.heroVideo)}
         company={`${site.companyPrefix} ${site.companyName}`.trim()}
         phone={site.phone}
         area={COMPANY.area}
