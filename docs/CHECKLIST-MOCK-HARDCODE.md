@@ -8,7 +8,14 @@ Ký hiệu: ☑ xong · ☐ còn phải làm · **[Admin]** chỉ cần nhập t
 > Code chỉ tắt mẫu **dự phòng trong web**. Chữ/ảnh mẫu **đã lưu trên backend** vẫn hiện cho tới khi sửa hoặc xoá trong
 > Admin → Nội dung website. Muốn xem web khi không còn mẫu: chạy với backend chưa có nội dung (xem mục 6).
 
-## 1. Công tắc chung
+> **Cập nhật 13/12/2026 – web chỉ đọc từ backend.** Đã bỏ công tắc `SHOW_SAMPLE_CONTENT` (`src/constants/sample-content.ts`).
+> Với **mọi** khoá nội dung (kể cả Thông tin chung, barem thép, chữ trang sản phẩm), khi backend chưa lưu, lưu sai hoặc không
+> truy cập được (và không có bản chụp lúc build) thì web hiện **trống**, không lấy chữ từ code. Ô nào backend thiếu cũng để trống,
+> không tự điền từ code. Giá trị `default` trong code chỉ còn làm khuôn cho form admin.
+> Admin: nút "Khôi phục mặc định" → "Xoá nội dung nhóm này"; "Lưu mặc định lên hệ thống" → "Tạo nhóm còn thiếu" (tạo nhóm trống).
+> Code chỉ giữ phần khung: mã ngành, đường dẫn `/phanbon|/lopxe|/satthep`, màu chủ đạo, nhãn nút/tiêu đề giao diện, văn bản pháp lý.
+
+## 1. Công tắc chung (lịch sử – đã bỏ)
 
 - ☑ `src/constants/sample-content.ts`: `SHOW_SAMPLE_CONTENT = false`. Đổi thành `true` để bật lại toàn bộ nội dung mẫu.
 - ☑ Khi tắt, khoá nội dung mẫu chưa lưu (hoặc lưu sai) trên backend sẽ dự phòng bằng **giá trị rỗng cùng cấu trúc**

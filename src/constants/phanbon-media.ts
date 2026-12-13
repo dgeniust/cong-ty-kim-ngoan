@@ -34,21 +34,6 @@ export const PHANBON_MEDIA = {
 } as const;
 
 /**
- * Files of the previous hero clip (built from Mixkit stock footage), removed from /public. A value saved in the admin
- * before the change still points at them (plus Mixkit fallbacks), which would show a broken or stock video.
- */
-const RETIRED_HERO = /^\/videos\/pb-hero-|assets\.mixkit\.co\/videos\/13001\//;
-
-/**
- * Hero video to show: the saved one, unless it still points at the retired files – then the current built-in clip.
- * Input: the saved `heroVideo` (Admin → Nội dung website → "Ảnh & video trang Phân bón"). Output: a playable video.
- */
-export function currentHeroVideo(saved: MediaVideo): MediaVideo {
-  const retired = saved.sources.some((s) => RETIRED_HERO.test(s)) || RETIRED_HERO.test(saved.firstFrame ?? "");
-  return retired ? PHANBON_MEDIA.heroVideo : saved;
-}
-
-/**
  * "Fertilise right" photo strip: work on the main crops of the area (client request: rubber, pepper, cashew,
  * coffee). Unsplash photos + the client's own pepper photo. Timings are common practice in the South-East /
  * Central Highlands, shown as a guide only (the caption says the technician adjusts to the garden).

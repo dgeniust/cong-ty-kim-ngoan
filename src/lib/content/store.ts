@@ -8,7 +8,7 @@ import { isHiddenHref } from "@/constants/hidden-pages";
 /**
  * Fertilizer-site content (logo, menu, banner, page blocks, footer).
  * Stored in the backend key/value store under "web.phanbon.content" (Admin → Nội dung Phân bón);
- * lib/content/default-content.ts is used until it is saved.
+ * Nothing comes from the code: an unsaved group is empty (lib/content/default-content.ts is only the form shape).
  */
 export const getRawContent = cache(async (): Promise<SiteContent> => getWebContent("web.phanbon.content"));
 

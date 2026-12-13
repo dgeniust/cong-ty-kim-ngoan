@@ -48,7 +48,7 @@ function itemSchema(items: unknown[]): ZodType {
 
 /**
  * Same shape as `v`, without its content: strings "", arrays [], objects with emptied fields; numbers and booleans
- * (settings such as autoplay or delays) are kept. Used instead of sample content (constants/sample-content.ts).
+ * (settings such as autoplay or delays) are kept. The website fallback for every group (lib/common/registry.ts `fallbackOf`).
  */
 export function emptyLike<T>(v: T): T {
   if (typeof v === "string") return "" as T;

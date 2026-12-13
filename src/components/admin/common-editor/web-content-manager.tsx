@@ -4,10 +4,10 @@
  * Admin → Nội dung website: every editable content group of the website (lib/common/registry.ts),
  * stored as key/value in the backend (`/api/v1/common`).
  *
- * - Left: the groups, by area, with their state ("Đã lưu trên hệ thống" / "Đang dùng mặc định").
+ * - Left: the groups, by area, with their state ("Đã lưu trên hệ thống" / "Chưa có nội dung").
  * - Right: the generic form of the selected group (json-form.tsx), or a link to its dedicated screen
  *   (Thông tin chung, Nội dung Phân bón / Lốp xe / Sắt thép, Bài viết).
- * - "Lưu mặc định lên hệ thống": writes every group that is not saved yet with its current default, so the
+ * - "Tạo nhóm còn thiếu": creates every group that is not saved yet as an EMPTY group (never content from the code), so the
  *   whole website content lives in the backend database.
  * Saving / resetting is done by the browser with the admin token (lib/common/client.ts); the public pages
  * are refreshed right after.
@@ -42,12 +42,12 @@ export function WebContentManager({ status, records, initialKey }: { status: Con
   const missing = WEB_CONTENT_KEYS.filter((k) => !(k in status.saved));
 
   function seed() {
-    if (!confirm(`Lưu ${missing.length} nhóm nội dung đang dùng mặc định lên hệ thống (backend)? Nhóm đã lưu sẽ giữ nguyên.`)) return;
+    if (!confirm(`Tạo ${missing.length} nhóm nội dung còn thiếu (để trống) trên hệ thống (backend)? Nhóm đã lưu sẽ giữ nguyên.`)) return;
     startSeed(async () => {
       const res = await n.promise(seedMissingWebContent(status.saved), {
-        loading: "Đang lưu nội dung mặc định lên hệ thống…",
+        loading: "Đang tạo nhóm nội dung còn thiếu…",
         success: (r) => ({ title: r.failed.length ? `Đã lưu ${r.created.length} nhóm, ${r.failed.length} nhóm lỗi` : `Đã lưu ${r.created.length} nhóm nội dung lên hệ thống`, description: r.failed[0]?.error }),
-        error: failure("Chưa lưu được nội dung mặc định"),
+        error: failure("Chưa tạo được nhóm nội dung"),
       });
       if (res) router.refresh();
     });
@@ -62,7 +62,7 @@ export function WebContentManager({ status, records, initialKey }: { status: Con
         actions={
           missing.length > 0 && status.reachable ? (
             <button type="button" className={BTN_PRIMARY} onClick={seed} disabled={seeding}>
-              {seeding ? <Loader2 className="animate-spin" /> : <UploadCloud />} Lưu mặc định lên hệ thống ({missing.length})
+              {seeding ? <Loader2 className="animate-spin" /> : <UploadCloud />} Tạo nhóm còn thiếu ({missing.length})
             </button>
           ) : null
         }
@@ -162,11 +162,11 @@ function GroupEditor({ k, record, onChanged }: { k: WebContentKey; record?: Edit
   }
 
   function reset() {
-    if (!confirm(`Khôi phục “${def.label}” về nội dung mặc định? Nội dung đã lưu sẽ bị xoá.`)) return;
+    if (!confirm(`Xoá toàn bộ nội dung “${def.label}”? Website sẽ hiện nhóm này trống cho tới khi nhập lại.`)) return;
     startTransition(async () => {
       const res = await n.promise(resetWebContent(k), {
-        loading: "Đang khôi phục mặc định…",
-        success: { title: "Đã khôi phục mặc định", description: def.label },
+        loading: "Đang xoá nội dung…",
+        success: { title: "Đã xoá nội dung", description: def.label },
         error: failure("Chưa khôi phục được"),
       });
       if (res?.ok) {
@@ -192,7 +192,7 @@ function GroupEditor({ k, record, onChanged }: { k: WebContentKey; record?: Edit
       <JsonForm key={version} value={value} onChange={setValue} errors={errors} />
       <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-hub-line pt-4">
         <button type="button" className={BTN_DANGER} onClick={reset} disabled={pending || !saved}>
-          <RotateCcw /> Khôi phục mặc định
+          <RotateCcw /> Xoá nội dung nhóm này
         </button>
         <button type="button" className={BTN_PRIMARY} onClick={save} disabled={pending || !dirty}>
           {pending && <Loader2 className="animate-spin" />} Lưu thay đổi

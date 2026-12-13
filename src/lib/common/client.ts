@@ -13,8 +13,7 @@ import { browserApi } from "@/lib/api/browser";
 import { getErrorMessage, isApiError } from "@/lib/api/errors";
 import { logger } from "@/lib/logger";
 import { mergeWithDefault } from "./shape";
-import { fallbackOf, SAMPLE_CONTENT_KEYS, schemaOf, WEB_CONTENT, WEB_CONTENT_KEYS, type WebContentKey, type WebContentValue } from "./registry";
-import { SHOW_SAMPLE_CONTENT } from "@/constants/sample-content";
+import { fallbackOf, schemaOf, WEB_CONTENT, WEB_CONTENT_KEYS, type WebContentKey, type WebContentValue } from "./registry";
 import type { CommonHistoryItem, CommonHistoryPage, JsonValue } from "@/types/api";
 
 const log = logger("Nội dung");
@@ -67,7 +66,7 @@ export async function saveWebContent<K extends WebContentKey>(key: K, value: unk
   }
 }
 
-/** Remove the saved value (the website uses the default again). Returns the default. */
+/** Remove the saved value: the website shows the group as empty. Returns the empty value. */
 export async function resetWebContent<K extends WebContentKey>(key: K): Promise<SaveResult<WebContentValue<K>>> {
   try {
     try {
@@ -75,7 +74,7 @@ export async function resetWebContent<K extends WebContentKey>(key: K): Promise<
     } catch (e) {
       if (!(isApiError(e) && e.status === 404)) throw e; // already not stored = already reset
     }
-    log.info(`Đã khôi phục mặc định "${WEB_CONTENT[key].label}"`, { key });
+    log.info(`Đã xoá nội dung "${WEB_CONTENT[key].label}"`, { key });
     return { ok: true, value: fallbackOf(key) };
   } catch (e) {
     return failure(e);
@@ -90,25 +89,23 @@ export async function loadSavedValue(key: WebContentKey): Promise<unknown | unde
 }
 
 /**
- * Write the default of every key that is not saved yet, so the whole website content lives in the
- * backend DB. Keys already saved are never touched. Output: how many were created / failed.
+ * Create every key that is not saved yet as an EMPTY group of the right shape (never content from the code), so
+ * the admin can fill it in. Keys already saved are never touched. Output: how many were created / failed.
  */
 export async function seedMissingWebContent(saved: Record<string, unknown>): Promise<{ created: WebContentKey[]; failed: { key: WebContentKey; error: string }[] }> {
   const created: WebContentKey[] = [];
   const failed: { key: WebContentKey; error: string }[] = [];
   for (const key of WEB_CONTENT_KEYS) {
     if (key in saved) continue;
-    // never write sample (demo) content to the backend while it is switched off (constants/sample-content.ts)
-    if (!SHOW_SAMPLE_CONTENT && SAMPLE_CONTENT_KEYS.includes(key)) continue;
     try {
-      await browserApi.common.create({ key, value: WEB_CONTENT[key].default as JsonValue });
+      await browserApi.common.create({ key, value: fallbackOf(key) as JsonValue });
       created.push(key);
     } catch (e) {
       if (isApiError(e) && e.code === "COMMON_KEY_EXISTS") continue;
       failed.push({ key, error: getErrorMessage(e) });
     }
   }
-  if (created.length) log.success(`Đã lưu ${created.length} nhóm nội dung mặc định lên hệ thống`, { keys: created });
+  if (created.length) log.success(`Đã tạo ${created.length} nhóm nội dung trống trên hệ thống`, { keys: created });
   if (failed.length) log.error(`${failed.length} nhóm nội dung chưa lưu được`, failed);
   return { created, failed };
 }

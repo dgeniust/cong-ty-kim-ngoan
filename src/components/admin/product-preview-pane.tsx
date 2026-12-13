@@ -19,7 +19,7 @@ export type ProductPreviewData = {
   /** Every category of the site, with its parent slug (breadcrumbs, suggestions). */
   categories: { slug: string; name: string; parent?: string }[];
   /** Product-page copy (common key "web.product.detail"), so the preview shows the saved wording. */
-  productDetail?: Record<VerticalId, ProductDetailCopy>;
+  productDetail: Record<VerticalId, ProductDetailCopy>;
 };
 
 /** Placeholders so an empty new product still shows the page layout. */

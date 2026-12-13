@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * "Chưa có nội dung" – shown where a block's content (Admin → Nội dung website) is empty.
- * Sample content is switched off (constants/sample-content.ts), so empty blocks say so instead of crashing or showing mock text.
+ * The website shows only what the backend holds (no content in code), so empty blocks say so instead of crashing or showing mock text.
  */
 export function EmptyNotice({ text = "Chưa có nội dung.", tone = "light", className }: { text?: string; tone?: "light" | "dark"; className?: string }) {
   return (

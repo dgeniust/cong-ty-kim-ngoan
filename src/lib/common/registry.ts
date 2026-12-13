@@ -43,7 +43,6 @@ import { defaultSettings } from "@/lib/settings/defaults";
 import { settingsSchema } from "@/lib/settings/schema";
 import type { CatalogContent } from "@/types/catalog";
 import { emptyLike, schemaFromDefault } from "./shape";
-import { SHOW_SAMPLE_CONTENT } from "@/constants/sample-content";
 
 type Def<V> = {
   /** Name shown in the admin. */
@@ -57,17 +56,10 @@ type Def<V> = {
   schema?: ZodType;
   /** Dedicated admin screen; groups without one use the generic editor (Admin → Nội dung website). */
   editor?: string;
-  /**
-   * Configuration groups that mix real settings with sample wording: what the fallback keeps while sample content is
-   * off (constants/sample-content.ts). Not set = the whole default is kept.
-   */
-  withoutSample?: (d: V) => V;
 };
 
 const def = <V,>(d: Def<V>) => d;
 
-/** Product-page copy of one sector without the sample commitments, FAQ and banner (labels kept). */
-const withoutClaims = (c: ProductDetailCopy): ProductDetailCopy => ({ ...c, trust: [], faq: [], band: { title: "", text: "" } });
 
 const articlesSchema = z.array(articleSchema).max(200);
 
@@ -93,9 +85,6 @@ export const WEB_CONTENT = {
     group: "Dùng chung",
     description: "Chữ ở khối báo giá, cam kết dịch vụ, câu hỏi thường gặp, dải kêu gọi cuối trang – theo từng ngành.",
     default: PRODUCT_DETAIL_COPY,
-    // button labels are UI; the service commitments, FAQ answers and banner were written as samples (not confirmed by
-    // the company) → dropped until entered in the admin. Empty blocks are hidden on the product page.
-    withoutSample: (d) => ({ phanbon: withoutClaims(d.phanbon), lopxe: withoutClaims(d.lopxe), satthep: withoutClaims(d.satthep) }),
   }),
 };
 
@@ -118,36 +107,11 @@ export function schemaOf(key: WebContentKey): ZodType {
 export const isWebContentKey = (k: string): k is WebContentKey => k in WEB_CONTENT;
 
 /**
- * Groups whose default is SAMPLE content (demo texts, stock photos/videos, sample articles and menu links).
- * Not listed = configuration that keeps its default: "web.settings" (real company identity, phones, address, sector
- * names/paths), "web.satthep.calculator" (kg/m² engineering factors), and "web.product.detail" (button labels only:
- * its sample commitments/FAQ are removed by `withoutSample`).
- */
-export const SAMPLE_CONTENT_KEYS: readonly WebContentKey[] = [
-  "web.hub.home",
-  "web.hub.nav",
-  "web.phanbon.content",
-  "web.phanbon.media",
-  "web.phanbon.plant-doctor",
-  "web.phanbon.articles",
-  "web.lopxe.content",
-  "web.lopxe.media",
-  "web.lopxe.tyre-tiers",
-  "web.lopxe.articles",
-  "web.satthep.content",
-  "web.satthep.media",
-  "web.satthep.articles",
-  "web.pages.heads",
-];
-
-/**
- * What a group falls back to when nothing valid is saved (never saved, invalid, backend unreachable) and what
- * saved values are merged over: the default, or – for sample groups while SHOW_SAMPLE_CONTENT is off – an EMPTY
- * value of the same shape, so no demo content reaches the website.
+ * What the WEBSITE uses for a group when the backend has no valid value (never saved, invalid, backend unreachable
+ * and no snapshot), and what saved values are merged over: an EMPTY value of the same shape, for EVERY group.
+ * The backend is the only source of content and settings – the `default` values in code are only a shape template
+ * for the admin forms and the schema; they are never shown on the website and never written to the backend.
  */
 export function fallbackOf<K extends WebContentKey>(key: K): WebContentValue<K> {
-  const entry = WEB_CONTENT[key] as Def<WebContentValue<K>>;
-  if (SHOW_SAMPLE_CONTENT) return entry.default;
-  if (SAMPLE_CONTENT_KEYS.includes(key)) return emptyLike(entry.default);
-  return entry.withoutSample ? entry.withoutSample(entry.default) : entry.default;
+  return emptyLike((WEB_CONTENT[key] as Def<WebContentValue<K>>).default);
 }

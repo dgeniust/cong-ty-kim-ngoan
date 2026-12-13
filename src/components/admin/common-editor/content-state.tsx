@@ -50,7 +50,7 @@ const fmt = (iso: string) => new Date(iso).toLocaleString("vi-VN", { hour: "2-di
 
 /** "Phiên bản 3 · cập nhật 10/12/2026 10:00 · Admin #1" – or the default-content line when not stored. */
 export function ContentVersionLine({ version, updatedAt, updatedBy }: { version: number | null; updatedAt: string | null; updatedBy?: number | null }) {
-  if (version === null || !updatedAt) return <span>Đang dùng nội dung mặc định (chưa lưu lên hệ thống)</span>;
+  if (version === null || !updatedAt) return <span>Chưa có nội dung trên hệ thống – website đang để trống</span>;
   return (
     <span>
       Đã lưu trên hệ thống · phiên bản {version} · cập nhật {fmt(updatedAt)}
