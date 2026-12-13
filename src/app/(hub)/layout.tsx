@@ -1,3 +1,4 @@
+import { LazyToaster } from "@/components/ui/lazy-toaster";
 import { getHubNav } from "@/lib/hub/nav.server";
 import type { Viewport } from "next";
 import { isRealEmail } from "@/constants/legal";
@@ -36,6 +37,8 @@ export default async function HubLayout({ children }: { children: React.ReactNod
       <JsonLd data={[organization, website]} />
       <HubHeader nav={nav} company={{ prefix: COMPANY.prefix, name: COMPANY.name, slogan: COMPANY.slogan, legalName: COMPANY.legalName, hotline: COMPANY.hotline }} />
       <main id="noi-dung" tabIndex={-1} className="outline-none">{children}</main>
+      {/* toast viewport, loaded after the page is interactive (toasts only follow a click) */}
+      <LazyToaster />
       <HubFooter />
       <HubFloating phone={COMPANY.hotline} phoneHref={telHref(COMPANY.hotline)} zalo={COMPANY.zalo} facebook={COMPANY.facebook} />
     </div>

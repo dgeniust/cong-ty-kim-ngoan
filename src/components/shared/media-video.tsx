@@ -3,8 +3,9 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Pause, Play } from "lucide-react";
 import type { MediaVideo as Video } from "@/constants/media";
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
 import { cn } from "@/lib/utils";
+import { pickVideoSources, PORTRAIT_QUERY, type VideoBox } from "@/lib/media/pick-video";
 
 /* screen-size and motion preferences, read after hydration (null on the server) */
 const media = (q: string) => ({
@@ -15,8 +16,8 @@ const media = (q: string) => ({
   },
   get: () => window.matchMedia(q).matches,
 });
-const SMALL = media("(max-width: 767px)");
 const REDUCE = media("(prefers-reduced-motion: reduce)");
+const PORTRAIT = media(PORTRAIT_QUERY);
 
 /**
  * `true` when the visitor asked to save data or is on a very slow connection (Network Information
@@ -76,24 +77,43 @@ export function MediaVideo({
   const [playing, setPlaying] = useState(false);
   /** null = follow visibility/motion preference; true/false = the visitor pressed the button. */
   const [choice, setChoice] = useState<boolean | null>(null);
-  const small = useSyncExternalStore(SMALL.subscribe, SMALL.get, () => null);
   const reduceMotion = useSyncExternalStore(REDUCE.subscribe, REDUCE.get, () => false);
   const lightMedia = useSyncExternalStore(noopSubscribe, prefersLightMedia, () => false);
   const reduce = reduceMotion || lightMedia;
 
-  // file order: clips keep their given order; within a clip phones try 540p first (lighter), larger screens
-  // the sharpest file. 360p is always last – it is only for when nothing else loads.
-  const sources = useMemo(() => {
-    if (small === null) return [];
-    const res = (s: string) => Number(/-(\d{3,4})\.mp4$/.exec(s)?.[1] ?? 0);
-    const rank = (r: number) => {
-      const i = (small ? [540, 720, 360] : [720, 540, 360]).indexOf(r);
-      return i < 0 ? 99 : i;
+  // Which file: measured from the box the video is DRAWN in × the device-pixel ratio (lib/media/pick-video.ts),
+  // so phones get the portrait crop and Retina / scaled Windows screens the 1080p file – never an upscaled one.
+  // The box is re-measured on resize, but the file only changes when the best pick changes, and once frames are
+  // playing only when the box flips between portrait and landscape (phone rotated) – no reload on small resizes.
+  const portraitScreen = useSyncExternalStore(PORTRAIT.subscribe, PORTRAIT.get, () => null);
+  // background (screen-wide) videos follow the screen shape, like their still picture below; inline ones their box
+  const portrait = bg ? (portraitScreen ?? undefined) : undefined;
+  const [box, setBox] = useState<VideoBox | null>(null);
+  const shownRef = useRef(false);
+  useEffect(() => {
+    // the VIDEO element's own box (a page may size it differently from its section, e.g. one screen tall on phones)
+    const el = ref.current;
+    if (!el) return;
+    const tall = (b: VideoBox) => b.w / Math.max(b.h, 1) < 0.8;
+    const measure = () => {
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) return;
+      const next: VideoBox = { w: r.width, h: r.height, dpr: window.devicePixelRatio || 1 };
+      setBox((prev) => {
+        if (!prev) return next;
+        if (shownRef.current && tall(prev) === tall(next)) return prev;
+        return pickVideoSources(video.sources, prev, { portrait })[0] === pickVideoSources(video.sources, next, { portrait })[0] ? prev : next;
+      });
     };
-    const clipOf = (s: string) => s.replace(/-\d{3,4}\.mp4$/, "");
-    const clips = [...new Set(video.sources.map(clipOf))];
-    return clips.flatMap((c) => video.sources.filter((s) => clipOf(s) === c).sort((a, b) => rank(res(a)) - rank(res(b))));
-  }, [small, video.sources]);
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [video.sources, portrait]);
+  const sources = useMemo(
+    () => (box && (!bg || portraitScreen !== null) ? pickVideoSources(video.sources, box, { portrait }) : []),
+    [box, video.sources, portrait, bg, portraitScreen],
+  );
 
   // below the fold: wait until the video is about one screen away
   // Above the fold WITHOUT a first frame: load at once (the empty area is all the visitor sees).
@@ -122,6 +142,9 @@ export function MediaVideo({
   const wantsMotion = choice ?? !reduce;
   /** true once frames are really playing – the video fades in then and stays visible */
   const [shown, setShown] = useState(false);
+  useEffect(() => {
+    shownRef.current = shown;
+  }, [shown]);
   // keep the file once playback has started, so pausing never unloads it
   const src = near && (wantsMotion || shown) && !exhausted ? sources[tries] : undefined;
   const still = !shown && (exhausted || !wantsMotion);
@@ -218,22 +241,13 @@ export function MediaVideo({
         )}
       />
       {/* the clip's own first frame: fast LCP while the video loads; the video fades in over the same picture */}
-      {video.firstFrame && !still && (
-        <Image
-          src={video.firstFrame}
-          alt=""
-          aria-hidden
-          fill
-          // object-cover in a tall (portrait) box is as wide as height × 16/9, not 100vw – request that
-          // width so the picture is not upscaled (an upscaled image also counts as a smaller LCP)
-          sizes="(orientation: portrait) 178vh, 100vw"
-          // Next 16: `priority` is deprecated; the docs recommend eager loading + high fetch priority for LCP images
-          {...(priority ? { loading: "eager" as const, fetchPriority: "high" as const } : {})}
-          className={cn("pointer-events-none object-cover", bg && "-z-20", videoClassName)}
-        />
+      {/* the same optimized, orientation-aware picture is also the still when the video does not play (slow or
+          Save-Data connections, reduced motion, every file failed) – never the raw full-size poster */}
+      {video.firstFrame && (
+        <FirstFrame video={video} priority={!!priority} className={cn("pointer-events-none object-cover", bg && "-z-20", videoClassName)} />
       )}
       {/* still picture only when the video cannot play (reduced motion, or every file failed) */}
-      {still && (
+      {still && !video.firstFrame && (
         <div
           aria-hidden
           className={cn("pointer-events-none absolute inset-0 bg-cover bg-center", bg && "-z-10", videoClassName)}
@@ -256,5 +270,29 @@ export function MediaVideo({
         </button>
       )}
     </div>
+  );
+}
+
+/**
+ * The clip's own first frame, painted under the video until it plays (fast LCP, no visible change when the video
+ * fades in). With `firstFramePortrait`, phones (PORTRAIT_QUERY) get the 9:16 centre crop – the exact framing of
+ * the portrait video file – instead of the full landscape frame: same sharpness, about a third of the bytes.
+ * Art direction is done with <picture> (next/image `getImageProps`), so it works before any JavaScript runs.
+ */
+function FirstFrame({ video, priority, className }: { video: Video; priority: boolean; className: string }) {
+  // Next 16: `priority` is deprecated; the docs recommend eager loading + high fetch priority for LCP images
+  const load = priority ? ({ loading: "eager", fetchPriority: "high" } as const) : {};
+  // landscape frame with object-cover in a tall box is as wide as height × 16/9, not 100vw – request that width
+  // so the picture is not upscaled (an upscaled image also counts as a smaller LCP)
+  const landscape = { src: video.firstFrame!, alt: "", fill: true, sizes: "(orientation: portrait) 178vh, 100vw", ...load };
+  if (!video.firstFramePortrait) return <Image {...landscape} alt="" aria-hidden className={className} />;
+  const land = getImageProps(landscape).props;
+  // the 9:16 crop in a tall box is drawn at the box height × 9/16 wide (hero ≈ the screen height)
+  const port = getImageProps({ src: video.firstFramePortrait, alt: "", fill: true, sizes: "57vh", ...load }).props;
+  return (
+    <picture>
+      <source media={PORTRAIT_QUERY} srcSet={port.srcSet} sizes={port.sizes} />
+      <img {...land} alt="" aria-hidden className={className} />
+    </picture>
   );
 }

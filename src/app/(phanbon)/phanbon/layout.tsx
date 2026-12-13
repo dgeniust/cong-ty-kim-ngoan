@@ -1,3 +1,4 @@
+import { LazyToaster } from "@/components/ui/lazy-toaster";
 import { BackToTop } from "@/components/shared/back-to-top";
 import { getSettings } from "@/lib/settings/server";
 import type { Metadata, Viewport } from "next";
@@ -54,6 +55,8 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       <PbHeader site={site} nav={content.nav} />
       <main id="noi-dung" tabIndex={-1} className="min-h-[60vh] outline-none">
         {children}
+        {/* toast viewport, loaded after the page is interactive (toasts only follow a click) */}
+        <LazyToaster />
       </main>
       <PbFooter site={site} footer={content.footer} />
       <MobileActionBar phone={site.phone} />

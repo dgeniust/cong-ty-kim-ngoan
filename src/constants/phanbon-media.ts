@@ -13,15 +13,17 @@ import { mixkit, unsplash, type MediaVideo } from "./media";
 export const PHANBON_MEDIA = {
   /** Full-width hero video (muted loop). */
   heroVideo: {
-    // our own 39 s edit (public/videos): sunlit terraced paddies → field being irrigated → terraces from above,
-    // 1.2 s cross-fades between scenes and back into the first frame, so the loop never jumps.
-    // Built with ffmpeg from Mixkit #13001, #35854, #16132 (720p). The Mixkit clips are the fallback.
-    sources: ["/videos/pb-hero-720.mp4", "/videos/pb-hero-540.mp4", ...mixkit(13001)],
-    poster: "/videos/pb-hero-poster.jpg",
-    // frame 0 of pb-hero-720.mp4 itself, so it can also be painted while the video loads
-    firstFrame: "/videos/pb-hero-poster.jpg",
-    label: "Ruộng lúa bậc thang dưới nắng, cánh đồng đang được tưới và ruộng bậc thang nhìn từ trên cao",
-    credit: "Mixkit #13001, #35854, #16132 – edited (cross-fades, seamless loop)",
+    // the company's own 30 s clip (seamless loop): sunrise over terraced paddies → sprinklers over a corn field →
+    // terraces from above → back to the opening. 1080p = the delivered file (only the index moved to the front);
+    // 720p / 540p re-encoded; -portrait-1080 = the centre 608×1080 of the 1080p frame (phones: same sharpness,
+    // half the bytes). Which one plays is decided per screen (lib/media/pick-video.ts).
+    sources: ["/videos/kn-hero-1080.mp4", "/videos/kn-hero-720.mp4", "/videos/kn-hero-540.mp4", "/videos/kn-hero-portrait-1080.mp4"],
+    poster: "/videos/kn-hero-first.jpg",
+    // frame 0 of the files themselves, so they can be painted while the video loads
+    firstFrame: "/videos/kn-hero-first.jpg",
+    firstFramePortrait: "/videos/kn-hero-portrait-first.jpg",
+    label: "Bình minh trên ruộng lúa bậc thang, cánh đồng ngô được tưới phun và ruộng bậc thang nhìn từ trên cao",
+    credit: "Kim Ngoan – video riêng của công ty",
   } satisfies MediaVideo,
   /** "Fertilise right" band. */
   fieldVideo: {

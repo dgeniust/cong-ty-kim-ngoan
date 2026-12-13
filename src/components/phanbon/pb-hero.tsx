@@ -43,14 +43,20 @@ export function PbHero({
       <MediaVideo
         priority
         video={heroVideo}
-        // same clip, a touch brighter and livelier
-        videoClassName="brightness-[1.14] saturate-[1.1] contrast-[1.03]"
+        // same clip, a touch brighter and livelier.
+        // Below lg the hero stacks text + search + category panel and is often taller than the screen (≈1140 px on a
+        // phone): a video covering all of it was enlarged ×3 and looked blurry. There it covers ONE screen at the top;
+        // the rest of the section is the plain brand-950 background the bottom gradient already fades into.
+        videoClassName="brightness-[1.14] saturate-[1.1] contrast-[1.03] max-lg:!bottom-auto max-lg:!h-[min(100%,100svh)]"
         buttonClassName="bottom-5 right-4 sm:right-6 md:bottom-7 lg:right-8"
         overlay={
           <>
             {/* light garden-green wash so the video stays bright: only the text side (lg: left, phones: top + bottom) is darkened */}
             <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(13,40,26,0.58)_0%,rgba(13,40,26,0.4)_40%,rgba(13,40,26,0.86)_100%)] lg:bg-[linear-gradient(90deg,rgba(13,40,26,0.8)_0%,rgba(13,40,26,0.5)_38%,rgba(13,40,26,0)_70%)]" />
             <div className="absolute inset-x-0 bottom-0 hidden h-40 bg-[linear-gradient(0deg,rgba(13,40,26,0.78),rgba(13,40,26,0))] lg:block" />
+            {/* below lg the video ends after one screen (see videoClassName): fade its lower edge into the section colour */}
+            <div className="absolute inset-x-0 top-[calc(min(100%,100svh)-12rem)] h-48 bg-linear-to-b from-transparent to-brand-950 lg:hidden" />
+            <div className="absolute inset-x-0 top-[min(100%,100svh)] bottom-0 bg-brand-950 lg:hidden" />
           </>
         }
       >

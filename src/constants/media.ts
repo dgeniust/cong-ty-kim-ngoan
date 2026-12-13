@@ -20,6 +20,12 @@ export type MediaVideo = {
    * any other picture would look like a duplicated opening.
    */
   firstFrame?: string;
+  /**
+   * Optional portrait version of `firstFrame`: the same frame, CENTRE-cropped to 9:16 (first frame of the
+   * `-portrait-` file). Phones (screen narrower than 3:5) get it instead of the full landscape frame – same
+   * sharpness, a third of the bytes. Leave empty when the clip has no portrait file.
+   */
+  firstFramePortrait?: string;
   /** Short description for screen readers. */
   label: string;
   credit?: string;

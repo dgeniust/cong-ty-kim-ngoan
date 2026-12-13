@@ -106,6 +106,11 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // self-hosted fonts: versioned folder (be-vietnam-pro-v1) → never change under the same URL
+        source: "/fonts/:path(.*)",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
         // background videos: cached a week (file names are not hashed – rename the file when the edit changes)
         source: "/videos/:path(.*)",
         headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }],

@@ -37,7 +37,7 @@ export function SmartImage({ src, alt, onError, unoptimized: forceUnoptimized, .
       <div className="grid size-full place-items-center content-center gap-2 bg-brand-100" aria-hidden={!!src}>
         <BrandMark variant="plain" className="h-auto w-1/4 max-w-24 opacity-25 grayscale" />
         {/* empty src = no picture set yet (product without images, or empty website content) */}
-        {!src && <span className="text-caption text-brand-900/50">Chưa có ảnh</span>}
+        {!src && <span className="text-caption text-brand-900/80">Chưa có ảnh</span>}
       </div>
     );
   }

@@ -2,7 +2,6 @@
 
 import "./globals.css";
 import { ErrorView } from "@/components/shared/error-view";
-import { beVietnamLatin, beVietnamVi } from "@/lib/fonts";
 
 /**
  * Last-resort boundary for errors in the root layout itself. It replaces the whole document,
@@ -11,7 +10,7 @@ import { beVietnamLatin, beVietnamVi } from "@/lib/fonts";
  */
 export default function GlobalError({ error, retry }: { error: unknown; retry: () => void }) {
   return (
-    <html lang="vi" className={`${beVietnamLatin.variable} ${beVietnamVi.variable}`}>
+    <html lang="vi">
       <body className="theme-hub bg-hub-canvas text-hub-ink">
         <title>Đã có lỗi · Kim Ngoan</title>
         <main>

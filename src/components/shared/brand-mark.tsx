@@ -31,6 +31,10 @@ type Props = {
  * Decorative by default because it always sits next to the company name.
  */
 export function BrandMark({ className, eager, alt = "", variant = "auto" }: Props) {
+  // "auto" renders the 3 artworks and CSS hides 2 of them: they must stay lazy, because a lazy image that is
+  // display:none is never downloaded, while an eager one is fetched at high priority before the first paint
+  // (3 logo files competing with the CSS). The visible one still loads as soon as the layout is known.
+  const lazy = variant === "auto" || !eager;
   const img = (art: typeof PLAIN, role: "brand-plain" | "brand-badge" | "brand-light") => (
     <Image
       key={role}
@@ -38,7 +42,7 @@ export function BrandMark({ className, eager, alt = "", variant = "auto" }: Prop
       alt={alt}
       width={art.w}
       height={art.h}
-      loading={eager ? "eager" : "lazy"}
+      loading={lazy ? "lazy" : "eager"}
       unoptimized
       draggable={false}
       className={cn("h-10 w-auto shrink-0 select-none", variant === "auto" && role, className)}

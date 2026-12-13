@@ -1,3 +1,4 @@
+import { LazyToaster } from "@/components/ui/lazy-toaster";
 import { BackToTop } from "@/components/shared/back-to-top";
 import type { Metadata, Viewport } from "next";
 import { VFooter } from "@/components/verticals/v-footer";
@@ -61,6 +62,8 @@ export default async function VerticalLayout({ children, params }: { children: R
       <VHeader vertical={vertical} company={{ prefix: COMPANY.prefix, name: COMPANY.name, legalName: COMPANY.legalName }} />
       <main id="noi-dung" tabIndex={-1} className="min-h-[60vh] outline-none">
         {children}
+        {/* toast viewport, loaded after the page is interactive (toasts only follow a click) */}
+        <LazyToaster />
       </main>
       <VFooter vertical={vertical} />
       <VMobileBar vertical={vertical} />
