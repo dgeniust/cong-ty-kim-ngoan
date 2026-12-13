@@ -26,17 +26,6 @@ export const getLocalArticles = cache(async (site: ArticleSite): Promise<StoredA
   (await getWebContent(`web.${site}.articles`)).filter((a) => a.section !== "tin-tuc"),
 );
 
-/**
- * Article counts for the admin sidebar / overview, from what the server may read without a token:
- * published news (public API) + local articles. News drafts are only visible in the article screen
- * (the browser loads them with the admin token).
- */
-export async function countArticles(site: ArticleSite): Promise<{ published: number; drafts: number; total: number }> {
-  const [news, local] = await Promise.all([fetchPublishedNews(site), getLocalArticles(site)]);
-  const drafts = local.filter((a) => a.draft).length;
-  return { published: news.length + local.length - drafts, drafts, total: news.length + local.length };
-}
-
 /** Backend news → article for public pages: the cover uses the permanent `/media/…` link (lib/media/url.ts). */
 function publicArticle(site: ArticleSite, n: Parameters<typeof toArticle>[1]): BeArticle {
   const a = toArticle(site, n);

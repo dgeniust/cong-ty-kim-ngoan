@@ -3,9 +3,10 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { ArrowDown, ArrowUp, ArrowUpRight, Columns2, Eye, Heading2, Image as ImageIcon, List, Loader2, Monitor, Newspaper, PencilLine, Pilcrow, Plus, Quote, Search, Smartphone, Trash2, X } from "lucide-react";
 import type { FieldErrors } from "@/app/admin/actions";
-import { deleteLocalArticle, loadLocalArticles, upsertLocalArticle } from "@/lib/admin/local-articles";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { deleteNews, loadAdminNews, saveNews, type WriteResult } from "@/lib/admin/backend-writes";
+import { deleteLocalArticle, upsertLocalArticle } from "@/lib/admin/local-articles";
+import { adminArticlesKey, useAdminArticles } from "@/hooks/use-admin-articles";
+import { useQueryClient } from "@tanstack/react-query";
+import { deleteNews, saveNews, type WriteResult } from "@/lib/admin/backend-writes";
 import { getErrorMessage } from "@/lib/api/errors";
 import { readingMinutes } from "@/lib/articles/schema";
 import { blocksToHtml } from "@/lib/rich-text/blocks";
@@ -151,25 +152,13 @@ function issuesToFields(issues: { path: PropertyKey[]; message: string }[]): Fie
   return out;
 }
 
-/** News (incl. drafts, admin news API with the token) + local articles (key/value store), read by the browser. */
-function useAdminArticles(site: ArticleSite) {
-  return useQuery({
-    queryKey: ["admin-articles", site],
-    queryFn: async (): Promise<StoredArticle[]> => {
-      const [news, local] = await Promise.all([loadAdminNews(site), loadLocalArticles(site)]);
-      return [...news, ...local];
-    },
-    staleTime: 30_000,
-  });
-}
-
 export function ArticleManager({ site, preview }: { site: ArticleSite; preview: PreviewContext }) {
   const meta = META[site];
   const sections = SECTIONS_BY_SITE[site];
   const qc = useQueryClient();
   const query = useAdminArticles(site);
   const articles = useMemo(() => query.data ?? [], [query.data]);
-  const reload = () => qc.invalidateQueries({ queryKey: ["admin-articles", site] });
+  const reload = () => qc.invalidateQueries({ queryKey: adminArticlesKey(site) });
   const [view, setView] = useState<"all" | "live" | "draft">("all");
   const [q, setQ] = useState("");
   const [sec, setSec] = useState<"" | Section>("");

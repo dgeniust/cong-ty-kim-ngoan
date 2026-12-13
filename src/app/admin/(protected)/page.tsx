@@ -7,7 +7,7 @@ import { ProductArt } from "@/components/shared/product-art";
 import { AdminGreeting } from "@/components/admin/admin-greeting";
 import { getCatalogProducts, getFertilizerProducts } from "@/lib/products/server";
 import { AdminProductTotal } from "@/components/admin/admin-product-total";
-import { countArticles } from "@/lib/articles/server";
+import { ArticleDbCards } from "@/components/admin/article-db-cards";
 import { getRawSettings } from "@/lib/settings/server";
 import { cn } from "@/lib/utils";
 
@@ -17,8 +17,7 @@ export const dynamic = "force-dynamic";
 export default async function AdminOverview() {
   // Backend lists fall back to [] here so the overview (and its backend-status panel) still renders when the backend fails.
   const none = () => [];
-  const zero = () => ({ published: 0, drafts: 0, total: 0 });
-  const [settings, pb, lx, st, apb, alx, ast] = await Promise.all([getRawSettings(), getFertilizerProducts().catch(none), getCatalogProducts("lopxe").catch(none), getCatalogProducts("satthep").catch(none), countArticles("phanbon").catch(zero), countArticles("lopxe").catch(zero), countArticles("satthep").catch(zero)]);
+  const [settings, pb, lx, st] = await Promise.all([getRawSettings(), getFertilizerProducts().catch(none), getCatalogProducts("lopxe").catch(none), getCatalogProducts("satthep").catch(none)]);
   const hour = new Date().getHours();
   const greet = hour < 11 ? "Chào buổi sáng" : hour < 18 ? "Chào buổi chiều" : "Chào buổi tối";
 
@@ -104,28 +103,7 @@ export default async function AdminOverview() {
       <h2 className="mt-12 flex items-center gap-2 text-[13px] font-medium text-hub-ink/50">
         <Newspaper className="size-4" aria-hidden /> Bài viết
       </h2>
-      <ul className="mt-3 grid gap-3 sm:grid-cols-3">
-        {[
-          { href: "/admin/bai-viet/phanbon", label: "Phân bón & thuốc BVTV", list: apb, dot: "bg-sector-phanbon" },
-          { href: "/admin/bai-viet/lopxe", label: "Lốp xe ô tô", list: alx, dot: "bg-sector-lopxe" },
-          { href: "/admin/bai-viet/satthep", label: "Tôn – sắt thép", list: ast, dot: "bg-sector-satthep" },
-        ].map((d) => (
-          <li key={d.href}>
-            <Link href={d.href} className="group flex h-full flex-col rounded-xl border border-hub-line bg-hub-paper p-5 transition-colors hover:border-hub-ink/20">
-              <span className="inline-flex items-center gap-2 text-[16px] font-semibold tracking-[-0.01em] text-hub-ink">
-                <span aria-hidden className={cn("size-2 rounded-full", d.dot)} /> {d.label}
-              </span>
-              <span className="mt-2 flex flex-wrap gap-1.5 text-[12px]">
-                <span className="rounded-full bg-hub-canvas px-2 py-0.5 tabular-nums text-hub-ink/70">{d.list.published} đã đăng</span>
-                {d.list.drafts > 0 && <span className="rounded-full bg-hub-marigold-soft px-2 py-0.5 tabular-nums text-[#7a5200]">{d.list.drafts} bản nháp</span>}
-              </span>
-              <span className="mt-auto inline-flex items-center gap-1 pt-4 text-sm font-medium text-hub-blue">
-                Viết & quản lý bài <ArrowUpRight className="size-4" aria-hidden />
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <ArticleDbCards />
 
       {/* live backend status (health + counts) */}
       <Suspense fallback={<div className="mt-12 h-48 animate-pulse rounded-xl bg-hub-canvas" />}>

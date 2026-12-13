@@ -30,27 +30,20 @@ import { NotifyCenter } from "./notify-center";
 // import { ContactUnreadBadge, useContactUnread } from "./contact-unread-badge";
 import { BrandText } from "@/components/shared/brand-text";
 import { BrandMark } from "@/components/shared/brand-mark";
+import { useAdminArticleCounts } from "@/hooks/use-admin-articles";
 
-type AdminNavCounts = {
-  phanbon: number;
-  lopxe: number;
-  satthep: number;
-};
 
 
 /** Notion-style admin shell with a sidebar: workspace · pages · product databases. */
-export function AdminShell({
-  articleCounts,
-  children,
-}: {
-  articleCounts: AdminNavCounts;
-  children: React.ReactNode;
-}) {
+export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = useAdminPathname();
   const [open, setOpen] = useState(false);
   // const unread = useContactUnread(); // CONTACT FORM PAUSED – stops polling the inbox
   // product totals from the admin API (drafts included) – the public list is published-only and cached
   const counts = useAdminProductTotals();
+  // article totals from the same browser query as the article screens (drafts included): a delete or a new
+  // article updates them at once – no cached server count that stays behind until the next full reload
+  const articleCounts = useAdminArticleCounts();
   const { username: user } = useAdminAuth();
   // eslint-disable-next-line react-hooks/set-state-in-effect -- close the mobile menu on navigation
   useEffect(() => setOpen(false), [pathname]);
@@ -189,7 +182,7 @@ export function AdminShell({
                 <Newspaper className="size-4 shrink-0" strokeWidth={1.8} aria-hidden />
                 <span className="flex-1">{d.label}</span>
                 <span aria-hidden className={cn("size-1.5 rounded-full", SECTOR_DOT[d.id])} />
-                <span className="text-[12px] tabular-nums text-hub-ink/45">{articleCounts[d.id]}</span>
+                <span className="text-[12px] tabular-nums text-hub-ink/45">{articleCounts[d.id]?.total ?? ""}</span>
               </Link>
             ))}
           </nav>
