@@ -8,22 +8,36 @@ import { usePathname } from "next/navigation";
 /**
  * Light splash when MOVING BETWEEN AREAS: hub ↔ fertilizer ↔ tyres ↔ steel.
  * - Not shown within one area (pages are near-instant thanks to prefetch and have their own skeletons).
- * - Only when the new page is NOT there after SHOW_AFTER_MS: a prefetched page (~0.1–0.3 s) opens straight away.
+ * - Shown on EVERY change of area (SPLASH_CONFIG.showAfterMs = 0). With showAfterMs > 0 it only appears when
+ *   the new page is not there after that delay (a prefetched page then opens straight away).
  *   It used to cover every cross-area click for ≥ 1.15 s + fade (≈ 1.4 s) even when the page was ready in 0.3 s –
  *   the "clicking a product is slow" complaint.
  * - Never for a detail page (product, article): the visitor wants what they clicked, not the area's logo.
- * - Once shown it stays MIN_MS: the intro plays to the end and the section name can be read, then a soft fade.
+ * - Once shown it stays SPLASH_CONFIG.minMs (the intro plays to the end), then fades out in fadeOutMs.
  * - prefers-reduced-motion: fade only, no movement.
  */
 export type SplashSection = "hub" | "phanbon" | "lopxe" | "satthep";
 export type SplashBrand = { prefix: string; name: string; sections: Record<SplashSection, { title: string; tagline: string }> };
 
-// once visible: the whole intro plays (wordmark ≈0.8 s, logo + section name done at ≈0.92 s – globals.css .splash-*)
-// and then stays readable ≈0.5 s before fading – 0.5 s used to cut it off before the section name appeared
-const MIN_MS = 1400;
-const SHOW_AFTER_MS = 250; // a page that is ready sooner opens without any splash
-const MAX_MS = 3200; // hard cap: never stuck, even if the target errors, 404s or keeps the same path
-const OUT_MS = 380; // = .splash[data-state="out"] in globals.css
+/* ───────────── CẤU HÌNH SPLASH (chỉnh ở đây) ─────────────
+ * SPLASH_CONFIG.minMs     – splash đứng trên màn hình ít nhất bao lâu (ms). Đoạn mở đầu (chữ → logo → tên ngành)
+ *                           chạy xong ở ≈920 ms, nên đặt từ 1000 trở lên để xem trọn. Thanh tiến trình chạy đúng bằng số này.
+ * SPLASH_CONFIG.showAfterMs – chờ bao lâu sau khi bấm mới hiện splash. 0 = LẦN NÀO chuyển ngành cũng hiện;
+ *                           ví dụ 250 = chỉ hiện khi trang mới chưa có sau 0,25 s (lúc có lúc không).
+ * SPLASH_CONFIG.fadeOutMs – thời gian mờ dần khi tắt.
+ * SPLASH_CONFIG.maxMs     – chốt an toàn: quá thời gian này splash tự tắt dù trang chưa xong (không bao giờ bị kẹt).
+ */
+export const SPLASH_CONFIG = {
+  minMs: 1000,
+  showAfterMs: 0,
+  fadeOutMs: 380,
+  maxMs: 3200,
+} as const;
+
+const MIN_MS = SPLASH_CONFIG.minMs;
+const SHOW_AFTER_MS = SPLASH_CONFIG.showAfterMs;
+const MAX_MS = Math.max(SPLASH_CONFIG.maxMs, SPLASH_CONFIG.minMs + 500);
+const OUT_MS = SPLASH_CONFIG.fadeOutMs;
 
 /** Product / article pages: opened directly, never behind the area splash. */
 const DETAIL = /^\/(?:(?:phanbon|lopxe|satthep)\/(?:san-pham|tin-tuc|gioi-thieu|dich-vu)|tin-tuc)\/[^/]+/;
@@ -81,6 +95,7 @@ export function RouteSplash({ brand }: { brand: SplashBrand }) {
   const request = useCallback(
     (to: SplashSection) => {
       cancelPending();
+      if (SHOW_AFTER_MS <= 0) return show(to); // always on a change of area
       const timer = window.setTimeout(() => {
         pending.current = null;
         if (sectionOf(location.pathname) !== to) show(to);
@@ -164,7 +179,7 @@ export function RouteSplash({ brand }: { brand: SplashBrand }) {
       aria-live="polite"
       data-state={leaving ? "out" : "in"}
       className="splash brand-dark fixed inset-0 z-[100] grid place-items-center overflow-hidden"
-      style={{ background: T.bg }}
+      style={{ background: T.bg, "--splash-min": `${MIN_MS}ms`, "--splash-out": `${OUT_MS}ms` } as React.CSSProperties}
     >
       <span className="sr-only">Đang mở {info.title}…</span>
       {/* soft glow behind the lockup */}
