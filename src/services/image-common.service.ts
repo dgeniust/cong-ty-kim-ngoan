@@ -48,6 +48,15 @@ export function createImageCommonService(t: ApiTransport) {
       form.append("image", image);
       return t.request<ImageCommon>({ method: "PUT", path: `${API_PREFIX}/admin/image_common/${seg(key)}`, body: form, auth: true, retry: false });
     },
+
+    /**
+     * Endpoint & Method: `DELETE /api/v1/admin/image_common/{key}` — "Xóa ảnh theo key" (Access JWT).
+     * Deletes the record, the current file and any file still waiting for clean-up on R2. Output: `204` (empty).
+     * Errors: 401, 404 (key does not exist), 422, 429, 500.
+     */
+    remove(key: string) {
+      return t.request<void>({ method: "DELETE", path: `${API_PREFIX}/admin/image_common/${seg(key)}`, auth: true, retry: false });
+    },
   };
 }
 

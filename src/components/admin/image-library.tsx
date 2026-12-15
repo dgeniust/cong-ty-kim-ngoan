@@ -12,7 +12,7 @@
  */
 import { useId, useRef, useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Copy, ImagePlus, Images, Loader2, RefreshCw, Search, Upload } from "lucide-react";
+import { Check, Copy, ImagePlus, Images, Loader2, RefreshCw, Search, Trash2, Upload } from "lucide-react";
 import { browserApi } from "@/lib/api/browser";
 import { isApiError } from "@/lib/api/errors";
 import { ACCEPTED_IMAGE_TYPES, MAX_IMAGE_BYTES } from "@/lib/api/constants";
@@ -22,6 +22,8 @@ import { rememberLocalPreview } from "@/lib/media/local-preview";
 import { getAccessToken } from "@/lib/auth/admin-auth";
 import { warmImagesAction } from "@/app/admin/actions";
 import type { ImageCommon } from "@/types/api";
+import { collectImageKeys } from "@/lib/image-common/keys";
+import { isWebContentKey, WEB_CONTENT } from "@/lib/common/registry";
 import { SmartImage } from "@/components/shared/smart-image";
 import { useImageKeyResolver } from "@/components/shared/image-key-context";
 import { useNotify } from "@/hooks/use-notify";
@@ -63,6 +65,27 @@ function afterImageSaved(saved: ImageCommon | undefined, file: File) {
   void getAccessToken()
     .then((token) => warmImagesAction(token, [saved.image_url]))
     .catch(() => {});
+}
+
+/**
+ * Where a key is used in the website content (Admin → Nội dung website), by section name – read fresh from the
+ * backend just before a delete, so the admin sees which pages would lose the picture. `null` = could not check.
+ */
+async function usagesOf(key: string): Promise<string[] | null> {
+  try {
+    const used: string[] = [];
+    for (let page = 1; page <= 20; page++) {
+      const res = await browserApi.common.list({ page, per_page: 100 }, { fresh: true });
+      for (const it of res.items) {
+        if (!collectImageKeys(it.value).has(key)) continue;
+        used.push(isWebContentKey(it.key) ? WEB_CONTENT[it.key].label : it.key);
+      }
+      if (page >= res.pages) break;
+    }
+    return used;
+  } catch {
+    return null;
+  }
 }
 
 function useImagePage(prefix: string, page: number) {
@@ -152,6 +175,7 @@ function ImageGrid({ prefix, page, onPage, onPick, selected }: { prefix: string;
   const keys = useImageKeyResolver();
   const [copied, setCopied] = useState("");
   const [replacing, setReplacing] = useState("");
+  const [deleting, setDeleting] = useState("");
 
   async function replace(key: string, file: File | undefined) {
     if (!file) return;
@@ -167,6 +191,34 @@ function ImageGrid({ prefix, page, onPage, onPick, selected }: { prefix: string;
       n.error("Chưa thay được ảnh", { description: err instanceof Error && !isApiError(err) ? err.message : uploadError(err) });
     } finally {
       setReplacing("");
+    }
+  }
+
+  async function remove(key: string) {
+    setDeleting(key);
+    try {
+      const used = await usagesOf(key);
+      const where =
+        used === null
+          ? "\n\nKhông kiểm tra được key này đang dùng ở đâu – nếu trang nào đang dùng, chỗ đó sẽ hiện “Chưa có ảnh”."
+          : used.length
+            ? `\n\n⚠ Key đang được dùng ở: ${used.join(", ")}.\nCác chỗ này sẽ hiện “Chưa có ảnh” cho tới khi bạn chọn ảnh khác.`
+            : "\n\nKey này không được dùng ở mục nào trong Nội dung website.";
+      if (!confirm(`Xóa vĩnh viễn ảnh có key “${key}”?${where}\n\nKhông hoàn tác được.`)) return;
+      try {
+        await browserApi.imageCommon.remove(key);
+      } catch (err) {
+        if (!(isApiError(err) && err.status === 404)) throw err; // already gone = done
+      }
+      keys?.forget(key);
+      // the last image of a page was deleted → show the previous page instead of an empty one
+      if (q.data?.items.length === 1 && page > 1) onPage(page - 1);
+      await qc.invalidateQueries({ queryKey: ["image-common"] });
+      n.success("Đã xóa ảnh", { description: key });
+    } catch (err) {
+      n.error("Chưa xóa được ảnh", { description: isApiError(err) ? err.message || "Thử lại sau." : "Kiểm tra mạng rồi thử lại." });
+    } finally {
+      setDeleting("");
     }
   }
 
@@ -207,6 +259,11 @@ function ImageGrid({ prefix, page, onPage, onPick, selected }: { prefix: string;
                     {replacing === it.key ? <Loader2 className="size-3.5 animate-spin" /> : <RefreshCw className="size-3.5" />} Thay ảnh
                     <input type="file" accept={ACCEPT} className="sr-only" disabled={!!replacing} onChange={(e) => replace(it.key, e.target.files?.[0])} />
                   </label>
+                )}
+                {!onPick && (
+                  <button type="button" onClick={() => remove(it.key)} disabled={!!deleting} className={cn(BTN_TEXT, "h-8 px-2 text-[13px] text-[#d1242f] hover:bg-[#d1242f]/10")} aria-label={`Xóa ảnh có key ${it.key}`}>
+                    {deleting === it.key ? <Loader2 className="size-3.5 animate-spin" /> : <Trash2 className="size-3.5" />} Xóa
+                  </button>
                 )}
               </div>
             </div>

@@ -98,3 +98,12 @@ Sau PUT, URL mới có tên object mới. Backend dọn file cũ sau khi lưu UR
 | 500 | Đọc lại ảnh theo key để xác nhận trạng thái khi gặp lỗi mạng hoặc R2. |
 
 Swagger có nhóm `image_common`, hiển thị trường chọn file trong POST và PUT. Backend cần cấu hình R2 hiện có và migration `0023_image_common` trước khi FE gọi các endpoint này.
+
+## Xóa ảnh theo key (bổ sung theo OpenAPI của backend)
+
+`DELETE /api/v1/admin/image_common/{key}` – cần access JWT. Xóa bản ghi, file hiện tại và file còn chờ dọn trên R2.
+Thành công trả `204` (body rỗng); key không tồn tại trả `404` (frontend coi như đã xóa).
+
+Frontend: `browserApi.imageCommon.remove(key)` (services/image-common.service.ts), nút **Xóa** trong Admin → Thư viện ảnh.
+Trước khi xóa, admin đọc Nội dung website và báo key đang được dùng ở mục nào; sau khi xóa, tag `image-common` được làm mới,
+các chỗ dùng key hiện “Chưa có ảnh”.
