@@ -82,6 +82,25 @@ export const siteContentSchema = z.object({
     })
     .default({ title: "Vườn thật, người thật", subtitle: "", items: [] }),
   contact: z.object({ title: text, subtitle: text, addressLabel: text }),
+  /**
+   * Text of the current home page sections (hero over the video, 01 crops, 02 plant doctor, 03 products, 07 news).
+   * Empty field = the page keeps its built-in text (lib/content/sections.ts). Saved values without this group stay valid.
+   */
+  sections: z
+    .object({
+      hero: z.object({ title: text, highlight: text, description: text, ctaLabel: text, ctaHref: text }),
+      crops: z.object({ title: text, highlight: text, lead: text }),
+      doctor: z.object({ title: text, highlight: text, lead: text }),
+      products: z.object({ title: text, highlight: text, lead: text }),
+      news: z.object({ title: text, highlight: text, lead: text }),
+    })
+    .default({
+      hero: { title: "", highlight: "", description: "", ctaLabel: "", ctaHref: "" },
+      crops: { title: "", highlight: "", lead: "" },
+      doctor: { title: "", highlight: "", lead: "" },
+      products: { title: "", highlight: "", lead: "" },
+      news: { title: "", highlight: "", lead: "" },
+    }),
   footer: z.object({ sloganLine1: text, sloganLine2: text, copyright: text, links: z.array(link) }),
 });
 

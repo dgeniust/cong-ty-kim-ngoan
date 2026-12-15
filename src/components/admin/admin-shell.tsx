@@ -18,6 +18,7 @@ import {
   Package,
   Settings2,
   X,
+  Images,
 } from "lucide-react";
 import { logout } from "@/lib/auth/admin-auth";
 import { useAdminAuth } from "@/hooks/use-admin-auth";
@@ -61,6 +62,7 @@ export function AdminShell({
     // saved in the backend (common key "web.settings")
     { href: "/admin/thong-tin-chung", label: "Thông tin chung", icon: Settings2 },
     { href: "/admin/noi-dung-web", label: "Nội dung website", icon: LayoutList },
+    { href: "/admin/thu-vien-anh", label: "Thư viện ảnh", icon: Images },
     { href: "/admin/danh-muc", label: "Danh mục sản phẩm", icon: FolderTree },
     { href: "/admin/tai-khoan", label: "Tài khoản", icon: KeyRound },
   ];

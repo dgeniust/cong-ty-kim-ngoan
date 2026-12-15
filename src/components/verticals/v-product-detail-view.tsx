@@ -8,6 +8,7 @@ import { CollapsibleContent } from "@/components/shared/collapsible-content";
 import { RichTextHtml } from "@/components/shared/rich-text/rich-text-html";
 import { Container } from "@/components/shared/container";
 import { Reveal } from "@/components/shared/reveal";
+import { ProductGallery } from "@/components/phanbon/catalog/product-gallery";
 import { ProductVisual } from "./product-visual";
 import { VPageHead } from "./v-page-head";
 import { VProductCard } from "./v-product-card";
@@ -53,10 +54,18 @@ export function VProductDetailView({
       />
 
       <Container className="grid gap-10 py-12 md:py-16 lg:grid-cols-2 lg:gap-16">
-        <div className="relative lg:sticky lg:top-28 lg:self-start">
-          <ProductVisual name={product.name} art={product.art} image={product.images?.[0]} preload sizes="(min-width: 1024px) 50vw, 100vw" className="animate-rise aspect-square" />
-          <ProductFlag flag={product.flag} className="absolute left-4 top-4" />
-        </div>
+        {/* every photo of the product (large photo + thumbnails, others pre-loaded), like the fertilizer page –
+            only the first one used to be shown. No photo → the product drawing. */}
+        {product.images?.length ? (
+          <div className="animate-rise lg:sticky lg:top-28 lg:self-start">
+            <ProductGallery images={product.images} alt={product.name} flag={product.flag} tone="vertical" />
+          </div>
+        ) : (
+          <div className="relative lg:sticky lg:top-28 lg:self-start">
+            <ProductVisual name={product.name} art={product.art} preload sizes="(min-width: 1024px) 50vw, 100vw" className="animate-rise aspect-square" />
+            <ProductFlag flag={product.flag} className="absolute left-4 top-4" />
+          </div>
+        )}
 
         {/* SHORT part: identity, key spec, short description, highlights, quote box */}
         <div>

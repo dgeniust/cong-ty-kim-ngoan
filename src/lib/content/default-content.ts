@@ -1,3 +1,4 @@
+import { PHANBON_SECTIONS } from "@/constants/phanbon-sections";
 import type { SiteContent } from "./schema";
 
 /**
@@ -118,6 +119,8 @@ export const defaultContent: SiteContent = {
     // TODO(client): add real stories in admin › Fertilizer content › Real gardens. Never publish sample stories.
     items: [],
   },
+  // text of the current page sections (empty in the admin = this text)
+  sections: PHANBON_SECTIONS,
   contact: {
     title: "Liên hệ ngay",
     subtitle: "Để được tư vấn và hỗ trợ tốt nhất!",

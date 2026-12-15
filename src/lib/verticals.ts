@@ -23,6 +23,8 @@ export type Vertical = {
   phone2?: string;
   /** Optional shop address of this sector (falls back to the company address) */
   address?: string;
+  /** Zalo link of this sector (Admin → Thông tin chung → Chuyên trang). Empty → the hub's Zalo (company.zalo). */
+  zalo?: string;
   seoTitle: string;
   seoDescription: string;
   themeColor: string;
@@ -130,3 +132,11 @@ export const sectorAddress = (v: Pick<Vertical, "address">, companyAddress: stri
 
 /** Every number of a sector (main line first). */
 export const sectorPhones = (v: Pick<Vertical, "phone" | "phone2">) => [v.phone, v.phone2].filter((p): p is string => !!p);
+
+/**
+ * Zalo link of a page: the sector's own link (lopxe / satthep / phanbon), else the hub's link (company.zalo).
+ * The hub ("Trang tổng") uses company.zalo directly.
+ */
+export function zaloOf(vertical: Pick<Vertical, "zalo"> | undefined, company: { zalo: string }): string {
+  return vertical?.zalo?.trim() || company.zalo;
+}

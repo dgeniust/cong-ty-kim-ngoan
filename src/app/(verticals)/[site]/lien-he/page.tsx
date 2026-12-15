@@ -9,7 +9,7 @@ import { VPageHead } from "@/components/verticals/v-page-head";
 
 // import { getProduct } from "@/lib/data/catalog"; // CONTACT FORM PAUSED
 import { resolveSite } from "@/lib/site-params";
-import { isCatalogSite, sectorPhones, telHref, sectorAddress } from "@/lib/verticals";
+import { isCatalogSite, sectorPhones, telHref, sectorAddress, zaloOf } from "@/lib/verticals";
 import { getSettings } from "@/lib/settings/server";
 import { Container } from "@/components/shared/container";
 import { siteNameFor } from "@/lib/site-name";
@@ -39,7 +39,7 @@ export default async function Contact({ params }: Props) {
 
   const rows: { icon: LucideIcon; label: string; value: string; href?: string }[] = [
     ...sectorPhones(vertical).map((p, i) => ({ icon: Phone, label: i ? "Điện thoại 2" : "Điện thoại", value: p, href: telHref(p) })),
-    { icon: MessageCircle, label: "Zalo", value: "Nhắn Zalo báo giá", href: COMPANY.zalo },
+    { icon: MessageCircle, label: "Zalo", value: "Nhắn Zalo báo giá", href: zaloOf(vertical, COMPANY) },
     ...(isRealEmail(COMPANY.email) ? [{ icon: Mail, label: "Email", value: COMPANY.email, href: `mailto:${COMPANY.email}` }] : []),
     { icon: MapPin, label: "Địa chỉ", value: sectorAddress(vertical, COMPANY.address) },
     { icon: Clock, label: "Giờ mở cửa", value: "07:00 – 17:00, tất cả các ngày" },
@@ -72,7 +72,7 @@ export default async function Contact({ params }: Props) {
         <div className="rounded-xl bg-v-raise p-6 md:p-10">
           <h2 className="text-h2 v-display mb-7 text-v-fg">{/* CONTACT FORM PAUSED – was "Gửi yêu cầu" */}Báo giá & tư vấn</h2>
           {/* CONTACT FORM PAUSED – bring back with: <VContactForm site={site} defaultMessage={contactPrefill(product?.name, sp["nhu-cau"], site)} /> */}
-          <ContactPaused phone={vertical.phone} zalo={COMPANY.zalo} className="text-v-fg" />
+          <ContactPaused phone={vertical.phone} zalo={zaloOf(vertical, COMPANY)} className="text-v-fg" />
         </div>
       </Container>
       <iframe

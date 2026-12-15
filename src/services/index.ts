@@ -8,6 +8,7 @@ import { createAuthService } from "./auth.service";
 import { createCategoryService } from "./category.service";
 import { createContactService } from "./contact.service";
 import { createCommonService } from "./common.service";
+import { createImageCommonService } from "./image-common.service";
 import { createNewsService } from "./news.service";
 import { createProductService } from "./product.service";
 import { createSystemService } from "./system.service";
@@ -25,6 +26,7 @@ export function createApi(transport: ApiTransport) {
     news: createNewsService(transport),
     contact: createContactService(transport),
     common: createCommonService(transport),
+    imageCommon: createImageCommonService(transport),
     system: createSystemService(transport),
   };
 }

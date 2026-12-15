@@ -6,3 +6,4 @@ export * from "./product.types";
 export * from "./news.types";
 export * from "./contact.types";
 export * from "./common-kv.types";
+export * from "./image-common.types";

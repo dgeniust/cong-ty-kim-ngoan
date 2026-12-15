@@ -12,6 +12,9 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { SiteContent } from "@/lib/content/schema";
 import { Field, Grid, IconSelect, ImageField, ListEditor, Section, StringListEditor } from "./fields";
+import { PHANBON_SECTIONS } from "@/constants/phanbon-sections";
+
+const EMPTY_HINT = "Để trống = giữ chữ đang hiện trên trang (chữ mờ trong ô)";
 
 export function ContentEditor({ initial, notice, history }: { initial: SiteContent } & RecordSlots) {
   const { username: user } = useAdminAuth();
@@ -48,7 +51,23 @@ export function ContentEditor({ initial, notice, history }: { initial: SiteConte
     });
   }
 
-  const { site, hero, products, crops, about, contact, footer, stories } = content;
+  const { site, hero, crops, about, footer, stories } = content;
+  const sections = content.sections;
+  /** edit one field of one page section (`sections.<block>.<field>`) */
+  const setSection =
+    <B extends keyof SiteContent["sections"]>(block: B, field: keyof SiteContent["sections"][B]) =>
+    (v: string) =>
+      setContent((c) => ({ ...c, sections: { ...c.sections, [block]: { ...c.sections[block], [field]: v } } }));
+  /** title + highlight + lead of a section heading, placeholders = the text the page shows today */
+  const headingFields = (block: "crops" | "doctor" | "products" | "news") => (
+    <div className="space-y-4">
+      <Grid>
+        <Field label="Tiêu đề" value={sections[block].title} placeholder={PHANBON_SECTIONS[block].title} onChange={setSection(block, "title")} />
+        <Field label="Chữ nổi bật (màu xanh, sau tiêu đề)" value={sections[block].highlight} placeholder={PHANBON_SECTIONS[block].highlight || "(không có)"} onChange={setSection(block, "highlight")} />
+      </Grid>
+      <Field label="Mô tả" multiline value={sections[block].lead} placeholder={PHANBON_SECTIONS[block].lead || "(không có)"} onChange={setSection(block, "lead")} hint={EMPTY_HINT} />
+    </div>
+  );
 
   return (
     <>
@@ -82,9 +101,9 @@ export function ContentEditor({ initial, notice, history }: { initial: SiteConte
         <Tabs defaultValue="site">
           <TabsList data-tour="content-tabs">
             <TabsTrigger value="site"><Info /> Thông tin chung</TabsTrigger>
-            <TabsTrigger value="hero"><ImageIcon /> Banner</TabsTrigger>
+            <TabsTrigger value="hero"><ImageIcon /> Đầu trang</TabsTrigger>
             <TabsTrigger value="features"><Sparkles /> Ưu điểm</TabsTrigger>
-            <TabsTrigger value="products"><Package /> Sản phẩm</TabsTrigger>
+            <TabsTrigger value="products"><Package /> Tiêu đề các khối</TabsTrigger>
             <TabsTrigger value="crops"><Sprout /> Cây trồng</TabsTrigger>
             <TabsTrigger value="stories"><Trees /> Vườn thật</TabsTrigger>
             <TabsTrigger value="about"><Leaf /> Về chúng tôi</TabsTrigger>
@@ -123,55 +142,26 @@ export function ContentEditor({ initial, notice, history }: { initial: SiteConte
 
           {/* ---------- Hero ---------- */}
           <TabsContent value="hero" className="space-y-4">
-            <Section title="Banner chính">
-              <p className="text-sm text-muted-foreground">
-                Slide 1 hiển thị trong khung vòm lớn ở giữa, slide 2 trong khung vòm nhỏ bên phải. Câu chữ viết tay của slide 1 là tiêu đề chính (H1) của trang.
-              </p>
-              <ListEditor
-                items={hero.slides}
-                min={1}
-                onChange={(v) => patch("hero", { slides: v })}
-                create={() => ({ ...hero.slides[0] })}
-                itemLabel={(s) => `${s.titleLine1} ${s.titleLine2}`}
-                addLabel="Thêm slide"
-                renderItem={(s, u) => (
-                  <div className="space-y-4">
-                    <Grid cols={3}>
-                      <Field label="Dòng nhỏ phía trên" value={s.eyebrow} onChange={(v) => u({ eyebrow: v })} />
-                      <Field label="Tiêu đề dòng 1" value={s.titleLine1} onChange={(v) => u({ titleLine1: v })} />
-                      <Field label="Tiêu đề dòng 2 (chữ lớn)" value={s.titleLine2} onChange={(v) => u({ titleLine2: v })} />
-                    </Grid>
-                    <Grid>
-                      <Field label="Câu chữ viết tay" multiline hint="Xuống dòng bằng Enter" value={s.tagline} onChange={(v) => u({ tagline: v })} />
-                      <Field label="Mô tả" multiline value={s.description} onChange={(v) => u({ description: v })} />
-                      <Field label="Nút – nhãn" value={s.ctaLabel} onChange={(v) => u({ ctaLabel: v })} />
-                      <Field label="Nút – liên kết" value={s.ctaHref} onChange={(v) => u({ ctaHref: v })} />
-                    </Grid>
-                    <ImageField label="Ảnh (nên dùng ảnh bao bì tách nền)" value={s.image} onChange={(v) => u({ image: v })} />
-                  </div>
-                )}
-              />
+            <Section title="Chữ trên video đầu trang" description="Tiêu đề chính (H1), mô tả và nút “xem sản phẩm” trên video. Video và ảnh sửa ở Nội dung website → “Ảnh & video trang Phân bón”.">
+              <div className="space-y-4">
+                <Grid>
+                  <Field label="Tiêu đề (chữ trắng)" value={sections.hero.title} placeholder={PHANBON_SECTIONS.hero.title} onChange={setSection("hero", "title")} />
+                  <Field label="Chữ nổi bật (màu vàng, sau tiêu đề)" value={sections.hero.highlight} placeholder={PHANBON_SECTIONS.hero.highlight} onChange={setSection("hero", "highlight")} />
+                </Grid>
+                <Field label="Mô tả" multiline value={sections.hero.description} placeholder={PHANBON_SECTIONS.hero.description} onChange={setSection("hero", "description")} />
+                <Grid>
+                  <Field label="Nút – nhãn" value={sections.hero.ctaLabel} placeholder={PHANBON_SECTIONS.hero.ctaLabel} onChange={setSection("hero", "ctaLabel")} />
+                  <Field label="Nút – liên kết" value={sections.hero.ctaHref} placeholder={PHANBON_SECTIONS.hero.ctaHref} onChange={setSection("hero", "ctaHref")} hint={EMPTY_HINT} />
+                </Grid>
+              </div>
             </Section>
-            <Section title="Số liệu dưới banner" description="Nên dùng số thật, ngắn gọn. Hiển thị tối đa 3 số.">
-              <ListEditor
-                items={hero.stats}
-                onChange={(v) => patch("hero", { stats: v })}
-                create={() => ({ value: "100+", label: "Mô tả" })}
-                itemLabel={(st) => `${st.value} ${st.label}`}
-                addLabel="Thêm số liệu"
-                renderItem={(st, u) => (
-                  <Grid>
-                    <Field label="Con số" value={st.value} onChange={(v) => u({ value: v })} />
-                    <Field label="Mô tả" value={st.label} onChange={(v) => u({ label: v })} />
-                  </Grid>
-                )}
-              />
-            </Section>
+            {/* the old slide banner (hero.slides, autoplay) is no longer shown on the site since the video hero –
+                its fields were removed here so the admin only edits what the page shows (data kept in the backend) */}
           </TabsContent>
 
           {/* ---------- Features ---------- */}
           <TabsContent value="features">
-            <Section title="Dải ưu điểm">
+            <Section title="Bốn cam kết" description="Hiện ở dải dưới cùng của video đầu trang (4 mục đầu).">
               <ListEditor
                 items={content.features}
                 onChange={(v) => set("features", v)}
@@ -189,46 +179,26 @@ export function ContentEditor({ initial, notice, history }: { initial: SiteConte
           </TabsContent>
 
           {/* ---------- Products ---------- */}
-          <TabsContent value="products">
-            <Section title="Sản phẩm">
+          <TabsContent value="products" className="space-y-4">
+            <Section title="03 · Sản phẩm" description="Tiêu đề khối sản phẩm trên trang chủ phân bón.">
               <p className="mb-4 rounded-lg bg-hub-sky-soft px-3 py-2 text-[13px] text-[#0b5394]">
-                Nhóm sản phẩm ở đầu trang và mục “03 Sản phẩm” giờ lấy <b>tự động từ Admin → Danh mục</b> (danh mục cha = nhóm,
-                danh mục con = các nút). Danh sách nhóm bên dưới chỉ hiện khi hệ thống chưa có danh mục nào.
+                Nhóm sản phẩm (ở video đầu trang và khối 03) lấy <b>tự động từ Admin → Danh mục</b>; thẻ sản phẩm lấy từ Admin → Sản phẩm.
               </p>
-              <Grid>
-                <Field label="Tiêu đề section" value={products.title} onChange={(v) => patch("products", { title: v })} />
-                <Field label="Mô tả section" value={products.subtitle} onChange={(v) => patch("products", { subtitle: v })} />
-              </Grid>
-              <ListEditor
-                items={products.items}
-                onChange={(v) => patch("products", { items: v })}
-                create={() => ({ title: "Nhóm sản phẩm mới", bullets: [], image: "", ctaLabel: "Xem chi tiết", ctaHref: "#lien-he" })}
-                itemLabel={(p) => p.title}
-                addLabel="Thêm nhóm sản phẩm"
-                renderItem={(p, u) => (
-                  <div className="space-y-4">
-                    <Grid cols={3}>
-                      <Field label="Tên nhóm" value={p.title} onChange={(v) => u({ title: v })} />
-                      <Field label="Nút – nhãn" value={p.ctaLabel} onChange={(v) => u({ ctaLabel: v })} />
-                      <Field label="Nút – liên kết" value={p.ctaHref} onChange={(v) => u({ ctaHref: v })} />
-                    </Grid>
-                    <Grid>
-                      <StringListEditor label="Danh sách" items={p.bullets} onChange={(v) => u({ bullets: v })} />
-                      <ImageField label="Ảnh" value={p.image} onChange={(v) => u({ image: v })} />
-                    </Grid>
-                  </div>
-                )}
-              />
+              {headingFields("products")}
+            </Section>
+            <Section title="02 · Bác sĩ cây trồng" description="Tiêu đề khối; vùng, triệu chứng và cách xử lý sửa ở Nội dung website → “Bác sĩ cây trồng”.">
+              {headingFields("doctor")}
+            </Section>
+            <Section title="07 · Kiến thức canh tác" description="Tiêu đề khối tin tức cuối trang chủ phân bón.">
+              {headingFields("news")}
             </Section>
           </TabsContent>
 
           {/* ---------- Crops ---------- */}
           <TabsContent value="crops">
-            <Section title="Cây trồng tiêu biểu">
-              <Grid>
-                <Field label="Tiêu đề section" value={crops.title} onChange={(v) => patch("crops", { title: v })} />
-                <Field label="Mô tả section" value={crops.subtitle} onChange={(v) => patch("crops", { subtitle: v })} />
-              </Grid>
+            <Section title="01 · Theo cây trồng" description="Tiêu đề khối và các cây (4 cây đầu hiện ở cột trái, tất cả cây ở khung ảnh bên phải).">
+              {headingFields("crops")}
+              <div className="h-4" />
               <ListEditor
                 items={crops.items}
                 onChange={(v) => patch("crops", { items: v })}
@@ -298,31 +268,27 @@ export function ContentEditor({ initial, notice, history }: { initial: SiteConte
               <ImageField label="Ảnh" value={about.image} onChange={(v) => patch("about", { image: v })} />
               <StringListEditor label="Đoạn văn" multiline items={about.paragraphs} onChange={(v) => patch("about", { paragraphs: v })} />
             </Section>
-            <Section title="Điểm nổi bật">
+            <Section title="Số liệu" description="Hiện trong khối Về chúng tôi (tối đa 3 số). Nên dùng số thật, ngắn gọn.">
               <ListEditor
-                items={about.highlights}
-                onChange={(v) => patch("about", { highlights: v })}
-                create={() => ({ icon: "Leaf", title: "Điểm mới" })}
-                itemLabel={(h) => h.title}
-                renderItem={(h, u) => (
+                items={hero.stats}
+                onChange={(v) => patch("hero", { stats: v })}
+                create={() => ({ value: "100+", label: "Mô tả" })}
+                itemLabel={(st) => `${st.value} ${st.label}`}
+                addLabel="Thêm số liệu"
+                renderItem={(st, u) => (
                   <Grid>
-                    <IconSelect value={h.icon} onChange={(v) => u({ icon: v })} />
-                    <Field label="Nội dung" value={h.title} onChange={(v) => u({ title: v })} />
+                    <Field label="Con số" value={st.value} onChange={(v) => u({ value: v })} />
+                    <Field label="Mô tả" value={st.label} onChange={(v) => u({ label: v })} />
                   </Grid>
                 )}
               />
             </Section>
+            {/* "Điểm nổi bật" (about.highlights) is not shown on the page any more – removed from the form */}
           </TabsContent>
 
           {/* ---------- Contact & Footer ---------- */}
           <TabsContent value="footer" className="space-y-4">
-            <Section title="Dải liên hệ" description="Số điện thoại & địa chỉ lấy từ tab Thông tin chung.">
-              <Grid cols={3}>
-                <Field label="Tiêu đề" value={contact.title} onChange={(v) => patch("contact", { title: v })} />
-                <Field label="Mô tả" value={contact.subtitle} onChange={(v) => patch("contact", { subtitle: v })} />
-                <Field label="Nhãn địa chỉ" value={contact.addressLabel} onChange={(v) => patch("contact", { addressLabel: v })} />
-              </Grid>
-            </Section>
+            {/* "Dải liên hệ" (contact.*) is not shown on the page any more – removed from the form */}
             <Section title="Footer">
               <Grid cols={3}>
                 <Field label="Slogan dòng 1" value={footer.sloganLine1} onChange={(v) => patch("footer", { sloganLine1: v })} />

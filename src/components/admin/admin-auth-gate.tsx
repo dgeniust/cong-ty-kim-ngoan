@@ -31,7 +31,7 @@ const log = logger("Phiên đăng nhập");
 const REFRESH_RETRY_MS = 2_000;
 /** Longest delay before visitors see a change when the refresh failed: the cache lifetime (lib/api/cache.ts). */
 function lifetimeLabel(resource: AdminResource): string {
-  const s = REVALIDATE[resource];
+  const s = resource === "image_common" ? REVALIDATE.imageCommon : REVALIDATE[resource];
   return s >= 86_400 ? `${Math.round(s / 86_400)} ngày` : s >= 3_600 ? `${Math.round(s / 3_600)} giờ` : `${Math.round(s / 60)} phút`;
 }
 

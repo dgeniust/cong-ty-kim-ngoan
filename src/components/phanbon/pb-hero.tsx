@@ -27,7 +27,10 @@ export function PbHero({
   hours,
   groups,
   features,
+  copy,
 }: {
+  /** words over the video – Admin → Nội dung trang phân bón → Banner (empty fields = built-in text) */
+  copy: { title: string; highlight: string; description: string; ctaLabel: string; ctaHref: string };
   /** Background video – common key "web.phanbon.media" (Admin → Nội dung website), default constants/phanbon-media.ts. */
   heroVideo: MediaVideoData;
   company: string;
@@ -69,9 +72,9 @@ export function PbHero({
               </p>
               <h1 id="hero-title" className="mt-6 text-display font-semibold !text-white">
                 <span className="sr-only">{company} – </span>
-                Phân bón, thuốc BVTV <span className="text-sun-300">đúng cho từng vườn</span>
+                {copy.title} {copy.highlight && <span className="text-sun-300">{copy.highlight}</span>}
               </h1>
-              <p className="mt-5 max-w-xl text-lead leading-relaxed text-white/85">Phân NPK, hữu cơ, vi sinh và thuốc bảo vệ thực vật cho cà phê, cao su, sầu riêng, tiêu, lúa, cây ăn trái và rau màu. Tư vấn đúng loại, giao tận vườn.</p>
+              {copy.description && <p className="mt-5 max-w-xl text-lead leading-relaxed text-white/85">{copy.description}</p>}
               <div className="mt-6 max-w-xl">
                 <HeroSearch />
               </div>
@@ -79,8 +82,8 @@ export function PbHero({
                 <a href={telHref(phone)} className="inline-flex h-12 items-center gap-2 rounded-full bg-sun-300 px-6 text-body font-semibold text-brand-950 transition-colors hover:bg-sun-200">
                   <Phone className="size-4" aria-hidden /> Liên hệ · <span className="tabular-nums">{phone}</span>
                 </a>
-                <Link href="/phanbon/san-pham" className="group inline-flex h-12 items-center gap-2 rounded-full px-5 text-body font-semibold text-white ring-1 ring-white/35 backdrop-blur-sm transition-colors hover:bg-white hover:text-brand-900">
-                  Xem tất cả sản phẩm <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
+                <Link href={resolveHref(copy.ctaHref)} className="group inline-flex h-12 items-center gap-2 rounded-full px-5 text-body font-semibold text-white ring-1 ring-white/35 backdrop-blur-sm transition-colors hover:bg-white hover:text-brand-900">
+                  {copy.ctaLabel} <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
                 </Link>
               </div>
               <ul className="mt-7 flex flex-col gap-2 text-small text-white/85 sm:flex-row sm:flex-wrap sm:gap-x-6">

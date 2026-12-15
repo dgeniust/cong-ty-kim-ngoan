@@ -8,7 +8,7 @@ import { getWebContent } from "@/lib/common/server";
 import type { CatalogCategory, CatalogContent, CatalogProduct, NewsItem } from "@/types/catalog";
 import { formatDate, formatOpeningHours } from "@/lib/format";
 import { getSettings } from "@/lib/settings/server";
-import { telHref, type Vertical, sectorAddress } from "@/lib/verticals";
+import { telHref, type Vertical, sectorAddress, zaloOf } from "@/lib/verticals";
 import { cn } from "@/lib/utils";
 import { Headline } from "./headline";
 import { MediaVideo } from "@/components/shared/media-video";
@@ -154,7 +154,7 @@ export async function SatThepHome({
       <section id="vat-tu-cua-ban" aria-labelledby="tinh-thep-title" className="scroll-mt-24 py-16 md:py-24">
         <Container>
           <VSectionHead id="tinh-thep-title" no="01" kicker="Danh sách vật tư" title={<Headline h={sec.tool} />} lead={sec.tool?.subtitle} />
-          <SteelCart calc={steelCalc} products={allProducts.map(cartUnit)} phone={vertical.phone} zalo={COMPANY.zalo} />
+          <SteelCart calc={steelCalc} products={allProducts.map(cartUnit)} phone={vertical.phone} zalo={zaloOf(vertical, COMPANY)} />
         </Container>
       </section>
 
@@ -361,7 +361,7 @@ export async function SatThepHome({
                 <Phone className="size-6" aria-hidden />
               </a>
               {/* CONTACT FORM PAUSED: was "Gửi bản vẽ, nhận báo giá" → contact form; drawings now go through Zalo */}
-              <a href={COMPANY.zalo} target="_blank" rel="noopener noreferrer" className="flex h-13 items-center justify-between gap-3 rounded-xl border border-white/20 px-5 text-body font-medium transition-colors hover:bg-white/10">
+              <a href={zaloOf(vertical, COMPANY)} target="_blank" rel="noopener noreferrer" className="flex h-13 items-center justify-between gap-3 rounded-xl border border-white/20 px-5 text-body font-medium transition-colors hover:bg-white/10">
                 Gửi bản vẽ qua Zalo <MessageCircle className="size-5" aria-hidden />
               </a>
             </div>

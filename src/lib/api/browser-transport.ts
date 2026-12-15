@@ -41,7 +41,7 @@ export function redirectToLogin(reason: "expired" | "required" = "expired") {
 /** Resource whose public pages change after a successful admin write (`null` = nothing public). */
 function writtenResource(req: ApiRequest): AdminResource | null {
   if ((req.method ?? "GET") === "GET") return null;
-  const m = req.path.match(/^\/api\/v1\/admin\/(products|categories|news|common)\b/);
+  const m = req.path.match(/^\/api\/v1\/admin\/(products|categories|news|common|image_common)\b/);
   return m ? (m[1] as AdminResource) : null;
 }
 

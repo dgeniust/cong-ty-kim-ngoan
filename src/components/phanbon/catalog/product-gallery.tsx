@@ -26,7 +26,34 @@ import { cn } from "@/lib/utils";
 
 const MAIN_SIZES = "(min-width: 1024px) 50vw, 100vw";
 
-export function ProductGallery({ images, alt, flag }: { images: string[]; alt: string; /** label badge, top-left of the main photo */ flag?: string }) {
+/** Colours per site: the fertilizer site's brand tokens, or the tyre / steel theme tokens (v-*). */
+const TONES = {
+  brand: {
+    frame: "rounded-lg bg-white ring-1 ring-brand-900/5",
+    thumb: "rounded-2xl bg-surface focus-visible:ring-brand-500",
+    active: "ring-2 ring-brand-700 ring-offset-2",
+  },
+  vertical: {
+    frame: "rounded-[var(--v-radius-lg,1rem)] bg-white ring-1 ring-v-line",
+    thumb: "rounded-[var(--v-radius,0.75rem)] bg-white ring-1 ring-v-line focus-visible:ring-v-accent",
+    active: "ring-2 ring-v-accent ring-offset-2",
+  },
+} as const;
+
+export function ProductGallery({
+  images,
+  alt,
+  flag,
+  tone = "brand",
+}: {
+  images: string[];
+  alt: string;
+  /** label badge, top-left of the main photo */
+  flag?: string;
+  /** colour set: "brand" (Phân bón) or "vertical" (Lốp xe / Sắt thép theme) */
+  tone?: keyof typeof TONES;
+}) {
+  const T = TONES[tone];
   const [active, setActive] = useState(0);
   // which large photos are mounted (requested) and which have finished loading
   const [warm, setWarm] = useState<Set<number>>(() => new Set([0]));
@@ -55,7 +82,7 @@ export function ProductGallery({ images, alt, flag }: { images: string[]; alt: s
   return (
     <div className="space-y-4 lg:sticky lg:top-28 lg:self-start">
       {/* white + object-contain: packshots are shown whole, like on the cards */}
-      <div className="relative aspect-square overflow-hidden rounded-lg bg-white ring-1 ring-brand-900/5">
+      <div className={cn("relative aspect-square overflow-hidden", T.frame)}>
         {/* placeholder while the active large photo is not ready yet: its thumbnail, blurred (already cached) */}
         {active !== 0 && !ready.has(active) && (
           <SmartImage src={images[active]} alt="" aria-hidden fill sizes="120px" className="scale-105 object-cover blur-md" />
@@ -92,8 +119,9 @@ export function ProductGallery({ images, alt, flag }: { images: string[]; alt: s
               aria-label={`Xem ảnh ${i + 1}`}
               aria-pressed={i === active}
               className={cn(
-                "relative aspect-square overflow-hidden rounded-2xl bg-surface outline-none transition focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2",
-                i === active ? "ring-2 ring-brand-700 ring-offset-2" : "opacity-60 hover:opacity-100",
+                "relative aspect-square overflow-hidden outline-none transition focus-visible:ring-2 focus-visible:ring-offset-2",
+                T.thumb,
+                i === active ? T.active : "opacity-60 hover:opacity-100",
               )}
             >
               <SmartImage src={src} alt={`${alt} – ảnh ${i + 1}`} fill sizes="120px" className="object-cover" />

@@ -1,5 +1,5 @@
 import { MessageCircle, Phone } from "lucide-react";
-import { sectorPhones, telHref, type Vertical } from "@/lib/verticals";
+import { sectorPhones, telHref, type Vertical, zaloOf } from "@/lib/verticals";
 import { cn } from "@/lib/utils";
 import { getSettings } from "@/lib/settings/server";
 
@@ -13,7 +13,7 @@ export async function VMobileBar({ vertical }: { vertical: Vertical }) {
       {/* spacer so the bar never covers the end of the page */}
       <div aria-hidden className="h-[calc(3.75rem+env(safe-area-inset-bottom))] lg:hidden" />
     <div className={cn("pb-safe fixed inset-x-0 bottom-0 z-40 grid gap-2 border-t border-v-line bg-v-bg/95 p-2 backdrop-blur-md lg:hidden", two ? "grid-cols-[2.75rem_1fr_1fr]" : "grid-cols-2")}>
-      <a href={COMPANY.zalo} target="_blank" rel="noopener noreferrer" aria-label="Zalo báo giá" className="flex h-11 items-center justify-center gap-2 rounded-lg bg-v-tint text-body font-medium text-v-on-tint">
+      <a href={zaloOf(vertical, COMPANY)} target="_blank" rel="noopener noreferrer" aria-label="Zalo báo giá" className="flex h-11 items-center justify-center gap-2 rounded-lg bg-v-tint text-body font-medium text-v-on-tint">
         <MessageCircle className="size-4" aria-hidden /> {!two && "Zalo báo giá"}
       </a>
       {phones.map((p) => (

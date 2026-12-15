@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { ImageLibraryPicker } from "./image-library";
 import { SmartImage } from "@/components/shared/smart-image";
 import { ICON_NAMES, getIcon } from "@/lib/icons";
 import { cn } from "@/lib/utils";
@@ -91,8 +92,9 @@ export function ImageField({ label, value, onChange }: { label: string; value: s
           {value && <SmartImage src={value} alt="Ảnh đã chọn" fill sizes="80px" className="object-cover" />}
         </div>
         <div className="flex-1 space-y-1.5">
-          <Input id={id} value={value} onChange={(e) => onChange(e.target.value)} placeholder="https://… hoặc /images/…" inputMode="url" />
-          <p className="text-xs text-muted-foreground">Dán đường dẫn ảnh (ảnh có sẵn trên website hoặc link ảnh công khai).</p>
+          <Input id={id} value={value} onChange={(e) => onChange(e.target.value)} placeholder="/images/… , https://… hoặc key ảnh" inputMode="url" spellCheck={false} />
+          <p className="text-xs text-muted-foreground">Đường dẫn ảnh có sẵn, link ảnh công khai, hoặc <b>key</b> của ảnh trong Thư viện ảnh (ảnh tải từ máy).</p>
+          <ImageLibraryPicker value={value} onPick={onChange} />
         </div>
       </div>
     </div>

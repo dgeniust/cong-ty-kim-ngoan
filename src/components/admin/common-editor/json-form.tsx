@@ -17,6 +17,8 @@
 import { useId, useState } from "react";
 import { ChevronDown, ChevronUp, Lock, Plus, Trash2 } from "lucide-react";
 import { SmartImage } from "@/components/shared/smart-image";
+import { IMAGE_FIELD } from "@/lib/image-common/keys";
+import { ImageLibraryPicker } from "../image-library";
 import { cn } from "@/lib/utils";
 import { BTN_TEXT } from "../notion-ui";
 import { labelOf } from "./labels";
@@ -25,7 +27,8 @@ type Json = string | number | boolean | null | Json[] | { [k: string]: Json };
 type Path = (string | number)[];
 
 const READONLY = new Set(["id", "icon", "kind", "zone", "spy"]);
-const IMAGE_KEY = /^(src|image|poster|firstFrame|logo|cover|photo|ogImage|img|background|thumbnail)$/i;
+// image fields = the same names the website resolves Thư viện ảnh keys in (lib/image-common/keys.ts)
+const IMAGE_KEY = IMAGE_FIELD;
 const IMAGE_VALUE = /^(\/|https?:\/\/).+\.(jpe?g|png|webp|avif|gif|svg)(\?.*)?$/i;
 const LONG_KEY = /^(lead|text|description|why|a|cause|note|caption|ctaNote|story|intro|body|quote|answer|content|alt)$/i;
 
@@ -132,10 +135,15 @@ function TextNode({ value, name, label, error, onChange }: { value: string; name
         {long ? (
           <textarea id={id} value={value} rows={Math.min(8, Math.max(2, Math.ceil(value.length / 90)))} onChange={(e) => onChange(e.target.value)} className={cn(INPUT, "resize-y leading-relaxed", error && "border-[#d1242f]")} />
         ) : (
-          <input id={id} value={value} onChange={(e) => onChange(e.target.value)} inputMode={image ? "url" : undefined} placeholder={image ? "https://… hoặc /images/…" : undefined} className={cn(INPUT, error && "border-[#d1242f]")} />
+          <input id={id} value={value} onChange={(e) => onChange(e.target.value)} inputMode={image ? "url" : undefined} spellCheck={image ? false : undefined} placeholder={image ? "/images/… , https://… hoặc key ảnh" : undefined} className={cn(INPUT, error && "border-[#d1242f]")} />
         )}
       </div>
-      {image && <p className="mt-1 text-xs text-hub-ink/45">Dán đường dẫn ảnh (ảnh có sẵn trên website hoặc link ảnh công khai).</p>}
+      {image && (
+        <div className="mt-1 space-y-1">
+          <p className="text-xs text-hub-ink/45">Đường dẫn ảnh có sẵn, link ảnh công khai, hoặc key của ảnh trong Thư viện ảnh (ảnh tải từ máy).</p>
+          <ImageLibraryPicker value={value} onPick={onChange} />
+        </div>
+      )}
       {error && <p className="mt-1 text-[13px] text-[#d1242f]">{error}</p>}
     </div>
   );

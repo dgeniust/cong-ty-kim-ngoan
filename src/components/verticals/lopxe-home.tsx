@@ -8,7 +8,7 @@ import type { CatalogCategory, CatalogContent, CatalogProduct, NewsItem } from "
 import { getWebContent } from "@/lib/common/server";
 import { formatDate, formatOpeningHours } from "@/lib/format";
 import { getSettings } from "@/lib/settings/server";
-import { sectorPhones, telHref, type Vertical, sectorAddress } from "@/lib/verticals";
+import { sectorPhones, telHref, type Vertical, sectorAddress, zaloOf } from "@/lib/verticals";
 import { cn } from "@/lib/utils";
 import { AutoCarousel } from "./auto-carousel";
 import { Headline } from "./headline";
@@ -338,7 +338,7 @@ export async function LopXeHome({
             </div>
             <div className="lg:col-span-5 lg:col-start-8">
               <div className="lg:sticky lg:top-28">
-                <TyreQuote phones={sectorPhones(vertical)} zalo={COMPANY.zalo} />
+                <TyreQuote phones={sectorPhones(vertical)} zalo={zaloOf(vertical, COMPANY)} />
               </div>
             </div>
           </div>
@@ -436,7 +436,7 @@ export async function LopXeHome({
                   <Phone className="size-6" aria-hidden />
                 </a>
               ))}
-              <a href={COMPANY.zalo} target="_blank" rel="noopener noreferrer" className="flex h-13 items-center justify-between gap-3 rounded-xl bg-v-tint px-5 text-body font-medium text-v-on-tint">
+              <a href={zaloOf(vertical, COMPANY)} target="_blank" rel="noopener noreferrer" className="flex h-13 items-center justify-between gap-3 rounded-xl bg-v-tint px-5 text-body font-medium text-v-on-tint">
                 Gửi ảnh hông lốp qua Zalo <MessageCircle className="size-5" aria-hidden />
               </a>
               {/* CONTACT FORM PAUSED: "Gửi yêu cầu báo giá" → contact form removed; hotline + Zalo above */}

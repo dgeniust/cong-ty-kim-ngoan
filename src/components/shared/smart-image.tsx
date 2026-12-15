@@ -3,6 +3,8 @@
 import { useState } from "react";
 import Image, { type ImageProps } from "next/image";
 import { BrandMark } from "./brand-mark";
+import { isImageKeyRef } from "@/lib/image-common/keys";
+import { useImageKeyResolver } from "./image-key-context";
 import { MEDIA_PREFIX } from "@/lib/media/url";
 import { isPublicBackendImage } from "@/lib/image-hosts";
 
@@ -25,7 +27,12 @@ import { isPublicBackendImage } from "@/lib/image-hosts";
  *  - any image that still FAILS (bucket outage, deleted file) → the same placeholder instead of the
  *    browser's broken-image icon / alt text. Client component for that reason.
  */
-export function SmartImage({ src, alt, onError, unoptimized: forceUnoptimized, ...props }: Omit<ImageProps, "src"> & { src: string | null | undefined }) {
+export function SmartImage({ src: rawSrc, alt, onError, unoptimized: forceUnoptimized, ...props }: Omit<ImageProps, "src"> & { src: string | null | undefined }) {
+  // An Image Common KEY (Admin → Thư viện ảnh) is not a path: the website receives links already resolved on the
+  // server; in the admin (forms, previews) the key is resolved in the browser. A key that cannot be resolved is
+  // shown as "no picture" – next/image would throw on it.
+  const keys = useImageKeyResolver();
+  const src = isImageKeyRef(rawSrc) ? (keys?.resolve(rawSrc.trim()) ?? "") : rawSrc;
   // remembers WHICH src failed and how often, so a new src (e.g. another gallery photo) is tried again
   const [failed, setFailed] = useState<{ src: string; times: number } | null>(null);
   const tries = failed && failed.src === src ? failed.times : 0;

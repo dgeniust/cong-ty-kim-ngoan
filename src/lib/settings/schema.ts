@@ -37,6 +37,8 @@ const verticalEditableSchema = z.object({
   phone,
   phone2: phone.or(z.literal("")).optional(),
   address: z.string().trim().max(200).optional(),
+  // own Zalo of the sector; empty = the hub's Zalo. .default: values saved before this field existed stay valid
+  zalo: url.default(""),
   seoTitle: text.min(10, "Tối thiểu 10 ký tự").max(100, "Tối đa 100 ký tự (Google thường chỉ hiện ~60–70)"),
   seoDescription: text.min(20, "Tối thiểu 20 ký tự").max(220, "Tối đa 220 ký tự (Google thường chỉ hiện ~160)"),
 });

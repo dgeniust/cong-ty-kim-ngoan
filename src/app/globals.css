@@ -109,17 +109,22 @@
   *   caption  labels, dates, captions        13px
   *   micro    tiny badges                    12px (smallest)
    * =================================================================== */
+  /*
+   * Heading line-heights are set for VIETNAMESE: in Be Vietnam Pro (bold) stacked marks (ắ ẳ ố …) reach 1.02em
+   * above the baseline. At 1.05–1.08 the marks of a second line touched the line above (e.g. "xem tận / mắt");
+   * ≥ 1.16 keeps ≥ 0.14em of air above them. Measured with canvas measureText on the actual font files.
+   */
   --text-display: clamp(2.5rem, 5.4vw, 4.5rem);
-  --text-display--line-height: 1.05;
+  --text-display--line-height: 1.16;
   --text-display--letter-spacing: -0.035em;
   --text-h1: clamp(2.25rem, 4.2vw, 3.5rem);
-  --text-h1--line-height: 1.08;
+  --text-h1--line-height: 1.18;
   --text-h1--letter-spacing: -0.03em;
   --text-h2: clamp(1.875rem, 3.1vw, 2.75rem);
-  --text-h2--line-height: 1.12;
+  --text-h2--line-height: 1.2;
   --text-h2--letter-spacing: -0.025em;
   --text-h3: clamp(1.5rem, 2.1vw, 1.875rem);
-  --text-h3--line-height: 1.2;
+  --text-h3--line-height: 1.25;
   --text-h3--letter-spacing: -0.02em;
   --text-h4: 1.25rem;
   --text-h4--line-height: 1.3;

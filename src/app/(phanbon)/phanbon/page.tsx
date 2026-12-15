@@ -1,3 +1,4 @@
+import { zaloOf } from "@/lib/verticals";
 import Link from "@/components/shared/link";
 import { EmptyText } from "@/components/shared/empty-notice";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
@@ -6,6 +7,7 @@ import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { BrandMarquee } from "@/components/phanbon/brand-marquee";
 import { HeroCropPanel, type HeroCrop } from "@/components/phanbon/hero-crop-panel";
 import { PbHero } from "@/components/phanbon/pb-hero";
+import { sectionText } from "@/lib/content/sections";
 import { fertilizerCategoryGroups } from "@/lib/products/category-groups";
 import { getFertilizerCategories } from "@/lib/categories/server";
 import { MediaVideo } from "@/components/shared/media-video";
@@ -44,6 +46,16 @@ import { BrandText } from "@/components/shared/brand-text";
 
 const toLabel = (p: Product): LabelProduct => ({ slug: p.slug, name: p.name, categorySlug: p.categorySlug, categoryName: p.categoryName, shortDescription: p.shortDescription, images: p.images, ingredients: p.ingredients, crops: p.crops, packing: p.packing, flag: p.flag, featured: p.featured, isNew: p.isNew });
 
+/** Section title from the admin: the title, then the highlighted words (if any) in the accent colour. */
+function Highlighted({ t, brand }: { t: { title: string; highlight: string }; brand?: boolean }) {
+  return (
+    <>
+      {brand ? <BrandText text={t.title} /> : t.title}
+      {t.highlight && <> <span className="text-brand-600">{t.highlight}</span></>}
+    </>
+  );
+}
+
 function SectionHead({ id, no, kicker, title, lead, action }: { id: string; no: string; kicker: string; title: React.ReactNode; lead?: string; action?: React.ReactNode }) {
   return (
     <Reveal className="mb-10 text-brand-900 md:mb-14">
@@ -68,7 +80,9 @@ export default async function HomePage() {
   const [products, categories] = await Promise.all([getFertilizerProducts(), getFertilizerCategories()]);
   const featured = [...products].sort((a, b) => Number(!!b.featured) - Number(!!a.featured)).slice(0, 6);
   const news = await getFertilizerArticles("tin-tuc");
-  const { COMPANY } = await getSettings();
+  const { COMPANY, VERTICALS } = await getSettings();
+  const zalo = zaloOf(VERTICALS.phanbon, COMPANY);
+  const sx = sectionText(content.sections);
   const crops: HeroCrop[] = content.crops.items.map((c) => ({ key: cropKey(c.name), name: c.name, description: c.description, image: c.image }));
   const [lead, ...rest] = news.slice(0, 4);
   // product groups = backend categories ONLY (GET /api/v1/categories). The admin-written sample groups
@@ -87,6 +101,7 @@ export default async function HomePage() {
         hours={formatOpeningHours(COMPANY.openingHours)}
         groups={groups}
         features={content.features}
+        copy={sx.hero}
       />
 
       {/* 01. By crop – distributors + crop photo with suggestions (moved down from the old hero) */}
@@ -96,9 +111,9 @@ export default async function HomePage() {
             <Reveal>
               <Kicker no="01" className="text-brand-900">Theo cây trồng</Kicker>
               <h2 id="theo-cay-title" className="mt-7 text-h1 font-semibold text-brand-900">
-                Chọn cây của vườn, <span className="text-brand-600">xem phân hợp</span>
+                {sx.crops.title} {sx.crops.highlight && <span className="text-brand-600">{sx.crops.highlight}</span>}
               </h2>
-              <p className="mt-4 text-lead leading-relaxed text-ink-muted">Bấm vào cây đang trồng để xem ảnh vườn và ba sản phẩm thường dùng cho cây đó. Lựa chọn được ghi nhớ cho lần sau.</p>
+              {sx.crops.lead && <p className="mt-4 text-lead leading-relaxed text-ink-muted">{sx.crops.lead}</p>}
             </Reveal>
             <BrandMarquee label="Phân phối chính hãng các nhãn" />
             <ul className="mt-7 grid grid-cols-2 gap-3">
@@ -121,10 +136,10 @@ export default async function HomePage() {
             id="bac-si-title"
             no="02"
             kicker="Bác sĩ cây trồng"
-            title="Cây có dấu hiệu lạ? Xem nguyên nhân trong 2 bước"
-            lead="Chọn chỗ cây đang bị và dấu hiệu giống nhất để xem nguyên nhân thường gặp, cách xử lý và loại phân, thuốc phù hợp."
+            title={<Highlighted t={sx.doctor} />}
+            lead={sx.doctor.lead}
           />
-          <PlantDoctor data={plantDoctor} phone={site.phone} zalo={COMPANY.zalo} categorySlugs={categories.map((c) => c.slug)} />
+          <PlantDoctor data={plantDoctor} phone={site.phone} zalo={zalo} categorySlugs={categories.map((c) => c.slug)} />
         </Container>
       </section>
 
@@ -135,8 +150,8 @@ export default async function HomePage() {
             id="san-pham-title"
             no="03"
             kicker="Sản phẩm"
-            title="Đọc bao phân trước khi mua"
-            lead="Mỗi thẻ là nhãn bao thu gọn: tỉ lệ đạm – lân – kali, cây phù hợp và quy cách đóng bao."
+            title={<Highlighted t={sx.products} />}
+            lead={sx.products.lead}
           />
           <div className="grid gap-10 lg:grid-cols-12 lg:gap-8">
             <nav aria-label="Nhóm sản phẩm" className="lg:col-span-3">
@@ -230,7 +245,7 @@ export default async function HomePage() {
       {/* 05. Real gardens, real people */}
       <section id="vuon-that" aria-labelledby="vuon-that-title" data-garden="1" className={cn(SECTION_BG.ivory, "scroll-mt-24 py-20 md:py-28")}>
         <Container>
-          <RealGardens stories={content.stories} zalo={COMPANY.zalo} no="05" />
+          <RealGardens stories={content.stories} zalo={zalo} no="05" />
         </Container>
       </section>
 
@@ -304,7 +319,8 @@ export default async function HomePage() {
               id="tin-tuc-title"
               no="07"
               kicker="Kiến thức canh tác"
-              title={<BrandText text="Kỹ thuật từ đội ngũ Kim Ngoan" />}
+              title={<Highlighted t={sx.news} brand />}
+              lead={sx.news.lead || undefined}
               action={
                 <Button asChild variant="outline">
                   <Link href="/phanbon/tin-tuc">

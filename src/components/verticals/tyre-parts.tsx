@@ -4,6 +4,8 @@ import type { CatalogProduct } from "@/types/catalog";
 import type { TyreTier } from "@/constants/vertical-extras";
 import { telHref } from "@/lib/verticals";
 import { cn } from "@/lib/utils";
+import { SmartImage } from "@/components/shared/smart-image";
+import { ProductVisual } from "./product-visual";
 
 const spec = (p: CatalogProduct, name: string) => p.specs.find((s) => s.name === name)?.value ?? "";
 /** “91 (615 kg)” → { code: "91", detail: "615 kg" } */
@@ -13,53 +15,55 @@ const split = (v: string) => {
 };
 
 /**
- * Tyre spec label (instead of a repeated wheel drawing): the size printed large as on the sidewall,
- * load + speed index (e.g. 91V) in orange, then 3 lines explaining them.
+ * Tyre card of the "Lốp được hỏi nhiều" carousel: the product photo (whole tyre on white), then load + speed index
+ * (e.g. 91V) and the 3 spec lines WHEN the product has them, name, short text. The card used to have no photo at
+ * all and the spec block was empty for products without those specs – the carousel showed blank cards.
  */
 export function TyreLabel({ product: p, href }: { product: CatalogProduct; href: string }) {
   const load = split(spec(p, "Chỉ số tải"));
   const speed = split(spec(p, "Chỉ số tốc độ"));
   const structure = spec(p, "Kết cấu");
-  // TODO(BE): restore together with the commented-out UI that uses it
-  // const size = p.keySpec.replace(/\s*A\/T$/, "");
+  const rows = [
+    ["Tải tối đa / lốp", load.detail],
+    ["Tốc độ tối đa", speed.detail],
+    ["Kết cấu", structure],
+  ].filter(([, v]) => v);
   return (
-    <article className="group relative flex h-full flex-col rounded-2xl border-t-4 border-v-spark bg-v-raise p-5 ring-1 ring-v-line transition-shadow duration-300 hover:shadow-[0_12px_32px_-14px_rgb(0_0_0/0.28)]">
-      <p className="flex items-center justify-between gap-3 text-caption">
-        {/* TODO(BE): <span className="font-semibold uppercase tracking-[0.12em] text-v-fg">{p.brand}</span> */}
-        {/* TODO(BE): {(p.featured || p.isNew) && <span className="rounded-full bg-v-pill px-2 py-0.5 text-micro font-semibold text-v-on-pill">{p.isNew ? "Mới" : "Bán chạy"}</span>} */}
-      </p>
-      <p className="mt-5 flex flex-wrap items-baseline gap-x-2 gap-y-1 font-semibold tabular-nums leading-none tracking-[-0.03em] text-v-fg">
-        {/* TODO(BE): <span className="text-h3 whitespace-nowrap">{size}</span> */}
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border-t-4 border-v-spark bg-v-raise ring-1 ring-v-line transition-shadow duration-300 hover:shadow-[0_12px_32px_-14px_rgb(0_0_0/0.28)]">
+      <div className="relative aspect-[4/3] bg-white">
+        {p.images?.[0] ? (
+          <SmartImage src={p.images[0]} alt={p.name} fill sizes="290px" className="v-hover-zoom object-contain p-4" />
+        ) : (
+          <ProductVisual name={p.name} art={p.art} className="absolute inset-0" />
+        )}
         {load.code && speed.code && (
-          <span className="text-body text-v-accent">
+          <span className="absolute right-3 top-3 rounded-full bg-v-pill px-2.5 py-0.5 text-caption font-semibold tabular-nums text-v-on-pill">
             {load.code}
             {speed.code}
           </span>
         )}
-      </p>
-      <dl className="mt-5 space-y-1.5 border-t border-v-line pt-4 text-caption">
-        {[
-          ["Tải tối đa / lốp", load.detail],
-          ["Tốc độ tối đa", speed.detail],
-          ["Kết cấu", structure],
-        ]
-          .filter(([, v]) => v)
-          .map(([k, v]) => (
-            <div key={k} className="flex justify-between gap-3">
-              <dt className="text-v-mute">{k}</dt>
-              <dd className="truncate text-right font-medium text-v-fg">{v}</dd>
-            </div>
-          ))}
-      </dl>
-      <h3 className="mt-4 text-body font-semibold leading-snug text-v-fg">
-        <Link href={href} className="after:absolute after:inset-0 after:rounded-2xl after:content-[''] group-hover:text-v-accent">
-          {p.name}
-        </Link>
-      </h3>
-      <p className="mt-1 line-clamp-2 text-small text-v-mute">{p.shortDescription}</p>
-      <span aria-hidden className="mt-auto inline-flex items-center gap-1 pt-4 text-small font-semibold text-v-accent">
-        Xem chi tiết <ArrowUpRight className="size-4 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-      </span>
+      </div>
+      <div className="flex flex-1 flex-col p-5">
+        {rows.length > 0 && (
+          <dl className="mb-4 space-y-1.5 border-b border-v-line pb-4 text-caption">
+            {rows.map(([k, v]) => (
+              <div key={k} className="flex justify-between gap-3">
+                <dt className="text-v-mute">{k}</dt>
+                <dd className="truncate text-right font-medium text-v-fg">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        <h3 className="text-body font-semibold leading-snug text-v-fg">
+          <Link href={href} className="after:absolute after:inset-0 after:rounded-2xl after:content-[''] group-hover:text-v-accent">
+            {p.name}
+          </Link>
+        </h3>
+        <p className="mt-1 line-clamp-2 text-small text-v-mute">{p.shortDescription}</p>
+        <span aria-hidden className="mt-auto inline-flex items-center gap-1 pt-4 text-small font-semibold text-v-accent">
+          Xem chi tiết <ArrowUpRight className="size-4 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+        </span>
+      </div>
     </article>
   );
 }

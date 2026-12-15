@@ -8,7 +8,7 @@ import { JsonLd } from "@/components/shared/json-ld";
 import { SectorSwitcher } from "@/components/shared/sector-switcher";
 import { absoluteUrl } from "@/lib/site";
 import { resolveSite, siteStaticParams } from "@/lib/site-params";
-import { isCatalogSite, sectorAddress } from "@/lib/verticals";
+import { isCatalogSite, sectorAddress, zaloOf } from "@/lib/verticals";
 import { getSettings } from "@/lib/settings/server";
 import { socialMeta } from "@/lib/seo";
 import { siteNameFor } from "@/lib/site-name";
@@ -67,7 +67,7 @@ export default async function VerticalLayout({ children, params }: { children: R
       </main>
       <VFooter vertical={vertical} />
       <VMobileBar vertical={vertical} />
-      <BackToTop className="bg-v-card text-v-fg" zalo={COMPANY.zalo} facebook={COMPANY.facebook} />
+      <BackToTop className="bg-v-card text-v-fg" zalo={zaloOf(vertical, COMPANY)} facebook={COMPANY.facebook} />
     </div>
   );
 }

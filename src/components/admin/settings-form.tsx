@@ -147,7 +147,7 @@ export function SettingsForm({ initial, notice, history }: { initial: SiteSettin
 
         <Card tour="settings-social" title="Mạng xã hội">
           <Grid>
-            <TextField label="Link Zalo" value={c.zalo} onChange={setC("zalo")} error={errors["company.zalo"]} placeholder="https://zalo.me/..." />
+            <TextField label="Link Zalo – trang tổng" value={c.zalo} onChange={setC("zalo")} error={errors["company.zalo"]} placeholder="https://zalo.me/..." hint="Nút Zalo của landing tổng; chuyên trang nào để trống Zalo riêng cũng dùng link này" />
             <TextField label="Link Facebook" value={c.facebook} onChange={setC("facebook")} error={errors["company.facebook"]} placeholder="https://facebook.com/..." />
           </Grid>
         </Card>
@@ -182,6 +182,7 @@ export function SettingsForm({ initial, notice, history }: { initial: SiteSettin
             </Grid>
             <Grid>
               <TextField label="Số điện thoại thứ 2" type="tel" value={v.phone2 ?? ""} onChange={setV("phone2")} error={vErr("phone2")} hint="Không bắt buộc – hiện cạnh số chính ở liên hệ, footer" />
+              <TextField label="Link Zalo riêng của ngành" value={v.zalo ?? ""} onChange={setV("zalo")} error={vErr("zalo")} placeholder="https://zalo.me/..." hint="Mọi nút Zalo của chuyên trang này. Để trống thì dùng Zalo trang tổng" />
             </Grid>
             <TextField label="Địa chỉ riêng của ngành" value={v.address ?? ""} onChange={setV("address")} error={vErr("address")} hint="Để trống thì dùng địa chỉ công ty" />
             <Grid>

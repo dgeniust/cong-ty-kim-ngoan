@@ -15,12 +15,14 @@ export const CACHE_TAGS = {
   news: "news",
   /** Website content stored as key/value in `/api/v1/common` (lib/common). */
   common: "common",
+  /** Image links by key (`/api/v1/image_common`), used by website content fields that hold a key (lib/image-common). */
+  imageCommon: "image-common",
 } as const;
 
 export type CacheTag = (typeof CACHE_TAGS)[keyof typeof CACHE_TAGS];
 
 /** Backend resources the admin writes; each maps to the public cache tags it changes. */
-export type AdminResource = "categories" | "products" | "news" | "common";
+export type AdminResource = "categories" | "products" | "news" | "common" | "image_common";
 
 /**
  * How a tag is invalidated after a save:
@@ -38,6 +40,9 @@ export const INVALIDATION_PROFILE: Record<AdminResource, "max" | { expire: numbe
   products: "max",
   news: { expire: 0 },
   common: "max",
+  // a replaced image gets a NEW url and the backend deletes the old file: a stale page would show a dead image,
+  // so the next visitor waits for the rebuild (rare action, cheap rebuild)
+  image_common: { expire: 0 },
 };
 
 export const REVALIDATE = {
@@ -54,6 +59,8 @@ export const REVALIDATE = {
    * tag stale with the "max" profile (stale-while-revalidate). The lifetime only bounds edits made outside this website.
    */
   common: 86_400,
+  /** 1 day, like `common`: freshness comes from the upload/replace in the admin, which expires the tag at once. */
+  imageCommon: 86_400,
 } as const;
 
 /**
@@ -65,4 +72,5 @@ export const TAGS_TO_INVALIDATE: Record<AdminResource, CacheTag[]> = {
   products: [CACHE_TAGS.products],
   news: [CACHE_TAGS.news],
   common: [CACHE_TAGS.common],
+  image_common: [CACHE_TAGS.imageCommon],
 };

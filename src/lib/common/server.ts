@@ -32,6 +32,8 @@ import { logger } from "@/lib/logger";
 import type { CommonItem } from "@/types/api";
 import { fallbackOf, schemaOf, WEB_CONTENT, type WebContentKey, type WebContentValue } from "./registry";
 import { emptyLike, mergeWithDefault } from "./shape";
+import { applyImageKeys, collectImageKeys } from "@/lib/image-common/keys";
+import { lookupImageKeys } from "@/lib/image-common/server";
 import type { AdminContentState, ContentState } from "./state";
 
 const log = logger("Nội dung");
@@ -149,10 +151,25 @@ function resolveKey(key: WebContentKey, item: CommonItem | undefined): Resolved 
   return resolved;
 }
 
+/**
+ * Image Common keys used anywhere in the website content (image fields holding a key instead of a path – Admin →
+ * Thư viện ảnh), resolved ONCE per render for every group together: one batched request, or none at all when no
+ * field uses a key (the default: static images of the website).
+ */
+const getImageKeyUrls = cache(async (): Promise<Map<string, string> | null> => {
+  const store = await getStore(false);
+  const keys = new Set<string>();
+  for (const key of Object.keys(WEB_CONTENT) as WebContentKey[]) collectImageKeys(resolveKey(key, store?.items.get(key)).value, keys);
+  return keys.size ? lookupImageKeys(keys) : null;
+});
+
 /** One copy per request: the memoised value is shared between requests and must not be mutated by a page. */
 const getPublicValue = cache(async (key: WebContentKey): Promise<unknown> => {
   const store = await getStore(false);
-  return structuredClone(resolveKey(key, store?.items.get(key)).value);
+  const value = resolveKey(key, store?.items.get(key)).value;
+  const urls = await getImageKeyUrls();
+  // applyImageKeys returns a new tree (no shared object is mutated); without keys a plain copy is enough
+  return urls ? applyImageKeys(value, urls) : structuredClone(value);
 });
 
 /** Content of one group for the website. */

@@ -8,7 +8,7 @@ import { Logo } from "@/components/shared/logo";
 import type { SiteContent } from "@/lib/content/schema";
 import { getSettings } from "@/lib/settings/server";
 import { resolveHref } from "@/lib/site";
-import { telHref } from "@/lib/verticals";
+import { telHref, zaloOf } from "@/lib/verticals";
 import { cn } from "@/lib/utils";
 import { FacebookIcon } from "@/components/shared/social-icons";
 import { BrandText } from "@/components/shared/brand-text";
@@ -26,7 +26,8 @@ const SOCIAL = "grid size-11 place-items-center rounded-full bg-white/10 text-wh
  * night-green background: brand + address, links, Google map, call block; orchard hills along the bottom. Data comes from the CMS (site, footer).
  */
 export async function PbFooter({ site, footer }: { site: SiteContent["site"]; footer: SiteContent["footer"] }) {
-  const { COMPANY } = await getSettings();
+  const { COMPANY, VERTICALS } = await getSettings();
+  const zalo = zaloOf(VERTICALS.phanbon, COMPANY);
   return (
     <footer className="brand-dark theme-pb relative isolate overflow-hidden bg-brand-900 text-white/70">
       <div className="mx-auto grid max-w-[1280px] gap-x-10 gap-y-12 px-5 pb-10 pt-16 sm:grid-cols-2 sm:px-8 lg:grid-cols-[1.3fr_0.7fr_1.5fr_auto] lg:px-12 lg:pt-20">
@@ -62,9 +63,9 @@ export async function PbFooter({ site, footer }: { site: SiteContent["site"]; fo
                 </a>
               </li>
             )}
-            {COMPANY.zalo && (
+            {zalo && (
               <li>
-                <a href={COMPANY.zalo} target="_blank" rel="noopener noreferrer" aria-label="Zalo Kim Ngoan" className={cn(SOCIAL, "text-[11px] font-bold tracking-tight")}>
+                <a href={zalo} target="_blank" rel="noopener noreferrer" aria-label="Zalo Kim Ngoan" className={cn(SOCIAL, "text-[11px] font-bold tracking-tight")}>
                   Zalo
                 </a>
               </li>

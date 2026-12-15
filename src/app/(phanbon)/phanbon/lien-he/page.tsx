@@ -1,3 +1,4 @@
+import { zaloOf } from "@/lib/verticals";
 import { getSettings } from "@/lib/settings/server";
 import { isRealEmail } from "@/constants/legal";
 import type { Metadata } from "next";
@@ -34,7 +35,8 @@ export default async function ContactPage() {
   // const [{ site }, sp] = await Promise.all([getContent(), searchParams]);
   // const product = sp["san-pham"] ? await getFertilizerProduct(sp["san-pham"]) : undefined;
   const { site } = await getContent();
-  const { COMPANY } = await getSettings();
+  const { COMPANY, VERTICALS } = await getSettings();
+  const zalo = zaloOf(VERTICALS.phanbon, COMPANY);
   const companyName = COMPANY.legalName;
 
   const info = [
@@ -92,7 +94,7 @@ export default async function ContactPage() {
           {/* CONTACT FORM PAUSED – bring back with:
           <p className="mb-8 mt-2 text-body text-ink-muted">Các ô có dấu * là bắt buộc.</p>
           <ContactForm defaultMessage={contactPrefill(product?.name, sp["nhu-cau"], "phanbon")} /> */}
-          <ContactPaused phone={site.phone} zalo={COMPANY.zalo} className="mt-6 text-brand-900" />
+          <ContactPaused phone={site.phone} zalo={zalo} className="mt-6 text-brand-900" />
         </section>
       </Container>
 

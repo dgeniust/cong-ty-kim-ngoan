@@ -8,15 +8,23 @@ import { usePathname } from "next/navigation";
 /**
  * Light splash when MOVING BETWEEN AREAS: hub ↔ fertilizer ↔ tyres ↔ steel.
  * - Not shown within one area (pages are near-instant thanks to prefetch and have their own skeletons).
- * - Appears on link click / back navigation and hides once the new page is in, after at least MIN_MS so it never flashes.
+ * - Only when the new page is NOT there after SHOW_AFTER_MS: a prefetched page (~0.1–0.3 s) opens straight away.
+ *   It used to cover every cross-area click for ≥ 1.15 s + fade (≈ 1.4 s) even when the page was ready in 0.3 s –
+ *   the "clicking a product is slow" complaint.
+ * - Never for a detail page (product, article): the visitor wants what they clicked, not the area's logo.
+ * - Once shown it stays MIN_MS so it never flashes.
  * - prefers-reduced-motion: fade only, no movement.
  */
 export type SplashSection = "hub" | "phanbon" | "lopxe" | "satthep";
 export type SplashBrand = { prefix: string; name: string; sections: Record<SplashSection, { title: string; tagline: string }> };
 
-const MIN_MS = 1150; // long enough for the full logo animation (~1 s)
+const MIN_MS = 500; // once visible: long enough not to flash
+const SHOW_AFTER_MS = 250; // a page that is ready sooner opens without any splash
 const MAX_MS = 2500; // hard cap: never stuck, even if the target errors, 404s or keeps the same path
 const OUT_MS = 260;
+
+/** Product / article pages: opened directly, never behind the area splash. */
+const DETAIL = /^\/(?:(?:phanbon|lopxe|satthep)\/(?:san-pham|tin-tuc|gioi-thieu|dich-vu)|tin-tuc)\/[^/]+/;
 
 function sectionOf(pathname: string): SplashSection | "admin" | null {
   const seg = pathname.split("/")[1] ?? "";
@@ -33,6 +41,8 @@ export function RouteSplash({ brand }: { brand: SplashBrand }) {
   const started = useRef(0);
   const timers = useRef<number[]>([]);
   const current = useRef(sectionOf(pathname));
+  /** splash requested on click, shown only if the page is still not there after SHOW_AFTER_MS */
+  const pending = useRef<{ to: SplashSection; timer: number } | null>(null);
 
   const clear = () => {
     timers.current.forEach((t) => window.clearTimeout(t));
@@ -52,6 +62,10 @@ export function RouteSplash({ brand }: { brand: SplashBrand }) {
       }, delay),
     );
   }, []);
+  const cancelPending = () => {
+    if (pending.current) window.clearTimeout(pending.current.timer);
+    pending.current = null;
+  };
   const show = useCallback(
     (to: SplashSection) => {
       clear();
@@ -62,6 +76,18 @@ export function RouteSplash({ brand }: { brand: SplashBrand }) {
     },
     [hide],
   );
+  const request = useCallback(
+    (to: SplashSection) => {
+      cancelPending();
+      const timer = window.setTimeout(() => {
+        pending.current = null;
+        if (sectionOf(location.pathname) !== to) show(to);
+      }, SHOW_AFTER_MS);
+      pending.current = { to, timer };
+    },
+    [show],
+  );
+
 
 
   // Catch clicks on internal links that lead to another area (capture phase, before Next handles them)
@@ -74,12 +100,12 @@ export function RouteSplash({ brand }: { brand: SplashBrand }) {
       if (url.origin !== location.origin || url.pathname === location.pathname) return;
       const from = sectionOf(location.pathname);
       const to = sectionOf(url.pathname);
-      if (!to || to === "admin" || from === "admin" || to === from) return;
-      show(to);
+      if (!to || to === "admin" || from === "admin" || to === from || DETAIL.test(url.pathname)) return;
+      request(to);
     };
     const onPop = () => {
       const to = sectionOf(location.pathname);
-      if (to && to !== "admin" && current.current !== "admin" && to !== current.current) show(to);
+      if (to && to !== "admin" && current.current !== "admin" && to !== current.current && !DETAIL.test(location.pathname)) request(to);
     };
     document.addEventListener("click", onClick, true);
     // Restored from bfcache (or back from a hard-navigated 404): the old page still shows the splash → hide at once
@@ -97,11 +123,13 @@ export function RouteSplash({ brand }: { brand: SplashBrand }) {
       window.removeEventListener("popstate", onPop);
       window.removeEventListener("pageshow", onShow);
     };
-  }, [show]);
+  }, [request]);
 
   // New page rendered → hide the splash (keeping MIN_MS for smoothness)
   useEffect(() => {
     current.current = sectionOf(pathname);
+    // arrived before the splash was due → no splash at all
+    if (pending.current && pending.current.to === current.current) cancelPending();
     if (!target || current.current !== target) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const elapsed = performance.now() - started.current;

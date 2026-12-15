@@ -1,6 +1,6 @@
 import { PRODUCT_DETAIL_COPY, type ProductDetailCopy } from "@/constants/product-detail";
 import { formatOpeningHours } from "@/lib/format";
-import { sectorAddress, sectorPhones, telHref, type VerticalId } from "@/lib/verticals";
+import { sectorAddress, sectorPhones, telHref, type VerticalId, zaloOf } from "@/lib/verticals";
 import type { Settings } from "@/lib/settings/server";
 
 /**
@@ -58,7 +58,7 @@ export function buildProductDetailContext(settings: Settings, sector: VerticalId
     sectorName: vertical.name,
     productName: product.name,
     phones,
-    zalo: COMPANY.zalo,
+    zalo: zaloOf(vertical, COMPANY),
     address,
     hours,
     contactHref: call,

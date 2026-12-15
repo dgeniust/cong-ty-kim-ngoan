@@ -12,8 +12,8 @@ export const defaultSettings: SiteSettings = {
   company: { ...DEFAULT_COMPANY },
   verticals: Object.fromEntries(
     SETTINGS_SITE_IDS.map((id) => {
-      const { name, short, tagline, description, contactLabel, phone, phone2 = "", address = "", seoTitle, seoDescription } = DEFAULT_VERTICALS[id];
-      return [id, { name, short, tagline, description, contactLabel, phone, phone2, address, seoTitle, seoDescription }];
+      const { name, short, tagline, description, contactLabel, phone, phone2 = "", address = "", zalo = "", seoTitle, seoDescription } = DEFAULT_VERTICALS[id];
+      return [id, { name, short, tagline, description, contactLabel, phone, phone2, address, zalo, seoTitle, seoDescription }];
     }),
   ) as SiteSettings["verticals"],
 };

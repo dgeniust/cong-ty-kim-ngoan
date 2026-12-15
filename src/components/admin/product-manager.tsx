@@ -35,6 +35,8 @@ export type AdminProduct = {
   beId?: number;
   /** `false` = draft: hidden on the website (Excel imports start as drafts). */
   published?: boolean;
+  /** Backend `updated_at` (ISO) – "Cập nhật" column of the list. */
+  updatedAt?: string;
   slug: string;
   name: string;
   categorySlug: string;
@@ -120,6 +122,10 @@ function Thumb({ p, className }: { p: AdminProduct; className?: string }) {
  * form (company settings, categories with their parents) – see product-preview-pane.tsx.
  */
 const FILTER_SELECT = "h-8 max-w-44 truncate rounded-md bg-hub-canvas px-2 text-sm text-hub-ink/80 outline-none focus:shadow-[0_0_0_1px_var(--color-hub-blue)]";
+
+/** "15/12/2026 20:13" in Vietnam time (the list column, `full` adds seconds for the tooltip). */
+const formatUpdated = (iso: string, full = false) =>
+  new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", ...(full ? { second: "2-digit" } : {}) }).format(new Date(iso));
 
 /** Sort fields of the admin list = the backend's `sort_by` values (FRONTEND_API_INTEGRATION.md §1.6). */
 type AdminSortBy = "updated_at" | "created_at" | "name" | "id";
@@ -406,6 +412,17 @@ export function ProductManager({ site, categories, brands, preview, initialView 
                 {site !== "phanbon" && <th scope="col" className="px-3 py-2 font-normal">Thương hiệu</th>}
                 <th scope="col" className="px-3 py-2 font-normal">{site === "phanbon" ? "Mã SP" : "Thông số chính"}</th>
                 <th scope="col" className="px-3 py-2 font-normal">Nhãn</th>
+                <th scope="col" aria-sort={sortBy === "updated_at" ? (order === "asc" ? "ascending" : "descending") : undefined} className="px-3 py-2 font-normal">
+                  <button
+                    type="button"
+                    onClick={() => (sortBy === "updated_at" ? setOrder((o) => (o === "asc" ? "desc" : "asc")) : (setSortBy("updated_at"), setOrder("desc")))}
+                    title="Sắp xếp theo ngày cập nhật"
+                    className="inline-flex items-center gap-1 whitespace-nowrap hover:text-hub-ink"
+                  >
+                    Cập nhật
+                    {sortBy === "updated_at" && (order === "asc" ? <ArrowUpNarrowWide className="size-3.5" aria-hidden /> : <ArrowDownWideNarrow className="size-3.5" aria-hidden />)}
+                  </button>
+                </th>
                 <th scope="col" className="w-28 py-2 font-normal"><span className="sr-only">Thao tác</span></th>
               </tr>
             </thead>
@@ -441,6 +458,15 @@ export function ProductManager({ site, categories, brands, preview, initialView 
                   <td className="px-3 py-2 tabular-nums text-hub-ink/75">{site === "phanbon" ? p.sku : p.keySpec}</td>
                   <td className="px-3 py-2">
                     {p.flag && <ProductFlag flag={p.flag} size="sm" />}
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-2 text-[12px] tabular-nums text-hub-ink/60">
+                    {p.updatedAt ? (
+                      <time dateTime={p.updatedAt} title={`Cập nhật lúc ${formatUpdated(p.updatedAt, true)}`}>
+                        {formatUpdated(p.updatedAt)}
+                      </time>
+                    ) : (
+                      "–"
+                    )}
                   </td>
                   <td className="py-2 pr-1">
                     <span data-tour={i === 0 ? "db-row-actions" : undefined} className="flex justify-end gap-0.5 opacity-60 transition-opacity group-hover:opacity-100">

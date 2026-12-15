@@ -1,3 +1,4 @@
+import { zaloOf } from "@/lib/verticals";
 import { LazyToaster } from "@/components/ui/lazy-toaster";
 import { BackToTop } from "@/components/shared/back-to-top";
 import { getSettings } from "@/lib/settings/server";
@@ -29,7 +30,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   const content = await getContent();
   const { site } = content;
-  const { COMPANY } = await getSettings();
+  const { COMPANY, VERTICALS } = await getSettings();
+  const zalo = zaloOf(VERTICALS.phanbon, COMPANY);
   const legalName = COMPANY.legalName;
 
   const organization = {
@@ -60,7 +62,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
       </main>
       <PbFooter site={site} footer={content.footer} />
       <MobileActionBar phone={site.phone} />
-      <BackToTop className="bg-white text-brand-900" zalo={COMPANY.zalo} facebook={COMPANY.facebook} />
+      <BackToTop className="bg-white text-brand-900" zalo={zalo} facebook={COMPANY.facebook} />
     </div>
   );
 }
