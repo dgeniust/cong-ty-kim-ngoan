@@ -172,7 +172,7 @@ export default async function ProductListing({ params, searchParams }: Props) {
             <div className="grid grid-cols-2 gap-x-3 gap-y-10 md:grid-cols-3 md:gap-x-5 xl:grid-cols-4">
               {items.map((p, i) => (
                 <Reveal key={p.slug} delay={(i % 4) * 60}>
-                  <VProductCard product={p} headingLevel="h2" />
+                  <VProductCard product={p} headingLevel="h2" priority={i < 4} />
                 </Reveal>
               ))}
             </div>

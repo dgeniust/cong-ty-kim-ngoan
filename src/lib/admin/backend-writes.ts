@@ -29,6 +29,7 @@ import type { AdminProduct as BeAdminProduct, ImagePlanItem } from "@/types/api"
 import { addPendingImage, pendingImage } from "./pending-images";
 import { batchAdminWrites } from "@/lib/api/browser-transport";
 import { optimizeImage } from "@/services/upload.service";
+import { rememberLocalPreview } from "@/lib/media/local-preview";
 import { imageKey, toMediaUrl } from "@/lib/media/url";
 
 /** Thrown for problems that belong to one form field. */
@@ -63,6 +64,20 @@ async function toFile(src: string, field: string): Promise<File> {
     throw new FieldError(field, `Ảnh "${name}" không phải JPEG, PNG, GIF, WebP hoặc AVIF – hãy chọn ảnh khác.`);
   }
   return new File([blob], name + format.ext, { type: format.mime });
+}
+
+/**
+ * The backend answered with the links of the photos just uploaded: show those photos from the admin's memory
+ * (lib/media/local-preview.ts) under both link forms pages may use, so the list / form never waits for the
+ * optimizer's first resize. `pairs` = [returned link, uploaded file].
+ */
+function rememberUploads(pairs: [string | null | undefined, File | undefined][]) {
+  for (const [url, file] of pairs) {
+    if (!url || !file) continue;
+    rememberLocalPreview(url, file);
+    const media = toMediaUrl(url);
+    if (media && media !== url) rememberLocalPreview(media, file);
+  }
 }
 
 /** The product/record no longer exists on the backend (deleted elsewhere or by another admin). */
@@ -172,7 +187,9 @@ export function saveProduct(site: VerticalId, input: ProductCore, originalId: nu
 
     if (!existing) {
       const files = await Promise.all(images.map((src) => toFile(src, "images")));
-      await browserApi.products.create({ ...core, images: files });
+      const created = await browserApi.products.create({ ...core, images: files });
+      const items = [...(created?.image_items ?? [])].sort((a, b) => a.position - b.position);
+      rememberUploads(items.map((it, i) => [it.url, files[i]]));
       return { slug: input.slug };
     }
     const byPath = new Map(existing.image_items.map((i) => [imageKey(i.url), i.id]));
@@ -188,7 +205,12 @@ export function saveProduct(site: VerticalId, input: ProductCore, originalId: nu
     }
     const originalIds = [...existing.image_items].sort((a, b) => a.position - b.position).map((i) => i.id);
     const unchanged = files.length === 0 && plan.length === originalIds.length && plan.every((p, i) => "image_id" in p && p.image_id === originalIds[i]);
-    await browserApi.products.update(existing.id, unchanged ? core : { ...core, images: files, image_plan: plan });
+    const updated = await browserApi.products.update(existing.id, unchanged ? core : { ...core, images: files, image_plan: plan });
+    if (files.length) {
+      // the returned order = the plan's order → the photo at a `file_index` slot is that new file
+      const items = [...(updated?.image_items ?? [])].sort((a, b) => a.position - b.position);
+      rememberUploads(plan.map((p, i) => ["file_index" in p ? items[i]?.url : undefined, "file_index" in p ? files[p.file_index] : undefined]));
+    }
     return { slug: input.slug };
   });
 }
@@ -301,8 +323,8 @@ export function saveNews(site: ArticleSite, article: StoredArticle, originalSlug
       thumbnail: cover && !keepCover ? await toFile(cover, "cover") : undefined,
       remove_thumbnail: !cover && !!existing?.thumbnail ? true : undefined,
     };
-    if (existing) await browserApi.news.update(existing.id, input);
-    else await browserApi.news.create(input);
+    const saved = existing ? await browserApi.news.update(existing.id, input) : await browserApi.news.create(input);
+    if (input.thumbnail) rememberUploads([[saved?.thumbnail, input.thumbnail]]);
     return { slug: article.slug };
   });
 }

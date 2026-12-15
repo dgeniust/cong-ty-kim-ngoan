@@ -84,29 +84,45 @@ export function buildNewsBody(input: NewsWriteInput): FormData | Record<string, 
 }
 
 /**
- * Optional client-side downscale/re-encode to keep uploads small (faster uploads, fewer 413s,
- * and fits hosting body limits). Only large, still raster images are touched; GIF/AVIF and small
- * files are returned unchanged. Runs in the browser only.
+ * Client-side re-encode of every photo before it is uploaded: max `UPLOAD_MAX_DIMENSION` px on the long side,
+ * WebP at `UPLOAD_QUALITY`. Why always (not only for big files): the website's image optimizer downloads the
+ * ORIGINAL from the bucket the first time a width is asked for – a 2 MB JPEG or a 10 MB PNG makes that first
+ * view slow, a ~300 KB WebP does not. Larger than 1920 px is never shown (largest `deviceSizes` in
+ * next.config.ts), so nothing visible is lost. WebP keeps transparency (packshots on transparent PNG stay
+ * transparent). GIF (animation) and AVIF are sent unchanged; a file that is already a small WebP within the
+ * size limit is kept as is, so re-saving never degrades a photo twice. Runs in the browser only.
  */
-export async function optimizeImage(file: File, opts: { maxDimension?: number; quality?: number; minBytes?: number } = {}): Promise<File> {
-  const maxDimension = opts.maxDimension ?? 2000;
-  const minBytes = opts.minBytes ?? 1_500_000;
+export const UPLOAD_MAX_DIMENSION = 1920;
+export const UPLOAD_QUALITY = 0.82;
+/** An already-WebP upload at or below this size and within the dimension limit is not re-encoded. */
+const KEEP_WEBP_BYTES = 450_000;
+
+export async function optimizeImage(file: File, opts: { maxDimension?: number; quality?: number } = {}): Promise<File> {
+  const maxDimension = opts.maxDimension ?? UPLOAD_MAX_DIMENSION;
   if (typeof window === "undefined" || typeof createImageBitmap === "undefined") return file;
   if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) return file;
   try {
-    const bitmap = await createImageBitmap(file);
+    // honour the camera's EXIF rotation, so the stored WebP (which has no EXIF) is upright
+    const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
     const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
-    if (scale === 1 && file.size < minBytes) {
+    if (scale === 1 && file.type === "image/webp" && file.size <= KEEP_WEBP_BYTES) {
       bitmap.close();
       return file;
     }
     const canvas = document.createElement("canvas");
-    canvas.width = Math.round(bitmap.width * scale);
-    canvas.height = Math.round(bitmap.height * scale);
-    canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      bitmap.close();
+      return file;
+    }
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     bitmap.close();
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", opts.quality ?? 0.86));
-    if (!blob || blob.size >= file.size) return file;
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", opts.quality ?? UPLOAD_QUALITY));
+    // browsers without a WebP encoder (old Safari) hand back PNG – never upload that instead of the original
+    if (!blob || blob.type !== "image/webp" || blob.size >= file.size) return file;
     return new File([blob], file.name.replace(/\.[^.]+$/, "") + ".webp", { type: "image/webp", lastModified: Date.now() });
   } catch {
     return file;

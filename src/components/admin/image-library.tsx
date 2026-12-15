@@ -18,6 +18,10 @@ import { isApiError } from "@/lib/api/errors";
 import { ACCEPTED_IMAGE_TYPES, MAX_IMAGE_BYTES } from "@/lib/api/constants";
 import { IMAGE_KEY_PATTERN } from "@/lib/image-common/keys";
 import { optimizeImage } from "@/services/upload.service";
+import { rememberLocalPreview } from "@/lib/media/local-preview";
+import { getAccessToken } from "@/lib/auth/admin-auth";
+import { warmImagesAction } from "@/app/admin/actions";
+import type { ImageCommon } from "@/types/api";
 import { SmartImage } from "@/components/shared/smart-image";
 import { useImageKeyResolver } from "@/components/shared/image-key-context";
 import { useNotify } from "@/hooks/use-notify";
@@ -43,9 +47,22 @@ function uploadError(e: unknown): string {
 /** Same checks as the backend, before sending: type, then size after the optional downscale. */
 async function prepare(file: File): Promise<File> {
   if (!(ACCEPTED_IMAGE_TYPES as readonly string[]).includes(file.type)) throw new Error("Chỉ nhận ảnh JPEG, PNG, GIF, WebP hoặc AVIF.");
-  const small = await optimizeImage(file, { maxDimension: 2400, minBytes: 1_200_000 });
+  const small = await optimizeImage(file);
   if (small.size > MAX_IMAGE_BYTES) throw new Error("Ảnh lớn hơn 5 MB sau khi nén – chọn ảnh nhỏ hơn.");
   return small;
+}
+
+/**
+ * After a successful upload / replace: show the new picture from the admin's own memory at once (no wait for the
+ * first resize) and ask the website to resize it for every width in the background, so the first visitor of a
+ * page using the key gets it ready-made too. Best effort – the image is saved either way.
+ */
+function afterImageSaved(saved: ImageCommon | undefined, file: File) {
+  if (!saved?.image_url) return;
+  rememberLocalPreview(saved.image_url, file);
+  void getAccessToken()
+    .then((token) => warmImagesAction(token, [saved.image_url]))
+    .catch(() => {});
 }
 
 function useImagePage(prefix: string, page: number) {
@@ -79,13 +96,15 @@ function UploadForm({ onUploaded, compact }: { onUploaded: (key: string) => void
     setError("");
     try {
       const img = await prepare(file);
+      let saved: ImageCommon;
       try {
-        await browserApi.imageCommon.create(k, img);
+        saved = await browserApi.imageCommon.create(k, img);
       } catch (err) {
         if (!(isApiError(err) && err.status === 409)) throw err;
         if (!confirm(`Key “${k}” đã có ảnh. Thay ảnh đó bằng ảnh vừa chọn?\nMọi chỗ đang dùng key này trên website sẽ đổi theo.`)) return;
-        await browserApi.imageCommon.replace(k, img);
+        saved = await browserApi.imageCommon.replace(k, img);
       }
+      afterImageSaved(saved, img);
       keys?.forget(k);
       await qc.invalidateQueries({ queryKey: ["image-common"] });
       n.success("Đã lưu ảnh", { description: `Key: ${k} – điền key này vào ô ảnh để dùng.` });
@@ -139,7 +158,8 @@ function ImageGrid({ prefix, page, onPage, onPick, selected }: { prefix: string;
     if (!confirm(`Thay ảnh của key “${key}”? Mọi chỗ đang dùng key này trên website sẽ đổi theo.`)) return;
     setReplacing(key);
     try {
-      await browserApi.imageCommon.replace(key, await prepare(file));
+      const img = await prepare(file);
+      afterImageSaved(await browserApi.imageCommon.replace(key, img), img);
       keys?.forget(key);
       await qc.invalidateQueries({ queryKey: ["image-common"] });
       n.success("Đã thay ảnh", { description: key });

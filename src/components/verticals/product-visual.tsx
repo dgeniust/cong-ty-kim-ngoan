@@ -12,6 +12,7 @@ export function ProductVisual({
   className,
   artClassName,
   preload,
+  eager,
 }: {
   name: string;
   art: ArtKind;
@@ -21,11 +22,13 @@ export function ProductVisual({
   artClassName?: string;
   /** Large above-the-fold image (LCP) → preload. */
   preload?: boolean;
+  /** First cards of a list (visible without scrolling) → requested right away, with high priority. */
+  eager?: boolean;
 }) {
   return (
     <div className={cn("v-art relative overflow-hidden", className)}>
       {image ? (
-        <SmartImage src={image} alt={name} fill sizes={sizes} preload={preload} className="object-cover" />
+        <SmartImage src={image} alt={name} fill sizes={sizes} preload={preload} {...(eager && !preload ? { loading: "eager" as const, fetchPriority: "high" as const } : {})} className="object-cover" />
       ) : (
         <ProductArt kind={art} title={name} className={cn("absolute inset-0 m-auto size-[78%]", artClassName)} />
       )}

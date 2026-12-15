@@ -24,8 +24,11 @@ const log = logger("Ảnh");
  * from 128 px up (smaller ones are only used for decorative icons, never for backend photos).
  */
 const WARM_WIDTHS = [128, 256, 384, 640, 828, 1080, 1200, 1920] as const;
-/** Default `next/image` quality – backend photos never set another one. */
-const QUALITY = 75;
+/** Product cards / thumbnails on phones and laptops – warmed before the large widths. */
+const WARM_WIDTHS_FIRST = [640, 384, 828, 256, 128] as const;
+/** `next/image` qualities used for backend photos: 75 (default) and 82 (website-content photos – crops, about,
+ *  hero panels – that can be Image Common keys). Products/news only use 75. */
+const DEFAULT_QUALITIES = [75] as const;
 const PROBE_WIDTH = 640;
 const CONCURRENCY = 4;
 const ONCE_PER_MS = 60 * 60 * 1000;
@@ -33,11 +36,12 @@ const TIMEOUT_MS = 30_000;
 
 const recentlyWarmed = new Map<string, number>();
 
-const optimizerUrl = (src: string, width: number) => `${SITE_URL}/_next/image?url=${encodeURIComponent(src)}&w=${width}&q=${QUALITY}`;
+type Variant = { origin: string; quality: number };
+const optimizerUrl = (src: string, width: number, v: Variant) => `${v.origin}/_next/image?url=${encodeURIComponent(src)}&w=${width}&q=${v.quality}`;
 
 /** Request one variant; `true` when it was already cached. The body is read so the cache entry is complete. */
-async function hit(src: string, width: number): Promise<boolean> {
-  const res = await fetch(optimizerUrl(src, width), {
+async function hit(src: string, width: number, v: Variant): Promise<boolean> {
+  const res = await fetch(optimizerUrl(src, width, v), {
     // same negotiated format (WebP) as browsers get → same cache entry
     headers: { Accept: "image/webp,image/*;q=0.8", "User-Agent": "KimNgoan-ImageWarmup/1.0" },
     cache: "no-store",
@@ -49,10 +53,14 @@ async function hit(src: string, width: number): Promise<boolean> {
   return /\bHIT\b/.test(state);
 }
 
-async function warmOne(key: string, skipProbe: boolean): Promise<"cached" | "warmed" | "failed"> {
+async function warmOne(key: string, skipProbe: boolean, origin: string, qualities: readonly number[]): Promise<"cached" | "warmed" | "failed"> {
   try {
-    if (!skipProbe && (await hit(key, PROBE_WIDTH))) return "cached";
-    for (const w of WARM_WIDTHS) if (skipProbe || w !== PROBE_WIDTH) await hit(key, w);
+    const [first, ...rest] = qualities.map((quality) => ({ origin, quality }));
+    if (!skipProbe && (await hit(key, PROBE_WIDTH, first))) return "cached";
+    // the widths a phone / laptop asks for first, then the rest – a visitor arriving mid-warm-up already gets those
+    for (const w of WARM_WIDTHS_FIRST) if (skipProbe || w !== PROBE_WIDTH) await hit(key, w, first);
+    for (const w of WARM_WIDTHS.filter((x) => !(WARM_WIDTHS_FIRST as readonly number[]).includes(x))) await hit(key, w, first);
+    for (const v of rest) for (const w of WARM_WIDTHS) await hit(key, w, v);
     return "warmed";
   } catch (e) {
     log.warn("Không làm nóng được ảnh", { key, error: e instanceof Error ? e.message : String(e) });
@@ -65,7 +73,9 @@ async function warmOne(key: string, skipProbe: boolean): Promise<"cached" | "war
  * public bucket link `https://pub-….r2.dev/products/1/ab12.jpg`.
  * Output: how many were already cached / freshly warmed / failed. Never throws.
  */
-export async function warmMedia(keys: readonly string[], opts: { skipProbe?: boolean } = {}) {
+export async function warmMedia(keys: readonly string[], opts: { skipProbe?: boolean; origin?: string; qualities?: readonly number[] } = {}) {
+  const origin = opts.origin ?? SITE_URL;
+  const qualities = opts.qualities?.length ? opts.qualities : DEFAULT_QUALITIES;
   const now = Date.now();
   const todo = [...new Set(keys)].filter((k) => now - (recentlyWarmed.get(k) ?? 0) > ONCE_PER_MS);
   for (const k of todo) recentlyWarmed.set(k, now);
@@ -74,7 +84,7 @@ export async function warmMedia(keys: readonly string[], opts: { skipProbe?: boo
   const worker = async () => {
     while (next < todo.length) {
       const key = todo[next++];
-      const r = await warmOne(key, opts.skipProbe ?? false);
+      const r = await warmOne(key, opts.skipProbe ?? false, origin, qualities);
       result[r]++;
       if (r === "failed") recentlyWarmed.delete(key);
     }

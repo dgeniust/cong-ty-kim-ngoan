@@ -22,6 +22,7 @@ import { verifyAdminToken } from "@/lib/auth/verify-admin.server";
 import { logger } from "@/lib/logger";
 import { allImageSources } from "@/lib/media/signed.server";
 import { warmMedia } from "@/lib/media/warm.server";
+import { isPublicBackendImage } from "@/lib/image-hosts";
 
 const log = logger("Quản trị");
 
@@ -51,9 +52,31 @@ export async function refreshPublicCacheAction(token: string, resource: AdminRes
   if (resource === "products" || resource === "news") {
     after(async () => {
       const since = Date.now() - RECENT_MS;
-      await warmMedia((await allImageSources()).filter((e) => e.updatedAt >= since).map((e) => e.src));
+      await warmMedia((await allImageSources()).filter((e) => e.updatedAt >= since).map((e) => e.src), { origin });
     });
   }
+}
+
+/** Website-content photos (Image Common keys) are drawn at both qualities – see warm.server.ts. */
+const CONTENT_QUALITIES = [75, 82] as const;
+const MAX_WARM_LINKS = 20;
+
+/**
+ * Resize photos the admin JUST uploaded (Thư viện ảnh: new key or "Thay ảnh") in the background, so the first
+ * visitor of a page using the key gets a ready-made picture instead of waiting for the first resize.
+ * Input: access token + the returned image links. Only public backend image links and same-origin paths are
+ * accepted (they only go to this site's own optimizer, which checks its allowed hosts again). Never throws.
+ */
+export async function warmImagesAction(token: string, links: string[]): Promise<void> {
+  const todo = [...new Set(links)].filter((l) => typeof l === "string" && (isPublicBackendImage(l) || (l.startsWith("/") && !l.startsWith("//")))).slice(0, MAX_WARM_LINKS);
+  if (!todo.length) return;
+  try {
+    await verifyAdminToken(token);
+  } catch {
+    return;
+  }
+  const origin = await publicOrigin();
+  after(() => warmMedia(todo, { origin, skipProbe: true, qualities: CONTENT_QUALITIES }));
 }
 
 /**

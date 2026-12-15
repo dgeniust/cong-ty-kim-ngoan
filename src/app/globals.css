@@ -927,3 +927,16 @@
 :is(.brand-dark, [data-dark]) .brand-plain { display: none; }
 .brand-badge:not(.brand-dark .brand-badge), [data-dark] .brand-badge { display: none; }
 .brand-light:not([data-dark] .brand-light) { display: none; }
+
+/* Photo still on its way (components/shared/smart-image.tsx): a soft moving sheen inside the image box, so the
+   text never sits next to an empty hole. Painted as the <img>'s own background, so nothing is added to the DOM and
+   the image covers it the moment it is decoded; the class is then removed (transparent packshots stay clean). */
+.img-loading {
+  background-image: linear-gradient(100deg, rgb(0 0 0 / 0.035) 35%, rgb(0 0 0 / 0.085) 50%, rgb(0 0 0 / 0.035) 65%);
+  background-size: 300% 100%;
+  animation: img-sheen 1.3s ease-in-out infinite;
+}
+@keyframes img-sheen { from { background-position: 100% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .img-loading { animation: none; background-position: 50% 0; }
+}
