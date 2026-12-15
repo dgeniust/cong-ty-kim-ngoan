@@ -19,9 +19,12 @@ const INPUT =
   "w-full rounded-lg border border-hub-line bg-hub-paper px-3 py-2 text-[15px] text-hub-ink outline-none transition-[border-color,box-shadow] duration-200 placeholder:text-hub-ink/35 focus:border-hub-blue focus:shadow-[0_0_0_3px_var(--color-hub-blue-tint)] aria-[invalid=true]:border-[#d1242f]";
 
 /** Notion-style document header: big icon · title · description · actions. */
-export function PageHeader({ icon, title, description, actions, children }: { icon: React.ReactNode; title: string; description?: React.ReactNode; actions?: React.ReactNode; children?: React.ReactNode }) {
+/** Page width of database screens (product tables): wide enough for every column without horizontal scrolling. */
+export const WIDE_PAGE = "max-w-[1440px]";
+
+export function PageHeader({ icon, title, description, actions, children, wide }: { icon: React.ReactNode; title: string; description?: React.ReactNode; actions?: React.ReactNode; children?: React.ReactNode; /** table screens: use WIDE_PAGE instead of the reading width */ wide?: boolean }) {
   return (
-    <div data-tour="page-header" className="mx-auto max-w-5xl px-5 pb-6 pt-10 sm:px-10 lg:pt-16">
+    <div data-tour="page-header" className={`mx-auto ${wide ? WIDE_PAGE : "max-w-5xl"} px-5 pb-6 pt-10 sm:px-10 lg:pt-16`}>
       <div className="grid size-14 place-items-center rounded-xl bg-hub-canvas text-hub-ink [&_svg]:size-7">{icon}</div>
       <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">

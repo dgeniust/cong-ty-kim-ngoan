@@ -25,7 +25,7 @@ import { SITE_TYPE_OF } from "@/lib/api/site-map";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { AdminPager } from "./admin-pager";
 import { useSlugCheck } from "@/hooks/use-slug-check";
-import { BTN_DANGER, BTN_PRIMARY, BTN_TEXT, ImagesField, PageHeader, RichTextField, SlugHint, TextField } from "./notion-ui";
+import { BTN_DANGER, BTN_PRIMARY, BTN_TEXT, ImagesField, PageHeader, RichTextField, SlugHint, TextField, WIDE_PAGE } from "./notion-ui";
 
 export type AdminSite = "phanbon" | "lopxe" | "satthep";
 type Pair = { name: string; value: string };
@@ -123,9 +123,16 @@ function Thumb({ p, className }: { p: AdminProduct; className?: string }) {
  */
 const FILTER_SELECT = "h-8 max-w-44 truncate rounded-md bg-hub-canvas px-2 text-sm text-hub-ink/80 outline-none focus:shadow-[0_0_0_1px_var(--color-hub-blue)]";
 
-/** "15/12/2026 20:13" in Vietnam time (the list column, `full` adds seconds for the tooltip). */
-const formatUpdated = (iso: string, full = false) =>
-  new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", ...(full ? { second: "2-digit" } : {}) }).format(new Date(iso));
+/** Vietnam time: "15/12/2026" (`"date"`, the list column) or "20:13:05 15/12/2026" (`true`, the tooltip). */
+const formatUpdated = (iso: string, full: boolean | "date" = false) =>
+  new Intl.DateTimeFormat("vi-VN", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    ...(full === "date" ? {} : { hour: "2-digit", minute: "2-digit" }),
+    ...(full === true ? { second: "2-digit" } : {}),
+  }).format(new Date(iso));
 
 /** Sort fields of the admin list = the backend's `sort_by` values (FRONTEND_API_INTEGRATION.md §1.6). */
 type AdminSortBy = "updated_at" | "created_at" | "name" | "id";
@@ -304,7 +311,7 @@ export function ProductManager({ site, categories, brands, preview, initialView 
 
   return (
     <>
-      <PageHeader
+      <PageHeader wide
         icon={<Package />}
         title={meta.title}
         description={meta.description}
@@ -320,7 +327,8 @@ export function ProductManager({ site, categories, brands, preview, initialView 
         }
       />
 
-      <div className="mx-auto max-w-5xl px-5 pb-24 sm:px-10">
+      {/* full table width (no horizontal scrolling on a laptop/desktop screen) */}
+      <div className={cn("mx-auto px-5 pb-24 sm:px-10", WIDE_PAGE)}>
         {/* view bar + tools, Notion-database style */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hub-line pb-2">
           <div role="tablist" aria-label="Chế độ xem" data-tour="db-views" className="flex gap-1">
@@ -400,19 +408,19 @@ export function ProductManager({ site, categories, brands, preview, initialView 
 
         {/* table */}
         <div className="relative mt-2 overflow-x-auto">
-          <table aria-busy={list.isFetching} className={cn("w-full min-w-[720px] border-collapse text-left text-sm transition-opacity", list.isPlaceholderData && "opacity-60")}>
+          <table aria-busy={list.isFetching} className={cn("w-full min-w-[720px] table-fixed border-collapse text-left text-sm transition-opacity", list.isPlaceholderData && "opacity-60")}>
             <thead>
               <tr className="border-b border-hub-line text-[12px] text-hub-ink/50">
                 <th scope="col" className="w-8 py-2 pl-1 font-normal">
                   <input type="checkbox" checked={allShownSelected} onChange={toggleAll} disabled={!selectable.length || !!bulk} aria-label="Chọn tất cả sản phẩm đang hiện" className="size-4 cursor-pointer accent-[var(--color-hub-blue)]" />
                 </th>
                 <th scope="col" className="py-2 pl-1 pr-3 font-normal">Tên</th>
-                <th scope="col" className="px-3 py-2 font-normal">Trạng thái</th>
-                <th scope="col" className="px-3 py-2 font-normal">Danh mục</th>
-                {site !== "phanbon" && <th scope="col" className="px-3 py-2 font-normal">Thương hiệu</th>}
-                <th scope="col" className="px-3 py-2 font-normal">{site === "phanbon" ? "Mã SP" : "Thông số chính"}</th>
-                <th scope="col" className="px-3 py-2 font-normal">Nhãn</th>
-                <th scope="col" aria-sort={sortBy === "updated_at" ? (order === "asc" ? "ascending" : "descending") : undefined} className="px-3 py-2 font-normal">
+                <th scope="col" className="w-[5.75rem] px-3 py-2 font-normal">Trạng thái</th>
+                <th scope="col" className="w-[9.5rem] px-3 py-2 font-normal">Danh mục</th>
+                {site !== "phanbon" && <th scope="col" className="w-[6.5rem] px-3 py-2 font-normal">Thương hiệu</th>}
+                <th scope="col" className="w-[6.5rem] px-3 py-2 font-normal">{site === "phanbon" ? "Mã SP" : "Thông số"}</th>
+                <th scope="col" className="w-[6rem] px-3 py-2 font-normal">Nhãn</th>
+                <th scope="col" aria-sort={sortBy === "updated_at" ? (order === "asc" ? "ascending" : "descending") : undefined} className="w-[6.5rem] px-3 py-2 font-normal">
                   <button
                     type="button"
                     onClick={() => (sortBy === "updated_at" ? setOrder((o) => (o === "asc" ? "desc" : "asc")) : (setSortBy("updated_at"), setOrder("desc")))}
@@ -423,7 +431,7 @@ export function ProductManager({ site, categories, brands, preview, initialView 
                     {sortBy === "updated_at" && (order === "asc" ? <ArrowUpNarrowWide className="size-3.5" aria-hidden /> : <ArrowDownWideNarrow className="size-3.5" aria-hidden />)}
                   </button>
                 </th>
-                <th scope="col" className="w-28 py-2 font-normal"><span className="sr-only">Thao tác</span></th>
+                <th scope="col" className="w-[6.75rem] py-2 font-normal"><span className="sr-only">Thao tác</span></th>
               </tr>
             </thead>
             <tbody>
@@ -437,8 +445,10 @@ export function ProductManager({ site, categories, brands, preview, initialView 
                   <td className="py-2 pl-1 pr-3">
                     <button type="button" onClick={() => openEdit(p)} disabled={opening !== null} aria-busy={opening === p.slug} className="flex w-full items-center gap-3 text-left disabled:cursor-wait">
                       <Thumb p={p} className="size-10" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate font-medium text-hub-ink underline-offset-2 group-hover:underline">{p.name}</span>
+                      {/* fixed table layout: the name takes the space left by the other columns and wraps to 2 lines –
+                          a long name used to stretch this column to ~550 px and force horizontal scrolling */}
+                      <span className="min-w-0 flex-1" title={p.name}>
+                        <span className="line-clamp-2 font-medium leading-snug text-hub-ink underline-offset-2 group-hover:underline">{p.name}</span>
                         <span className="block truncate text-[12px] text-hub-ink/45">/{p.slug}</span>
                       </span>
                       {opening === p.slug && <Loader2 className="size-4 shrink-0 animate-spin text-hub-ink/50" aria-label="Đang tải chi tiết" />}
@@ -452,17 +462,17 @@ export function ProductManager({ site, categories, brands, preview, initialView 
                     )}
                   </td>
                   <td className="px-3 py-2">
-                    <span className={cn("inline-block whitespace-nowrap rounded px-1.5 py-0.5 text-[12px]", catTone.get(p.categorySlug) ?? TAG_TONES[5])}>{catName.get(p.categorySlug) ?? p.categorySlug}</span>
+                    <span className={cn("inline-block max-w-full break-words rounded px-1.5 py-0.5 text-[12px] leading-snug", catTone.get(p.categorySlug) ?? TAG_TONES[5])}>{catName.get(p.categorySlug) ?? p.categorySlug}</span>
                   </td>
-                  {site !== "phanbon" && <td className="px-3 py-2 text-hub-ink/75">{p.brand}</td>}
-                  <td className="px-3 py-2 tabular-nums text-hub-ink/75">{site === "phanbon" ? p.sku : p.keySpec}</td>
+                  {site !== "phanbon" && <td className="break-words px-3 py-2 text-hub-ink/75">{p.brand}</td>}
+                  <td className="break-words px-3 py-2 tabular-nums text-hub-ink/75">{site === "phanbon" ? p.sku : p.keySpec}</td>
                   <td className="px-3 py-2">
                     {p.flag && <ProductFlag flag={p.flag} size="sm" />}
                   </td>
                   <td className="whitespace-nowrap px-3 py-2 text-[12px] tabular-nums text-hub-ink/60">
                     {p.updatedAt ? (
                       <time dateTime={p.updatedAt} title={`Cập nhật lúc ${formatUpdated(p.updatedAt, true)}`}>
-                        {formatUpdated(p.updatedAt)}
+                        {formatUpdated(p.updatedAt, "date")}
                       </time>
                     ) : (
                       "–"
