@@ -262,7 +262,7 @@ export function MediaVideo({
           onClick={toggle}
           aria-label={playing ? "Tạm dừng video" : "Phát video"}
           className={cn(
-            "absolute bottom-4 right-4 z-10 grid size-11 place-items-center rounded-full bg-black/45 text-white backdrop-blur-sm transition-colors hover:bg-black/65",
+            "absolute bottom-4 right-4 z-10 grid size-11 place-items-center rounded-full bg-black/45 text-white transition-colors hover:bg-black/65", // no backdrop blur on the video
             buttonClassName,
           )}
         >
