@@ -1,4 +1,6 @@
 import Link from "@/components/shared/link";
+import { HeroVideoEdge } from "@/components/shared/hero-video-edge";
+import { HERO_TEXT_SHADOW, NO_SHADOW, ONE_SCREEN_VIDEO_BELOW_LG } from "@/components/shared/hero-text";
 import { EmptyNotice, EmptyText } from "@/components/shared/empty-notice";
 import { ArrowRight, ArrowUpRight, Clock, MapPin, MessageCircle, Phone } from "lucide-react";
 import { Kicker } from "@/components/shared/kicker";
@@ -72,21 +74,15 @@ export async function LopXeHome({
         <MediaVideo
           priority
           video={M.heroVideo}
-          videoClassName="brightness-[1.15] saturate-[1.08]"
+          // no darkening / blurring layer over the video (it was 58–88 % dark): readable text via HERO_TEXT_SHADOW
+          videoClassName={cn("brightness-[1.15] saturate-[1.08]", ONE_SCREEN_VIDEO_BELOW_LG)}
           buttonClassName="bottom-5 right-4 sm:right-6 md:bottom-7 lg:right-8"
-          overlay={
-            <>
-              {/* phones: even dark wash (text runs the full height); desktop: dark on the text side + a bottom band under the figures */}
-              {/* the right half stays clear on desktop so the rolling wheels are visible */}
-              <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(20,14,10,0.66)_0%,rgba(20,14,10,0.58)_45%,rgba(20,14,10,0.88)_100%)] lg:bg-[linear-gradient(90deg,rgba(20,14,10,0.86)_0%,rgba(20,14,10,0.62)_38%,rgba(20,14,10,0)_68%)]" />
-              <div className="absolute inset-x-0 bottom-0 hidden h-48 bg-[linear-gradient(0deg,rgba(20,14,10,0.82),rgba(20,14,10,0))] lg:block" />
-            </>
-          }
+          overlay={<HeroVideoEdge toClass="to-[#2a221c]" bgClass="bg-[#2a221c]" />}
         >
-          <Container className="flex min-h-[max(640px,calc(100svh-112px))] flex-col justify-end pb-20 pt-16 md:pb-24 lg:pt-24">
+          <Container className={cn("flex min-h-[max(640px,calc(100svh-112px))] flex-col justify-end pb-20 pt-16 md:pb-24 lg:pt-24", HERO_TEXT_SHADOW)}>
             <div className="grid gap-10 lg:grid-cols-12 lg:items-end lg:gap-8">
               <div className="lg:col-span-7">
-                <p className="inline-flex items-center gap-2 rounded-full bg-white/12 px-3.5 py-1.5 text-caption font-semibold backdrop-blur-sm">
+                <p className="inline-flex items-center gap-2 rounded-full px-0.5 py-1.5 text-caption font-semibold">
                   <span aria-hidden className="size-1.5 rounded-full bg-v-spark" /> {COMPANY.legalName} · {hero.eyebrow}
                 </p>
                 {/* three lines: the promise big, then two shorter lines (service, safety) one size down */}
@@ -98,12 +94,12 @@ export async function LopXeHome({
                 <p className="mt-5 max-w-xl text-lead leading-relaxed text-white/90">{hero.description}</p>
                 {hero.note && <p className="mt-3 border-l-2 border-[#f6b98a] pl-3 text-body font-semibold italic text-white">{hero.note}</p>}
                 <div className="mt-7 flex flex-wrap gap-2.5">
-                  <VButton asChild size="lg">
+                  <VButton asChild size="lg" className={NO_SHADOW}>
                     <a href="#bao-gia">
                       Nhận báo giá <ArrowRight className="arrow" />
                     </a>
                   </VButton>
-                  <a href="#tra-co-lop" className="inline-flex h-13 items-center gap-2 rounded-md bg-white/12 px-6 text-body font-semibold text-white ring-1 ring-white/25 backdrop-blur-sm transition-colors hover:bg-white hover:text-v-fg">
+                  <a href="#tra-co-lop" className="inline-flex h-13 items-center gap-2 rounded-md px-6 text-body font-semibold text-white ring-1 ring-white/70 transition-colors hover:bg-white hover:text-v-fg hover:[text-shadow:none]">
                     Tra cỡ lốp
                   </a>
                 </div>
@@ -127,33 +123,33 @@ export async function LopXeHome({
               </div>
 
               {/* vehicle types – the catalogue at a glance */}
-              <nav aria-label="Lốp theo loại xe" className="rounded-2xl bg-[#1c140e]/55 p-2 ring-1 ring-white/15 backdrop-blur-md lg:col-span-5">
-                <p className="px-3 pb-1 pt-2 text-caption font-semibold uppercase tracking-[0.12em] text-white/70">Lốp cho từng loại xe</p>
+              <nav aria-label="Lốp theo loại xe" className="rounded-2xl p-2 ring-1 ring-white/35 lg:col-span-5">
+                <p className="px-3 pb-1 pt-2 text-caption font-semibold uppercase tracking-[0.12em] text-white/90">Lốp cho từng loại xe</p>
                 <ul>
                   {categories.map((c) => (
                     <li key={c.slug}>
                       <Link href={`${base}/san-pham?nhom=${c.slug}`} className="group flex items-center justify-between gap-4 rounded-xl px-3 py-3 transition-colors hover:bg-white/10">
                         <span>
                           <span className="block text-title font-semibold">{c.name}</span>
-                          <span className="block text-caption text-white/70">{countBy(c.slug)} mẫu lốp</span>
+                          <span className="block text-caption text-white/90">{countBy(c.slug)} mẫu lốp</span>
                         </span>
                         <ArrowRight className="size-5 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden />
                       </Link>
                     </li>
                   ))}
                 </ul>
-                <Link href={`${base}/san-pham`} className="mt-1 flex items-center justify-between rounded-xl bg-white px-4 py-3 text-body font-semibold text-v-fg transition-colors hover:bg-[#fbeee5]">
+                <Link href={`${base}/san-pham`} className="mt-1 flex items-center justify-between rounded-xl bg-white px-4 py-3 text-body font-semibold text-v-fg transition-colors [text-shadow:none] hover:bg-[#fbeee5]">
                   Xem tất cả lốp <ArrowRight className="size-5" aria-hidden />
                 </Link>
               </nav>
             </div>
 
-            <dl className="mt-10 grid gap-4 border-t border-white/20 pt-6 sm:grid-cols-3 sm:gap-8">
+            <dl className="mt-10 grid gap-4 border-t border-white/40 pt-6 sm:grid-cols-3 sm:gap-8">
               {hero.stats.map((s) => (
                 <div key={s.label} className="flex items-baseline gap-3 sm:block">
                   <dt className="sr-only">{s.label}</dt>
                   <dd className="text-h3 font-semibold tabular-nums text-[#f6b98a]">{s.value}</dd>
-                  <dd className="text-small text-white/80 sm:mt-1">{s.label}</dd>
+                  <dd className="text-small text-white/90 sm:mt-1">{s.label}</dd>
                 </div>
               ))}
             </dl>

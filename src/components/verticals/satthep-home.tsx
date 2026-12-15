@@ -1,4 +1,6 @@
 import Link from "@/components/shared/link";
+import { HeroVideoEdge } from "@/components/shared/hero-video-edge";
+import { HERO_TEXT_SHADOW_STRONG, NO_SHADOW, ONE_SCREEN_VIDEO_BELOW_LG } from "@/components/shared/hero-text";
 import { EmptyNotice, EmptyText } from "@/components/shared/empty-notice";
 import { ArrowRight, ArrowUpRight, Clock, MapPin, MessageCircle, Phone } from "lucide-react";
 import { Kicker } from "@/components/shared/kicker";
@@ -89,32 +91,28 @@ export async function SatThepHome({
         <MediaVideo
           priority
           video={M.heroVideo}
-          videoClassName="brightness-[1.12] saturate-[1.06]"
+          // no darkening / blurring layer over the video (it was 50–88 % dark): readable text via a strong letter shadow
+          // (the welding arc of the clip is white right behind the text)
+          videoClassName={cn("brightness-[1.12] saturate-[1.06]", ONE_SCREEN_VIDEO_BELOW_LG)}
           buttonClassName="bottom-5 right-4 sm:right-6 md:bottom-7 lg:right-8"
-          overlay={
-            <>
-              {/* light steel-grey wash so the video stays bright: only the text side (lg: left, phones: top + bottom) is darkened */}
-              <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(18,21,26,0.62)_0%,rgba(18,21,26,0.52)_45%,rgba(18,21,26,0.88)_100%)] lg:bg-[linear-gradient(90deg,rgba(18,21,26,0.82)_0%,rgba(18,21,26,0.5)_40%,rgba(18,21,26,0)_75%)]" />
-              <div className="absolute inset-x-0 bottom-0 hidden h-48 bg-[linear-gradient(0deg,rgba(18,21,26,0.82),rgba(18,21,26,0))] lg:block" />
-            </>
-          }
+          overlay={<HeroVideoEdge toClass="to-[#1c1f24]" bgClass="bg-[#1c1f24]" />}
         >
-          <Container className="flex min-h-[max(620px,calc(100svh-112px))] flex-col justify-end pb-20 pt-16 md:pb-24 lg:pt-24">
+          <Container className={cn("flex min-h-[max(620px,calc(100svh-112px))] flex-col justify-end pb-20 pt-16 md:pb-24 lg:pt-24", HERO_TEXT_SHADOW_STRONG)}>
             <div className="max-w-3xl">
-              <p className="inline-flex items-center gap-2 border border-white/25 px-3 py-1.5 text-caption font-semibold uppercase tracking-[0.12em] backdrop-blur-sm">
+              <p className="inline-flex items-center gap-2 border border-white/60 px-3 py-1.5 text-caption font-semibold uppercase tracking-[0.12em]">
                 <span aria-hidden className="size-1.5 bg-[#e08a5c]" /> {COMPANY.legalName} · {hero.eyebrow}
               </p>
               <h1 id="hero-title" className="mt-6 text-display v-display text-white">
                 <Headline h={hero} pillClassName="text-[#f0b48f]" />
               </h1>
-              <p className="mt-5 max-w-xl text-lead leading-relaxed text-white/85">{hero.description}</p>
+              <p className="mt-5 max-w-xl text-lead leading-relaxed text-white/90">{hero.description}</p>
               <div className="mt-7 flex flex-wrap gap-2.5">
-                <VButton asChild size="lg">
+                <VButton asChild size="lg" className={NO_SHADOW}>
                   <a href="#vat-tu-cua-ban">
                     Lập danh sách vật tư <ArrowRight className="arrow" />
                   </a>
                 </VButton>
-                <a href={telHref(vertical.phone)} className="inline-flex h-13 items-center gap-2 rounded-md px-6 text-body font-semibold text-white ring-1 ring-white/35 backdrop-blur-sm transition-colors hover:bg-white hover:text-v-fg">
+                <a href={telHref(vertical.phone)} className="inline-flex h-13 items-center gap-2 rounded-md px-6 text-body font-semibold text-white ring-1 ring-white/70 transition-colors hover:bg-white hover:text-v-fg hover:[text-shadow:none]">
                   <Phone className="size-4" aria-hidden /> <span className="tabular-nums">{vertical.phone}</span>
                 </a>
               </div>
@@ -128,12 +126,12 @@ export async function SatThepHome({
                 <li>Phân phối: {brands.join(" · ")}</li>
               </ul>
             </div>
-            <dl className="mt-10 grid gap-4 border-t border-white/20 pt-6 sm:grid-cols-3 sm:gap-8">
+            <dl className="mt-10 grid gap-4 border-t border-white/40 pt-6 sm:grid-cols-3 sm:gap-8">
               {hero.stats.map((s) => (
                 <div key={s.label} className="flex items-baseline gap-3 sm:block">
                   <dt className="sr-only">{s.label}</dt>
                   <dd className="text-h3 font-semibold tabular-nums text-white">{s.value}</dd>
-                  <dd className="text-small text-white/75 sm:mt-1">{s.label}</dd>
+                  <dd className="text-small text-white/90 sm:mt-1">{s.label}</dd>
                 </div>
               ))}
             </dl>

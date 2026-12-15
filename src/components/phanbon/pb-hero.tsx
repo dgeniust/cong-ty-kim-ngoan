@@ -1,4 +1,6 @@
 import Link from "@/components/shared/link";
+import { HERO_TEXT_SHADOW, ONE_SCREEN_VIDEO_BELOW_LG } from "@/components/shared/hero-text";
+import { HeroVideoEdge } from "@/components/shared/hero-video-edge";
 import { ArrowRight, BadgeCheck, Clock, HeartHandshake, Leaf, MapPin, Phone, Truck } from "lucide-react";
 import { Container } from "@/components/shared/container";
 import { MediaVideo } from "@/components/shared/media-video";
@@ -13,11 +15,6 @@ import { cn } from "@/lib/utils";
 /** Icons for the four trust points (CMS "features"), in order. */
 const TRUST = [BadgeCheck, Truck, HeartHandshake, Leaf];
 
-/**
- * Readability of white text straight on the video, WITHOUT a layer over it: a soft shadow on the letters only
- * (inherited by every text in the hero; buttons with a solid background turn it off).
- */
-const HERO_TEXT_SHADOW = "[text-shadow:0_1px_2px_rgb(0_0_0/0.55),0_2px_14px_rgb(0_0_0/0.45)]";
 
 
 /**
@@ -57,18 +54,13 @@ export function PbHero({
         // Below lg the hero stacks text + search + category panel and is often taller than the screen (≈1140 px on a
         // phone): a video covering all of it was enlarged ×3 and looked blurry. There it covers ONE screen at the top;
         // the rest of the section is the plain brand-950 background the bottom gradient already fades into.
-        videoClassName="brightness-[1.14] saturate-[1.1] contrast-[1.03] max-lg:!bottom-auto max-lg:!h-[min(100%,100svh)]"
+        videoClassName={cn("brightness-[1.14] saturate-[1.1] contrast-[1.03]", ONE_SCREEN_VIDEO_BELOW_LG)}
         buttonClassName="bottom-5 right-4 sm:right-6 md:bottom-7 lg:right-8"
         // NO darkening or blurring layer over the video (the green washes – up to 86 % opaque – and the blurred
         // panels made it look dark and dull). Text stays readable with its own shadow (HERO_TEXT_SHADOW).
         // Only below lg, where the video stops after one screen: a short fade at its lower edge into the plain
         // section colour, so the end of the video is not a hard line through the content.
-        overlay={
-          <>
-            <div className="absolute inset-x-0 top-[calc(min(100%,100svh)-4rem)] h-16 bg-linear-to-b from-transparent to-brand-950 lg:hidden" />
-            <div className="absolute inset-x-0 top-[min(100%,100svh)] bottom-0 bg-brand-950 lg:hidden" />
-          </>
-        }
+        overlay={<HeroVideoEdge toClass="to-brand-950" bgClass="bg-brand-950" />}
       >
         <Container className={cn("flex min-h-[max(660px,calc(100svh-112px))] flex-col justify-end pb-20 pt-16 md:pb-24 lg:pt-24", HERO_TEXT_SHADOW)}>
           <div className="grid gap-10 lg:grid-cols-12 lg:items-end lg:gap-8">
