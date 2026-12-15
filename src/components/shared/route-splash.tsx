@@ -12,16 +12,18 @@ import { usePathname } from "next/navigation";
  *   It used to cover every cross-area click for ≥ 1.15 s + fade (≈ 1.4 s) even when the page was ready in 0.3 s –
  *   the "clicking a product is slow" complaint.
  * - Never for a detail page (product, article): the visitor wants what they clicked, not the area's logo.
- * - Once shown it stays MIN_MS so it never flashes.
+ * - Once shown it stays MIN_MS: the intro plays to the end and the section name can be read, then a soft fade.
  * - prefers-reduced-motion: fade only, no movement.
  */
 export type SplashSection = "hub" | "phanbon" | "lopxe" | "satthep";
 export type SplashBrand = { prefix: string; name: string; sections: Record<SplashSection, { title: string; tagline: string }> };
 
-const MIN_MS = 500; // once visible: long enough not to flash
+// once visible: the whole intro plays (wordmark ≈0.8 s, logo + section name done at ≈0.92 s – globals.css .splash-*)
+// and then stays readable ≈0.5 s before fading – 0.5 s used to cut it off before the section name appeared
+const MIN_MS = 1400;
 const SHOW_AFTER_MS = 250; // a page that is ready sooner opens without any splash
-const MAX_MS = 2500; // hard cap: never stuck, even if the target errors, 404s or keeps the same path
-const OUT_MS = 260;
+const MAX_MS = 3200; // hard cap: never stuck, even if the target errors, 404s or keeps the same path
+const OUT_MS = 380; // = .splash[data-state="out"] in globals.css
 
 /** Product / article pages: opened directly, never behind the area splash. */
 const DETAIL = /^\/(?:(?:phanbon|lopxe|satthep)\/(?:san-pham|tin-tuc|gioi-thieu|dich-vu)|tin-tuc)\/[^/]+/;
