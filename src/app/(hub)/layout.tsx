@@ -1,3 +1,4 @@
+import { GoogleTag } from "@/components/shared/google-tag";
 import { LazyToaster } from "@/components/ui/lazy-toaster";
 import { getHubNav } from "@/lib/hub/nav.server";
 import type { Viewport } from "next";
@@ -34,6 +35,7 @@ export default async function HubLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="theme-hub min-h-screen bg-hub-canvas text-hub-ink">
+      <GoogleTag />
       <JsonLd data={[organization, website]} />
       <HubHeader nav={nav} company={{ prefix: COMPANY.prefix, name: COMPANY.name, slogan: COMPANY.slogan, legalName: COMPANY.legalName, hotline: COMPANY.hotline }} />
       <main id="noi-dung" tabIndex={-1} className="outline-none">{children}</main>

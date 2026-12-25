@@ -1,3 +1,4 @@
+import { GOOGLE_TAG_CONNECT_HOSTS } from "./src/lib/analytics";
 import type { NextConfig } from "next";
 import { PUBLIC_IMAGE_HOSTS } from "./src/lib/image-hosts";
 import { resolveApiOrigin } from "./src/lib/api-origin";
@@ -25,12 +26,13 @@ const securityHeaders = [
     // upgrade-insecure-requests only in production: on http://localhost it would break every asset.
     // connect-src (production): scripts may only talk to this site and the backend — even an injected
     // script could not send the admin's token anywhere else. vercel.live = Vercel preview toolbar.
+    // Google Analytics hosts (lib/analytics.ts): without them every visit hit would be blocked in production.
     value: [
       "object-src 'none'",
       "base-uri 'self'",
       "form-action 'self'",
       "frame-ancestors 'self'",
-      ...(IS_PROD ? [`connect-src 'self'${API_ORIGIN ? ` ${API_ORIGIN}` : ""} https://vercel.live wss://ws-us3.pusher.com`, "upgrade-insecure-requests"] : []),
+      ...(IS_PROD ? [`connect-src 'self'${API_ORIGIN ? ` ${API_ORIGIN}` : ""} https://vercel.live wss://ws-us3.pusher.com ${GOOGLE_TAG_CONNECT_HOSTS.join(" ")}`, "upgrade-insecure-requests"] : []),
     ].join("; "),
   },
 ];
