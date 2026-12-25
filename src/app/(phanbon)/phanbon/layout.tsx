@@ -1,3 +1,4 @@
+import { GoogleTag } from "@/components/shared/google-tag";
 import { zaloOf } from "@/lib/verticals";
 import { LazyToaster } from "@/components/ui/lazy-toaster";
 import { BackToTop } from "@/components/shared/back-to-top";
@@ -52,6 +53,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
 
   return (
     <div className="theme-pb">
+      <GoogleTag />
       <JsonLd data={organization} />
       <SectorSwitcher current="phanbon" tone="green" />
       <PbHeader site={site} nav={content.nav} />

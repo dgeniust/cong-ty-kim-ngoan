@@ -1,3 +1,4 @@
+import { GoogleTag } from "@/components/shared/google-tag";
 import { LazyToaster } from "@/components/ui/lazy-toaster";
 import { BackToTop } from "@/components/shared/back-to-top";
 import type { Metadata, Viewport } from "next";
@@ -57,6 +58,7 @@ export default async function VerticalLayout({ children, params }: { children: R
 
   return (
     <div className={`theme-${site} min-h-screen bg-v-bg text-v-fg`}>
+      <GoogleTag />
       <JsonLd data={store} />
       <SectorSwitcher current={site} tone="light" />
       <VHeader vertical={vertical} company={{ prefix: COMPANY.prefix, name: COMPANY.name, legalName: COMPANY.legalName }} />
