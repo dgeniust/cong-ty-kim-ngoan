@@ -459,6 +459,21 @@
   .pb-safe {
     padding-bottom: env(safe-area-inset-bottom);
   }
+  /* Bottom action bars on phones (phân bón, lốp xe, sắt thép). iOS 26 Safari (WebKit bug 297779 and related):
+     when its toolbar slides away on scroll, a `position: fixed; bottom: 0` bar stays where the toolbar was and the
+     page shows through underneath – the bar looks like it is floating. The bar's own background is extended far
+     below its edge, so whatever gap Safari leaves is covered by the bar colour and the bar always reads as
+     attached to the screen edge (the bars are opaque so nothing shows through). Off-screen on every other
+     browser, so it changes nothing there. */
+  .bottom-bar-bleed::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    height: 50vh;
+    background-color: inherit;
+    pointer-events: none;
+  }
   /* Readable article body */
   .prose-kn {
     @apply max-w-[68ch] text-[1.0625rem] leading-[1.8] text-ink;
