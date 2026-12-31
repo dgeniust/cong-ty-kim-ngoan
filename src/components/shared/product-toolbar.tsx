@@ -54,8 +54,8 @@ export function ProductToolbar({
   total: number;
   /** Current page (backend envelope) → "Hiển thị 21–40 / 57" when the list has more than one page. */
   range?: { page: number; per_page: number; total: number; pages: number };
-  /** Labels used by the site's products (most used first). */
-  flags: { flag: string; count: number }[];
+  /** Label catalog of the site (`GET /api/v1/product-flags?site_type=`); `count` is optional (not given by the API). */
+  flags: { flag: string; count?: number }[];
   filter: ProductFilter;
   tone: Tone;
   active?: ActiveFilter[];
@@ -157,7 +157,7 @@ export function ProductToolbar({
                 <li key={flag}>
                   <Link href={hrefWith({ ...filter, flag })} scroll={false} aria-current={on ? "true" : undefined} className={cn("inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-small font-medium transition-colors", on ? t.chipOn : t.chip, t.ring)}>
                     {flag}
-                    {count > 0 && <span className={cn("tabular-nums", on ? "opacity-75" : t.mute)}>{count}</span>}
+                    {!!count && <span className={cn("tabular-nums", on ? "opacity-75" : t.mute)}>{count}</span>}
                   </Link>
                 </li>
               );

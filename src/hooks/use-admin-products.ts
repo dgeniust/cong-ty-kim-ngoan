@@ -31,7 +31,8 @@ export interface AdminProductPageQuery {
   view: AdminProductView;
   name?: string;
   categoryId?: number;
-  flag?: string;
+  /** Exact label id (`flag_id`); omitted = every product. */
+  flagId?: number;
   sortBy: ProductSortBy;
   order: SortOrder;
 }
@@ -48,7 +49,7 @@ export function useAdminProductPage(site: AdminSite, q: AdminProductPageQuery) {
     is_published: isPublishedOf(q.view),
     name: q.name?.trim() || undefined,
     category_id: q.categoryId,
-    flag: q.flag?.trim() || undefined,
+    flag_id: q.flagId, // never `flag_id=` (422): undefined is dropped from the query
   };
   return useQuery({
     queryKey: queryKeys.products.adminList(query),

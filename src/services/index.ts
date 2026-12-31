@@ -11,6 +11,7 @@ import { createCommonService } from "./common.service";
 import { createImageCommonService } from "./image-common.service";
 import { createNewsService } from "./news.service";
 import { createProductService } from "./product.service";
+import { createProductFlagService } from "./product-flag.service";
 import { createSystemService } from "./system.service";
 
 /**
@@ -23,6 +24,7 @@ export function createApi(transport: ApiTransport) {
     auth: createAuthService(transport),
     categories: createCategoryService(transport),
     products: createProductService(transport),
+    productFlags: createProductFlagService(transport),
     news: createNewsService(transport),
     contact: createContactService(transport),
     common: createCommonService(transport),

@@ -12,6 +12,8 @@
  *  - only a handful of items per list (`per_page`), and only the fields the box shows are kept.
  */
 import { API_PREFIX } from "@/lib/api/constants";
+import { flagNameOf } from "@/lib/products/flag";
+import type { ProductFlagValue } from "@/types/api";
 import { toMediaUrl } from "@/lib/media/url";
 
 export type SearchScope = "phanbon" | "lopxe" | "satthep" | "all";
@@ -27,7 +29,7 @@ const PRODUCTS = 6;
 const NEWS = 3;
 
 type Page<T> = { items: T[]; total: number };
-type ProductItem = { id: number; slug: string; name: string; site_type: number; is_published?: boolean; images?: string[]; flag?: string; category?: { name: string } | null };
+type ProductItem = { id: number; slug: string; name: string; site_type: number; is_published?: boolean; images?: string[]; flag?: ProductFlagValue; flag_id?: number | null; category?: { name: string } | null };
 type NewsItem = { id: number; slug: string; title: string; site_type: number; thumbnail?: string | null; published_at?: string | null };
 
 const memo = new Map<string, LiveResult>();
@@ -65,7 +67,7 @@ export async function liveSearch(q: string, scope: SearchScope, signal: AbortSig
         title: i.name,
         href: `/${site}/san-pham/${i.slug}`,
         image: i.images?.[0] ? toMediaUrl(i.images[0]) : undefined,
-        meta: [scope === "all" ? SITE_LABEL[site] : "", i.category?.name ?? "", i.flag ?? ""].filter(Boolean).join(" · "),
+        meta: [scope === "all" ? SITE_LABEL[site] : "", i.category?.name ?? "", flagNameOf(i) ?? ""].filter(Boolean).join(" · "),
       };
     });
   const news = n.items

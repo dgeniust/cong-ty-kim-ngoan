@@ -11,16 +11,21 @@ const linkCls = (on: boolean) =>
     on ? "bg-white font-semibold text-brand-900 shadow-soft" : "text-ink-muted hover:bg-white/70 hover:text-brand-900"
   );
 
-const Count = ({ n }: { n?: number }) => <span className="text-caption tabular-nums text-ink-subtle">{n ?? 0}</span>;
+/** Product count, shown ONLY next to the open category (it is the `total` of the page already loaded). */
+const Count = ({ on, n }: { on: boolean; n?: number }) => (on && n !== undefined ? <span className="text-caption tabular-nums text-ink-subtle">{n}</span> : null);
 
-/** `query` = current label/sort params ("?nhan=…"), kept when switching category. */
-export async function CategorySidebar({ active, counts, phone, query = "" }: { active?: string; counts: Record<string, number>; phone: string; query?: string }) {
+/**
+ * `query` = current label/sort params ("?nhan=…"), kept when switching category.
+ * `activeCount` = number of products of the open listing (backend `total` of its page, label filter included):
+ * no other count is shown, so the page never has to read every product just to count them.
+ */
+export async function CategorySidebar({ active, activeCount, phone, query = "" }: { active?: string; activeCount?: number; phone: string; query?: string }) {
   const categoryGroups = await getFertilizerCategoryGroups();
   return (
     <aside className="space-y-6 lg:sticky lg:top-28">
       <nav aria-label="Danh mục sản phẩm" className="rounded-lg bg-surface p-4">
         <Link href={`/phanbon/san-pham${query}`} aria-current={!active ? "page" : undefined} className={linkCls(!active)}>
-          Tất cả sản phẩm <Count n={counts.__all} />
+          Tất cả sản phẩm <Count on={!active} n={activeCount} />
         </Link>
         {categoryGroups.map((g) => (
           <div key={g.slug} className="mt-5">
@@ -29,13 +34,13 @@ export async function CategorySidebar({ active, counts, phone, query = "" }: { a
               aria-current={active === g.slug ? "page" : undefined}
               className={cn(linkCls(active === g.slug), "font-semibold text-brand-900")}
             >
-              {g.name} <Count n={counts[g.slug]} />
+              {g.name} <Count on={active === g.slug} n={activeCount} />
             </Link>
             <ul className="mt-1 space-y-0.5 pl-3">
               {g.children.map((c) => (
                 <li key={c.slug}>
                   <Link href={`/phanbon/danh-muc/${c.slug}${query}`} aria-current={active === c.slug ? "page" : undefined} className={linkCls(active === c.slug)}>
-                    {c.name} <Count n={counts[c.slug]} />
+                    {c.name} <Count on={active === c.slug} n={activeCount} />
                   </Link>
                 </li>
               ))}

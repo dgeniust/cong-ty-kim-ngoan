@@ -70,12 +70,12 @@ export default async function ProductListing({ params, searchParams }: Props) {
   const brandsP = getBrands(site);
   const categoryP = nhom ? getCategory(site, nhom) : Promise.resolve(undefined);
   const brandP = hang ? brandsP.then((list) => (list.includes(hang) ? hang : undefined)) : Promise.resolve(undefined);
-  // label, sort and search text → backend; category subtree → GET /api/v1/categories/{slug}; brand filtered here
+  // label, sort and search text → backend; category sub-tree from the one tree request (lib/backend/catalog.server.ts)
   // one page: PER_PAGE.catalog (12)
   const resultP = Promise.all([categoryP, brandP]).then(([c, b]) =>
     findProducts(site, { category: c?.slug, brand: b, q, filter, page: readPage(sp.page), perPage: PER_PAGE.catalog }),
   );
-  const childrenP = categoryP.then((c) => (c ? fetchCategoryChildren(c.slug) : []));
+  const childrenP = categoryP.then((c) => (c ? fetchCategoryChildren(site, c.slug) : []));
   const [categories, brands, flags, category, brand, result, children, heads] = await Promise.all([
     categoriesP, brandsP, getFlagOptions(site), categoryP, brandP, resultP, childrenP, getWebContent("web.pages.heads"),
   ]);

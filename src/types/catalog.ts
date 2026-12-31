@@ -25,6 +25,8 @@ export type CatalogProduct = {
   images?: string[];
   /** Label from the backend `flag` ("Bán chạy", "Hàng mới"…), shown as a badge top-left. */
   flag?: string;
+  /** Backend label id (admin label picker); `undefined` when no label. */
+  flagId?: number;
   featured?: boolean;
   isNew?: boolean;
   /** Backend product id (set when the product comes from the API). */

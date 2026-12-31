@@ -5,8 +5,7 @@ import { Container } from "@/components/shared/container";
 import { JsonLd } from "@/components/shared/json-ld";
 import { getContent } from "@/lib/content/store";
 import { getFertilizerCategories } from "@/lib/categories/server";
-import type { Category } from "@/types/phanbon";
-import { getFertilizerProducts, getFlagOptions } from "@/lib/products/server";
+import { getFlagOptions } from "@/lib/products/server";
 import { pageProducts } from "@/lib/products/paging.server";
 import { PER_PAGE, readPage } from "@/lib/pagination/core";
 import { fetchCategoryChildren, toFertilizerProduct } from "@/lib/backend/catalog.server";
@@ -15,7 +14,6 @@ import { ProductToolbar } from "@/components/shared/product-toolbar";
 
 /** `?a=b` from params (empty → ""). */
 const qs = (p: Record<string, string>) => (Object.keys(p).length ? `?${new URLSearchParams(p)}` : "");
-import type { Product } from "@/types/phanbon";
 import { absoluteUrl } from "@/lib/site";
 import type { Crumb } from "./breadcrumbs";
 import { CategoryChips, CategorySidebar } from "./category-sidebar";
@@ -26,22 +24,6 @@ import { ProductCard } from "./product-card";
 import { getWebContent } from "@/lib/common/server";
 import { SearchForm } from "@/components/shared/search/search-form";
 
-
-/** A slug plus ALL its descendants, from the local category list (only for the sidebar counts). */
-function scopeOf(categories: Category[], slug: string): string[] {
-  const out = [slug];
-  for (let i = 0; i < out.length; i++) for (const c of categories) if (c.parent === out[i] && !out.includes(c.slug)) out.push(c.slug);
-  return out;
-}
-
-function countByCategory(products: Product[], categories: Category[]) {
-  const counts: Record<string, number> = { __all: products.length };
-  for (const c of categories) {
-    const scope = scopeOf(categories, c.slug);
-    counts[c.slug] = products.filter((p) => scope.includes(p.categorySlug)).length;
-  }
-  return counts;
-}
 
 type Props = {
   title: string;
@@ -57,15 +39,15 @@ export type ListingSearchParams = { page?: string; nhan?: string; "sap-xep"?: st
 
 export async function ProductListing({ title, description, crumbs, basePath, categorySlug, searchParams }: Props) {
   const filter = parseProductFilter(searchParams);
-  // label + sort by the backend (GET /api/v1/products?flag=&sort_by=&order=); category subtree from
-  // GET /api/v1/categories/{slug}; direct sub-categories from GET /api/v1/categories/{slug}/children
-  const [all, result, categories, flags, children] = await Promise.all([
-    getFertilizerProducts(),
-    // one page (PER_PAGE.catalog = 12) from the page source (lib/products/paging.server.ts): published only
+  // One page from the backend (label, sort, category sub-tree – lib/products/paging.server.ts); categories, sub-categories
+  // and the label catalog from one tree request + GET /api/v1/product-flags. No request reads every product:
+  // the sidebar count is the `total` of this page.
+  const [result, categories, flags, children] = await Promise.all([
+    // one page (PER_PAGE.catalog = 12), published only
     pageProducts("phanbon", { filter, category: categorySlug, page: readPage(searchParams.page), perPage: PER_PAGE.catalog }, toFertilizerProduct),
     getFertilizerCategories(),
     getFlagOptions("phanbon"),
-    categorySlug ? fetchCategoryChildren(categorySlug) : Promise.resolve([]),
+    categorySlug ? fetchCategoryChildren("phanbon", categorySlug) : Promise.resolve([]),
   ]);
   const { site } = await getContent();
   const { items, page, pages: totalPages, total } = result;
@@ -94,7 +76,7 @@ export async function ProductListing({ title, description, crumbs, basePath, cat
       {/* wider than the default container so the sidebar sits further left and the grid fits 4 cards per row (client request) */}
       <Container className="grid max-w-[1440px] gap-12 py-12 md:py-16 lg:grid-cols-[240px_1fr] lg:gap-8 xl:gap-10">
         <div className="hidden lg:block">
-          <CategorySidebar active={categorySlug} counts={countByCategory(all, categories)} phone={site.phone} query={qs(filterParams(filter))} />
+          <CategorySidebar active={categorySlug} activeCount={total} phone={site.phone} query={qs(filterParams(filter))} />
         </div>
         <div className="min-w-0">
           <CategoryChips active={categorySlug} query={qs(filterParams(filter))} />

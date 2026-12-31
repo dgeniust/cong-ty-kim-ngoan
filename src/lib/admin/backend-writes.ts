@@ -30,6 +30,7 @@ import { addPendingImage, pendingImage } from "./pending-images";
 import { batchAdminWrites } from "@/lib/api/browser-transport";
 import { optimizeImage } from "@/services/upload.service";
 import { rememberLocalPreview } from "@/lib/media/local-preview";
+import { flagOf } from "@/lib/products/flag";
 import { imageKey, toMediaUrl } from "@/lib/media/url";
 
 /** Thrown for problems that belong to one form field. */
@@ -91,6 +92,8 @@ function fieldOf(error: unknown): { field?: string; message: string } {
     if (["PRODUCT_SLUG_EXISTS", "NEWS_SLUG_EXISTS", "SLUG_INVALID"].includes(error.code)) return { field: "slug", message: error.message };
     if (["CATEGORY_NOT_FOUND", "CATEGORY_SITE_MISMATCH"].includes(error.code)) return { field: "categorySlug", message: error.message };
     if (["IMAGE_INVALID", "IMAGE_TOO_LARGE", "PRODUCT_IMAGE_LIMIT"].includes(error.code)) return { field: "images", message: error.message };
+    // the chosen label was deleted meanwhile / belongs to another site: the form reloads the label list
+    if (["PRODUCT_FLAG_NOT_FOUND", "PRODUCT_FLAG_SITE_MISMATCH"].includes(error.code)) return { field: "flagId", message: "Nhãn này không còn dùng được – hãy chọn lại nhãn." };
     return { message: error.status >= 500 && error.requestId ? `${error.message} (Mã tra cứu: ${error.requestId})` : error.message };
   }
   return { message: "Chưa lưu được. Vui lòng thử lại." };
@@ -124,7 +127,8 @@ export type ProductCore = {
   shortDescription: string;
   description: string;
   images?: string[];
-  flag?: string;
+  /** Label id of the same site (`GET /api/v1/product-flags`), `null` = no label. */
+  flagId?: number | null;
   /** `false` = draft (admin only). Omitted = keep the current state (new products: published). */
   published?: boolean;
 };
@@ -151,14 +155,20 @@ async function findBackendProduct(site: VerticalId, id: number): Promise<BeAdmin
  * detail API). Opening the form with list data would show an empty long description and the next save
  * would wipe it on the backend. Admin detail API by id (drafts included).
  */
-export async function loadProductForEdit(site: VerticalId, id: number): Promise<{ ok: true; product: { shortDescription: string; description: string; flag: string; images: string[] } } | { ok: false; error: string; gone?: boolean }> {
+export async function loadProductForEdit(site: VerticalId, id: number): Promise<{ ok: true; product: { shortDescription: string; description: string; flag?: string; flagId: number | null; images: string[] } } | { ok: false; error: string; gone?: boolean }> {
   try {
     const p = await findBackendProduct(site, id);
     if (!p) return { ok: false, error: PRODUCT_GONE, gone: true };
-    return { ok: true, product: { shortDescription: p.short_description, description: toRichHtml(p.long_description), flag: p.flag ?? "", images: (p.images ?? []).map((u) => toMediaUrl(u)) } };
+    return { ok: true, product: { shortDescription: p.short_description, description: toRichHtml(p.long_description), ...flagFieldsOf(p), images: (p.images ?? []).map((u) => toMediaUrl(u)) } };
   } catch (e) {
     return { ok: false, error: fieldOf(e).message };
   }
+}
+
+/** Label of a backend product for the form: name (badge preview) + id (picker). */
+function flagFieldsOf(p: BeAdminProduct): { flag?: string; flagId: number | null } {
+  const { id, name } = flagOf(p);
+  return { flag: name, flagId: id ?? null };
 }
 
 /** Create (`originalId` = null) or update the product with this backend id. */
@@ -174,8 +184,6 @@ export function saveProduct(site: VerticalId, input: ProductCore, originalId: nu
       slug: input.slug,
       category_id: category.id,
       short_description: input.shortDescription,
-      // label badge ("" removes it)
-      flag: (input.flag ?? "").trim(),
       // only the allowlisted HTML reaches the backend ("" when visually empty); pages sanitize again on render
       long_description: sanitizeRichTextClient(input.description),
       ...(input.published !== undefined ? { is_published: input.published } : {}),
@@ -187,7 +195,7 @@ export function saveProduct(site: VerticalId, input: ProductCore, originalId: nu
 
     if (!existing) {
       const files = await Promise.all(images.map((src) => toFile(src, "images")));
-      const created = await browserApi.products.create({ ...core, images: files });
+      const created = await browserApi.products.create({ ...core, ...(input.flagId ? { flag_id: input.flagId } : {}), images: files });
       const items = [...(created?.image_items ?? [])].sort((a, b) => a.position - b.position);
       rememberUploads(items.map((it, i) => [it.url, files[i]]));
       return { slug: input.slug };
@@ -205,7 +213,11 @@ export function saveProduct(site: VerticalId, input: ProductCore, originalId: nu
     }
     const originalIds = [...existing.image_items].sort((a, b) => a.position - b.position).map((i) => i.id);
     const unchanged = files.length === 0 && plan.length === originalIds.length && plan.every((p, i) => "image_id" in p && p.image_id === originalIds[i]);
-    const updated = await browserApi.products.update(existing.id, unchanged ? core : { ...core, images: files, image_plan: plan });
+    // label: sent only when it changed (omitted = keep; null → `flag_id=` removes it), so a label deleted by another
+    // admin meanwhile never blocks saving the other fields
+    const wantedFlag = input.flagId ?? null;
+    const flag = wantedFlag !== (flagOf(existing).id ?? null) ? { flag_id: wantedFlag } : {};
+    const updated = await browserApi.products.update(existing.id, unchanged ? { ...core, ...flag } : { ...core, ...flag, images: files, image_plan: plan });
     if (files.length) {
       // the returned order = the plan's order → the photo at a `file_index` slot is that new file
       const items = [...(updated?.image_items ?? [])].sort((a, b) => a.position - b.position);

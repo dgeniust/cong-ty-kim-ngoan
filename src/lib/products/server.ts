@@ -3,7 +3,8 @@ import { cache } from "react";
 import type { CatalogProduct } from "@/types/catalog";
 import type { Product } from "@/types/phanbon";
 import type { CatalogSite } from "@/lib/verticals";
-import { fetchAllProducts, fetchProduct, fetchProductsBy, isPublished, toCatalogProduct, toFertilizerProduct } from "@/lib/backend/catalog.server";
+import { fetchAllProducts, fetchFlagCatalog, fetchProduct, fetchProductsBy, isPublished, toCatalogProduct, toFertilizerProduct } from "@/lib/backend/catalog.server";
+import { flagKey } from "./flag";
 import { toBackendSort, type ProductFilter } from "./filters";
 
 /**
@@ -47,18 +48,20 @@ export async function queryCatalogProducts(site: CatalogSite, filter: ProductFil
 }
 
 /**
- * Labels used by the PUBLISHED products of a site, with how many products carry each (most used first), for the
- * label filter. Labels are free text: the same word with different case/spacing counts as one.
+ * Label catalog of a site for the label filter chips (`GET /api/v1/product-flags?site_type=`), one request,
+ * sorted by name. Replaces the old way (reading EVERY product just to collect and count their labels).
  */
-export const getFlagOptions = cache(async (site: ProductSite): Promise<{ flag: string; count: number }[]> => {
-  const counts = new Map<string, { flag: string; count: number }>();
-  for (const p of await fetchAllProducts(site)) {
-    const flag = p.flag.trim();
-    if (!flag || !isPublished(p)) continue;
-    const key = flag.toLocaleLowerCase("vi");
-    const hit = counts.get(key);
-    if (hit) hit.count++;
-    else counts.set(key, { flag, count: 1 });
-  }
-  return [...counts.values()].sort((a, b) => b.count - a.count || a.flag.localeCompare(b.flag, "vi"));
-});
+export const getFlagOptions = cache(async (site: ProductSite): Promise<{ id: number; flag: string }[]> =>
+  (await fetchFlagCatalog(site)).map((f) => ({ id: f.id, flag: f.name })),
+);
+
+/**
+ * `?nhan=<label name>` → backend query: `flag_id` when the name is a label of the site's catalog (exact filter),
+ * otherwise `flag` = "name contains" (old shared links keep working). `{}` without a label.
+ */
+export async function flagQuery(site: ProductSite, name: string | undefined): Promise<{ flag_id?: number; flag?: string }> {
+  if (!name) return {};
+  const key = flagKey(name);
+  const hit = (await fetchFlagCatalog(site)).find((f) => flagKey(f.name) === key);
+  return hit ? { flag_id: hit.id } : { flag: name };
+}

@@ -7,8 +7,9 @@ import "server-only";
  * backend fails, the error reaches the page's error boundary so it is visible.
  *
  * Endpoints: GET /api/v1/products (paginated, 100/page), GET /api/v1/products/{slug},
- *            GET /api/v1/categories?site_type=  — all public, cached in the Next.js data cache
- *            (tags `products` / `categories`, see lib/api/cache.ts).
+ *            GET /api/v1/categories?site_type=&tree=true (one request per site: flat list, sub-trees and children
+ *            are all derived from it), GET /api/v1/product-flags?site_type= — all public, cached in the Next.js
+ *            data cache (tags `products` / `categories`, see lib/api/cache.ts).
  *            Image links are rewritten to permanent `/media/…` links (lib/media/url.ts).
  */
 import { cache } from "react";
@@ -17,7 +18,7 @@ import { isApiError } from "@/lib/api/errors";
 import { serverApi } from "@/lib/api/server";
 import { SITE_TYPE_OF } from "@/lib/api/site-map";
 import type { VerticalId } from "@/lib/verticals";
-import type { Category as BeCategory, CategoryTree, Product as BeProduct, ProductListItem, ProductSortBy, SortOrder } from "@/types/api";
+import type { Category as BeCategory, CategoryTree, Product as BeProduct, ProductFlag, ProductListItem, ProductSortBy, SortOrder } from "@/types/api";
 
 // pure backend → view-model mappers live in catalog.mappers.ts (also used by the admin in the browser)
 export { isPublished, toCatalogCategories, toCatalogProduct, toFertilizerCategories, toFertilizerProduct } from "./catalog.mappers";
@@ -60,36 +61,45 @@ export const fetchAllProducts = (site: VerticalId) => fetchProducts(site);
 export const fetchProductsBy = (site: VerticalId, o: ProductQueryOptions = {}) => fetchProducts(site, o.flag, o.name, o.sort_by, o.order);
 
 /**
- * Slugs of a category and ALL its descendants, read from the backend (`GET /api/v1/categories/{slug}` returns the
- * node with its full subtree). The products API filters one exact `category_id`, so a group page lists the products
- * of this whole scope. `undefined` when the slug does not exist or belongs to another site.
+ * Category tree of a site in ONE request (`GET /api/v1/categories?site_type=&tree=true`: roots with their nested
+ * `children`). Everything else about categories – flat list, a category's sub-tree, its direct children – is read
+ * from this tree, so a listing page never calls `/categories/{slug}` or `/categories/{slug}/children` again.
+ */
+export const fetchCategoryTree = cache((site: VerticalId): Promise<CategoryTree[]> => serverApi.categories.tree({ site_type: SITE_TYPE_OF[site] }));
+
+/** Every node of a tree, depth first. */
+function walkTree(nodes: CategoryTree[], out: CategoryTree[] = []): CategoryTree[] {
+  for (const n of nodes) {
+    out.push(n);
+    walkTree(n.children ?? [], out);
+  }
+  return out;
+}
+
+/** One node of the site's tree by slug (with its sub-tree), `undefined` when unknown. */
+export const findCategoryNode = cache(async (site: VerticalId, slug: string): Promise<CategoryTree | undefined> =>
+  walkTree(await fetchCategoryTree(site)).find((n) => n.slug === slug),
+);
+
+/**
+ * Slugs of a category and ALL its descendants (from the tree). The products API filters one exact
+ * `category_id`, so a group page lists the products of this whole scope. `undefined` when the slug is unknown.
  */
 export const fetchCategoryScope = cache(async (site: VerticalId, slug: string): Promise<string[] | undefined> => {
-  try {
-    const node = await serverApi.categories.getBySlug(slug);
-    if (node.site_type !== SITE_TYPE_OF[site]) return undefined;
-    const out: string[] = [];
-    const walk = (n: CategoryTree) => {
-      out.push(n.slug);
-      n.children.forEach(walk);
-    };
-    walk(node);
-    return out;
-  } catch (e) {
-    if (isApiError(e) && e.status === 404) return undefined;
-    throw e;
-  }
+  const node = await findCategoryNode(site, slug);
+  return node ? walkTree([node]).map((n) => n.slug) : undefined;
 });
 
-/** Direct sub-categories of a category (`GET /api/v1/categories/{slug}/children`), `[]` when none or not found. */
-export const fetchCategoryChildren = cache(async (slug: string): Promise<BeCategory[]> => {
-  try {
-    return await serverApi.categories.children(slug);
-  } catch (e) {
-    if (isApiError(e) && e.status === 404) return [];
-    throw e;
-  }
+/** Ids of a category and ALL its descendants (same scope as `fetchCategoryScope`), `undefined` when unknown. */
+export const fetchCategoryScopeIds = cache(async (site: VerticalId, slug: string): Promise<number[] | undefined> => {
+  const node = await findCategoryNode(site, slug);
+  return node ? walkTree([node]).map((n) => n.id) : undefined;
 });
+
+/** Direct sub-categories of a category (from the tree), `[]` when none or unknown. */
+export const fetchCategoryChildren = cache(async (site: VerticalId, slug: string): Promise<BeCategory[]> =>
+  ((await findCategoryNode(site, slug))?.children ?? []).map(({ children: _children, ...c }) => c),
+);
 
 /** Backend product detail by slug (has `long_description`), `null` on 404 or other site. */
 export const fetchProduct = cache(async (site: VerticalId, slug: string): Promise<BeProduct | null> => {
@@ -102,6 +112,20 @@ export const fetchProduct = cache(async (site: VerticalId, slug: string): Promis
   }
 });
 
-/** Flat backend categories of a site (id ascending). */
-export const fetchCategories = cache((site: VerticalId) => serverApi.categories.list({ site_type: SITE_TYPE_OF[site] }));
+/** Flat backend categories of a site (id ascending), flattened from the same tree request. */
+export const fetchCategories = cache(async (site: VerticalId): Promise<BeCategory[]> =>
+  walkTree(await fetchCategoryTree(site))
+    .map(({ children: _children, ...c }) => c)
+    .sort((a, b) => a.id - b.id),
+);
+
+/**
+ * Label catalog of a site (`GET /api/v1/product-flags?site_type=`), labels nobody uses yet included,
+ * sorted by name. Cached with the products (tag `products`).
+ */
+export const fetchFlagCatalog = cache(async (site: VerticalId): Promise<ProductFlag[]> =>
+  (await serverApi.productFlags.list(SITE_TYPE_OF[site])).items
+    .map(({ id, name }) => ({ id, name }))
+    .sort((a, b) => a.name.localeCompare(b.name, "vi")),
+);
 
