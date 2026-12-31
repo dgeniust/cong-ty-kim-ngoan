@@ -3,8 +3,14 @@ import { cache } from "react";
 import type { CatalogProduct } from "@/types/catalog";
 import type { Product } from "@/types/phanbon";
 import type { CatalogSite } from "@/lib/verticals";
-import { fetchAllProducts, fetchFlagCatalog, fetchProduct, fetchProductsBy, isPublished, toCatalogProduct, toFertilizerProduct } from "@/lib/backend/catalog.server";
+import { fetchAllProducts, fetchCategories, fetchFlagCatalog, fetchProduct, fetchProductsBy, isPublished, toCatalogProduct, toFertilizerProduct } from "@/lib/backend/catalog.server";
 import { flagKey } from "./flag";
+import { serverApi } from "@/lib/api/server";
+import { SITE_TYPE_OF } from "@/lib/api/site-map";
+import { logger } from "@/lib/logger";
+import type { ProductListItem } from "@/types/api";
+
+const log = logger("Sản phẩm");
 import { toBackendSort, type ProductFilter } from "./filters";
 
 /**
@@ -65,3 +71,35 @@ export async function flagQuery(site: ProductSite, name: string | undefined): Pr
   const hit = (await fetchFlagCatalog(site)).find((f) => flagKey(f.name) === key);
   return hit ? { flag_id: hit.id } : { flag: name };
 }
+
+/* ------------------------------ suggestions ------------------------------ */
+
+const SUGGESTION_POOL = 8;
+
+/**
+ * Candidates for "Sản phẩm liên quan" on a product page: the latest products of the same category + the latest of
+ * the site (2 small requests, `per_page` 8, cached) instead of reading EVERY product of the site on each product
+ * view. `pickSuggestions` then orders them (same category first). Suggestions are optional: on any backend error the
+ * page renders without them instead of failing.
+ */
+async function suggestionPool(site: ProductSite, categorySlug: string): Promise<ProductListItem[]> {
+  try {
+    const siteType = SITE_TYPE_OF[site];
+    const categoryId = (await fetchCategories(site)).find((c) => c.slug === categorySlug)?.id;
+    const base = { site_type: siteType, per_page: SUGGESTION_POOL, sort_by: "updated_at" as const, order: "desc" as const };
+    const [same, latest] = await Promise.all([categoryId ? serverApi.products.list({ ...base, category_id: categoryId }) : Promise.resolve({ items: [] as ProductListItem[] }), serverApi.products.list(base)]);
+    const seen = new Set<number>();
+    return [...same.items, ...latest.items].filter((p) => isPublished(p) && !seen.has(p.id) && !!seen.add(p.id));
+  } catch (error) {
+    log.warn("Không tải được sản phẩm liên quan – trang hiện không có mục này", { site, error: error instanceof Error ? error.message : String(error) });
+    return [];
+  }
+}
+
+/** Suggestion candidates of a fertilizer product page. */
+export const getFertilizerSuggestionPool = cache(async (categorySlug: string): Promise<Product[]> => (await suggestionPool("phanbon", categorySlug)).map(toFertilizerProduct));
+
+/** Suggestion candidates of a tyre/steel product page. */
+export const getCatalogSuggestionPool = cache(async (site: CatalogSite, categorySlug: string): Promise<CatalogProduct[]> =>
+  (await suggestionPool(site, categorySlug)).map((p) => toCatalogProduct(site, p)),
+);

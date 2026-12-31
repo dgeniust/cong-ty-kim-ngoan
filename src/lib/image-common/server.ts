@@ -13,17 +13,20 @@ const log = logger("Ảnh theo key");
  */
 export async function lookupImageKeys(keys: Iterable<string>): Promise<Map<string, string>> {
   const urls = new Map<string, string>();
+  let failed = false;
   await Promise.all(
     chunkKeys(keys).map(async (chunk) => {
       try {
         const page = await serverApi.imageCommon.list({ keys: chunk.join(","), per_page: KEYS_PER_REQUEST });
         for (const item of page.items) urls.set(item.key, item.image_url);
       } catch (error) {
+        failed = true;
         log.warn("Không lấy được ảnh theo key – các ảnh này tạm để trống", { keys: chunk.length, error: error instanceof Error ? error.message : String(error) });
       }
     }),
   );
-  const missing = [...new Set(keys)].filter((k) => !urls.has(k));
+  // "not uploaded" only when the backend actually answered – a failed lookup (429…) is not a missing image
+  const missing = failed ? [] : [...new Set(keys)].filter((k) => !urls.has(k));
   if (missing.length) log.warn("Có key ảnh chưa được tải lên Thư viện ảnh", { keys: missing.slice(0, 10) });
   return urls;
 }
