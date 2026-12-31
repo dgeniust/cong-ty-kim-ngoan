@@ -3,10 +3,29 @@
  *
  * API Doc Reference: FRONTEND_API_INTEGRATION.md §3 schemas `ProductListItem`, `Product`,
  * `ProductImage`, `AdminProduct`, `ProductPage`; §4 `/api/v1/products*`, `/api/v1/admin/products*`;
- * §5.2–5.3 (multi-image upload & `image_plan`).
+ * §5.2–5.3 (multi-image upload & `image_plan`); PRODUCT_FLAG_FRONTEND_INTEGRATION.md (labels).
  */
 import type { Category } from "./category.types";
 import type { IsoDateTime, Paginated, PaginationQuery, SiteType } from "./common.types";
+
+/** Product label (`GET /api/v1/product-flags`): belongs to ONE site, renamed in place (id kept). */
+export interface ProductFlag {
+  id: number;
+  /** 1–100 chars, unique per site (trimmed, case-sensitive). */
+  name: string;
+}
+
+/** Label catalog entry (`GET /api/v1/product-flags?site_type=`). */
+export interface ProductFlagCatalogItem extends ProductFlag {
+  site_type: SiteType;
+}
+
+/**
+ * `flag` of a product payload: `{ id, name }` or `null`. While the backend runs with
+ * `PRODUCT_FLAG_LEGACY_RESPONSE=true` it is the label NAME (string, `""` = none) and the id comes in `flag_id`.
+ * Always read it through lib/products/flag.ts (`flagOf`).
+ */
+export type ProductFlagValue = ProductFlag | string | null;
 
 /** Item of the public product list (no `long_description`, no `image_items`). */
 export interface ProductListItem {
@@ -21,8 +40,10 @@ export interface ProductListItem {
   slug: string;
   category_id: number;
   short_description: string;
-  /** Free-text label, max 100 chars, `""` when none (e.g. "Bán chạy", "Hàng mới"). Shown as a badge. Never null. */
-  flag: string;
+  /** Label `{ id, name }` or `null` (see `ProductFlagValue`). Shown as a badge. */
+  flag: ProductFlagValue;
+  /** Legacy transition only: the label id next to a string `flag`. */
+  flag_id?: number | null;
   /** Permanent public Cloudflare R2 URLs (no signature, no expiry). `[]` when the product has no image. */
   images: string[];
   created_at: IsoDateTime;
@@ -69,8 +90,10 @@ export interface ProductListQuery extends PaginationQuery {
    * match "Phân bón". `%`/`_` are literal. Omit/empty = every product.
    */
   name?: string;
-  /** Label (`flag`) contains this text (case-insensitive, max 100 chars). Omit = any label. */
+  /** Label NAME contains this text (case-insensitive, max 100 chars). Omit/empty = any label. */
   flag?: string;
+  /** Exact label id (positive). Omit to drop the filter – `flag_id=` (empty) is a 422. */
+  flag_id?: number;
 }
 
 /** Query of `GET /api/v1/admin/products` (Access JWT): the public filters + draft/published. */
@@ -98,8 +121,8 @@ export interface ProductCreateInput {
   short_description: string;
   /** Required, may be empty. */
   long_description: string;
-  /** Optional label, max 100 chars (`""` = none). */
-  flag?: string;
+  /** Label id of the SAME site (omit = no label). Other site → 422 `PRODUCT_FLAG_SITE_MISMATCH`. */
+  flag_id?: number;
   /** Default `true` on the backend. `false` = draft (e.g. products imported from Excel). */
   is_published?: boolean;
   /** Up to 10 files, each <= 5 000 000 bytes (JPEG/PNG/GIF/WebP/AVIF). */
@@ -120,10 +143,27 @@ export interface ProductUpdateInput {
   category_id?: number;
   short_description?: string;
   long_description?: string;
-  /** Omitted = keep, `""` = remove the label. */
-  flag?: string;
+  /** Omitted (`undefined`) = keep the label, `null` = remove it (sent as `flag_id=`), number = set it. */
+  flag_id?: number | null;
   /** Omit to keep the current state. */
   is_published?: boolean;
   images?: File[];
   image_plan?: ImagePlanItem[];
+}
+
+/** `GET /api/v1/product-flags` response. */
+export interface ProductFlagList {
+  items: ProductFlagCatalogItem[];
+}
+
+/** Body of `POST /api/v1/admin/product-flags`. */
+export interface ProductFlagCreateRequest {
+  /** 1–100 chars after trimming ASCII spaces. */
+  name: string;
+  site_type: SiteType;
+}
+
+/** Body of `PUT /api/v1/admin/product-flags/{id}` – rename only (id and site kept). */
+export interface ProductFlagRenameRequest {
+  name: string;
 }

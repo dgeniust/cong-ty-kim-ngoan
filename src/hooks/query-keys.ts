@@ -23,6 +23,11 @@ export const queryKeys = {
     adminCount: (siteType: SiteType, published?: boolean) => ["products", "admin-list", "count", siteType, published ?? "all"] as const,
     adminIndex: (siteType: SiteType) => ["products", "admin-list", "index", siteType] as const,
   },
+  /** Label catalog per site (GET /api/v1/product-flags?site_type=). */
+  productFlags: {
+    all: ["product-flags"] as const,
+    list: (siteType: SiteType) => ["product-flags", siteType] as const,
+  },
   news: {
     all: ["news"] as const,
     adminLists: ["news", "admin-list"] as const,

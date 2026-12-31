@@ -3,7 +3,14 @@ import { cache } from "react";
 import type { CatalogProduct } from "@/types/catalog";
 import type { Product } from "@/types/phanbon";
 import type { CatalogSite } from "@/lib/verticals";
-import { fetchAllProducts, fetchProduct, fetchProductsBy, isPublished, toCatalogProduct, toFertilizerProduct } from "@/lib/backend/catalog.server";
+import { fetchAllProducts, fetchCategories, fetchFlagCatalog, fetchProduct, fetchProductsBy, isPublished, toCatalogProduct, toFertilizerProduct } from "@/lib/backend/catalog.server";
+import { flagKey } from "./flag";
+import { serverApi } from "@/lib/api/server";
+import { SITE_TYPE_OF } from "@/lib/api/site-map";
+import { logger } from "@/lib/logger";
+import type { ProductListItem } from "@/types/api";
+
+const log = logger("Sản phẩm");
 import { toBackendSort, type ProductFilter } from "./filters";
 
 /**
@@ -47,18 +54,52 @@ export async function queryCatalogProducts(site: CatalogSite, filter: ProductFil
 }
 
 /**
- * Labels used by the PUBLISHED products of a site, with how many products carry each (most used first), for the
- * label filter. Labels are free text: the same word with different case/spacing counts as one.
+ * Label catalog of a site for the label filter chips (`GET /api/v1/product-flags?site_type=`), one request,
+ * sorted by name. Replaces the old way (reading EVERY product just to collect and count their labels).
  */
-export const getFlagOptions = cache(async (site: ProductSite): Promise<{ flag: string; count: number }[]> => {
-  const counts = new Map<string, { flag: string; count: number }>();
-  for (const p of await fetchAllProducts(site)) {
-    const flag = p.flag.trim();
-    if (!flag || !isPublished(p)) continue;
-    const key = flag.toLocaleLowerCase("vi");
-    const hit = counts.get(key);
-    if (hit) hit.count++;
-    else counts.set(key, { flag, count: 1 });
+export const getFlagOptions = cache(async (site: ProductSite): Promise<{ id: number; flag: string }[]> =>
+  (await fetchFlagCatalog(site)).map((f) => ({ id: f.id, flag: f.name })),
+);
+
+/**
+ * `?nhan=<label name>` → backend query: `flag_id` when the name is a label of the site's catalog (exact filter),
+ * otherwise `flag` = "name contains" (old shared links keep working). `{}` without a label.
+ */
+export async function flagQuery(site: ProductSite, name: string | undefined): Promise<{ flag_id?: number; flag?: string }> {
+  if (!name) return {};
+  const key = flagKey(name);
+  const hit = (await fetchFlagCatalog(site)).find((f) => flagKey(f.name) === key);
+  return hit ? { flag_id: hit.id } : { flag: name };
+}
+
+/* ------------------------------ suggestions ------------------------------ */
+
+const SUGGESTION_POOL = 8;
+
+/**
+ * Candidates for "Sản phẩm liên quan" on a product page: the latest products of the same category + the latest of
+ * the site (2 small requests, `per_page` 8, cached) instead of reading EVERY product of the site on each product
+ * view. `pickSuggestions` then orders them (same category first). Suggestions are optional: on any backend error the
+ * page renders without them instead of failing.
+ */
+async function suggestionPool(site: ProductSite, categorySlug: string): Promise<ProductListItem[]> {
+  try {
+    const siteType = SITE_TYPE_OF[site];
+    const categoryId = (await fetchCategories(site)).find((c) => c.slug === categorySlug)?.id;
+    const base = { site_type: siteType, per_page: SUGGESTION_POOL, sort_by: "updated_at" as const, order: "desc" as const };
+    const [same, latest] = await Promise.all([categoryId ? serverApi.products.list({ ...base, category_id: categoryId }) : Promise.resolve({ items: [] as ProductListItem[] }), serverApi.products.list(base)]);
+    const seen = new Set<number>();
+    return [...same.items, ...latest.items].filter((p) => isPublished(p) && !seen.has(p.id) && !!seen.add(p.id));
+  } catch (error) {
+    log.warn("Không tải được sản phẩm liên quan – trang hiện không có mục này", { site, error: error instanceof Error ? error.message : String(error) });
+    return [];
   }
-  return [...counts.values()].sort((a, b) => b.count - a.count || a.flag.localeCompare(b.flag, "vi"));
-});
+}
+
+/** Suggestion candidates of a fertilizer product page. */
+export const getFertilizerSuggestionPool = cache(async (categorySlug: string): Promise<Product[]> => (await suggestionPool("phanbon", categorySlug)).map(toFertilizerProduct));
+
+/** Suggestion candidates of a tyre/steel product page. */
+export const getCatalogSuggestionPool = cache(async (site: CatalogSite, categorySlug: string): Promise<CatalogProduct[]> =>
+  (await suggestionPool(site, categorySlug)).map((p) => toCatalogProduct(site, p)),
+);

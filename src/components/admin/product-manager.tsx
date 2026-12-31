@@ -2,7 +2,7 @@
 
 import { MAX_PRODUCT_IMAGES } from "@/lib/api/constants";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { ArrowDownWideNarrow, ArrowUpNarrowWide, ArrowUpRight, Columns2, Copy, Eye, EyeOff, FileSpreadsheet, Loader2, Monitor, Package, PencilLine, Plus, Search, Send, Smartphone, Trash2, X } from "lucide-react";
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, ArrowUpRight, Columns2, Copy, Eye, EyeOff, FileSpreadsheet, Loader2, Monitor, Package, PencilLine, Plus, Search, Send, Smartphone, Tag, Trash2, X } from "lucide-react";
 import type { SortOrder } from "@/types/api";
 import Link from "next/link";
 import { Segmented, useWide, WIDE, type PreviewDevice, type PreviewMode } from "./preview/live-preview";
@@ -13,7 +13,9 @@ import { useNotify } from "@/hooks/use-notify";
 import { failure } from "./notify-helpers";
 import { ProductArt } from "@/components/shared/product-art";
 import { SmartImage } from "@/components/shared/smart-image";
-import { FLAG_MAX_RECOMMENDED, FLAG_SUGGESTIONS, ProductFlag } from "@/components/shared/product-flag";
+import { ProductFlag } from "@/components/shared/product-flag";
+import { FlagManagerDialog, FlagPicker } from "./product-flags";
+import { useProductFlags } from "@/hooks/use-product-flags";
 import type { ArtKind } from "@/types/catalog";
 import { catalogProductSchema, fertilizerProductSchema } from "@/lib/products/schema";
 import { cn } from "@/lib/utils";
@@ -45,8 +47,10 @@ export type AdminProduct = {
   /** Long description: rich-text HTML (see components/shared/rich-text). */
   description: string;
   images?: string[];
-  /** Badge label (backend `flag`, max 100 chars, "" = none) – e.g. "Bán chạy", "Hàng mới". */
+  /** Badge label NAME (backend `flag.name`) – e.g. "Bán chạy"; shown in the table and preview. */
   flag?: string;
+  /** Backend label id (`flag.id`), `null`/`undefined` = no label. Saved as `flag_id`. */
+  flagId?: number | null;
   featured?: boolean;
   isNew?: boolean;
   // fertilizer
@@ -93,7 +97,7 @@ const blank = (site: AdminSite): AdminProduct =>
 
 /** Keeps only the fields of the right product kind before validating / submitting. */
 function payload(site: AdminSite, p: AdminProduct) {
-  const common = { slug: p.slug, name: p.name, categorySlug: p.categorySlug, sku: p.sku, shortDescription: p.shortDescription, description: p.description, featured: p.featured || undefined, isNew: p.isNew || undefined, published: p.published !== false, flag: (p.flag ?? "").trim() };
+  const common = { slug: p.slug, name: p.name, categorySlug: p.categorySlug, sku: p.sku, shortDescription: p.shortDescription, description: p.description, featured: p.featured || undefined, isNew: p.isNew || undefined, published: p.published !== false, flagId: p.flagId ?? null };
 
   if (site === "phanbon") return { ...common, images: p.images ?? [], packing: p.packing ?? [], origin: p.origin ?? "", ingredients: p.ingredients ?? [], uses: p.uses ?? [], usage: p.usage ?? [], crops: p.crops ?? [] };
   return { ...common, brand: p.brand ?? "", keySpec: p.keySpec ?? "", specs: p.specs ?? [], highlights: p.highlights ?? [], art: p.art, images: p.images?.length ? p.images : undefined };
@@ -156,8 +160,9 @@ export function ProductManager({ site, categories, brands, preview, initialView 
   const [duplicating, setDuplicating] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("");
-  // label filter: "" = every product, NO_FLAG = products without a label, otherwise one label (case-insensitive)
+  // label filter: "" = every product, otherwise a label id of the site's catalog (backend `flag_id`)
   const [flagFilter, setFlagFilter] = useState("");
+  const [managingFlags, setManagingFlags] = useState(false);
   const [sortBy, setSortBy] = useState<AdminSortBy>(DEFAULT_SORT);
   const [order, setOrder] = useState<SortOrder>("desc");
   const [editing, setEditing] = useState<{ original: string | null; data: AdminProduct } | null>(null);
@@ -178,19 +183,11 @@ export function ProductManager({ site, categories, brands, preview, initialView 
   const categoryId = cat ? beCategories.data?.find((c) => c.slug === cat)?.id : undefined;
   const name = useDebouncedValue(q.trim(), 300);
 
-  // label options: labels in use, with counts (case-insensitive)
-  const flags = useMemo(() => {
-    const m = new Map<string, { flag: string; n: number }>();
-    for (const p of products) {
-      const f = p.flag?.trim();
-      if (!f) continue;
-      const k = f.toLocaleLowerCase("vi");
-      const hit = m.get(k);
-      if (hit) hit.n++;
-      else m.set(k, { flag: f, n: 1 });
-    }
-    return [...m.values()].sort((a, b) => b.n - a.n || a.flag.localeCompare(b.flag, "vi"));
-  }, [products]);
+  // label options: the site's label catalog (GET /api/v1/product-flags?site_type=)
+  const flagCatalog = useProductFlags(SITE_TYPE_OF[site]);
+  const flags = useMemo(() => flagCatalog.data ?? [], [flagCatalog.data]);
+  // the selected label was deleted (here or by another admin): drop the filter instead of a 0-row list
+  if (flagFilter && flagCatalog.isSuccess && !flags.some((f) => String(f.id) === flagFilter)) setFlagFilter("");
 
   // backend pagination: 15 per page; the hook only tracks the page (back to 1 when a filter/tab changes)
   const [pageInfo, setPageInfo] = useState({ pages: 1, total: 0 });
@@ -201,7 +198,7 @@ export function ProductManager({ site, categories, brands, preview, initialView 
     view,
     name,
     categoryId,
-    flag: flagFilter,
+    flagId: flagFilter ? Number(flagFilter) : undefined,
     sortBy,
     order,
   });
@@ -311,6 +308,7 @@ export function ProductManager({ site, categories, brands, preview, initialView 
 
   return (
     <>
+      {managingFlags && <FlagManagerDialog site={site} onClose={() => setManagingFlags(false)} onDeleted={(id) => String(id) === flagFilter && setFlagFilter("")} />}
       <PageHeader wide
         icon={<Package />}
         title={meta.title}
@@ -360,9 +358,12 @@ export function ProductManager({ site, categories, brands, preview, initialView 
             <select value={flagFilter} onChange={(e) => setFlagFilter(e.target.value)} aria-label="Lọc theo nhãn" className={FILTER_SELECT}>
               <option value="">Mọi nhãn</option>
               {flags.map((f) => (
-                <option key={f.flag} value={f.flag}>{f.flag} ({f.n})</option>
+                <option key={f.id} value={f.id}>{f.name}</option>
               ))}
             </select>
+            <button type="button" onClick={() => setManagingFlags(true)} className={cn(FILTER_SELECT, "inline-flex items-center gap-1.5 px-2.5 hover:bg-hub-ink/5")}>
+              <Tag className="size-4" aria-hidden /> Quản lý nhãn
+            </button>
             <span className="mx-1 hidden h-5 w-px bg-hub-line sm:block" aria-hidden />
             <select value={sortBy} onChange={(e) => { const v = e.target.value as AdminSortBy; setSortBy(v); setOrder(v === "name" ? "asc" : "desc"); }} aria-label="Sắp xếp theo" className={FILTER_SELECT}>
               {ADMIN_SORTS.map((o) => (
@@ -467,7 +468,7 @@ export function ProductManager({ site, categories, brands, preview, initialView 
                   {site !== "phanbon" && <td className="break-words px-3 py-2 text-hub-ink/75">{p.brand}</td>}
                   <td className="break-words px-3 py-2 tabular-nums text-hub-ink/75">{site === "phanbon" ? p.sku : p.keySpec}</td>
                   <td className="px-3 py-2">
-                    {p.flag && <ProductFlag flag={p.flag} size="sm" />}
+                    {p.flag && <ProductFlag flag={p.flag} size="sm" className="max-w-full" />}
                   </td>
                   <td className="whitespace-nowrap px-3 py-2 text-[12px] tabular-nums text-hub-ink/60">
                     {p.updatedAt ? (
@@ -806,7 +807,16 @@ function ProductPeek({ site, original, initial, categories, brands: _brands /* T
           </div>
 
           <div className="mt-6 space-y-6">
-            <FlagField value={p.flag ?? ""} onChange={set("flag")} error={err("flag")} />
+            <FlagPicker
+              site={site}
+              value={p.flagId ?? null}
+              name={p.flag}
+              error={err("flagId")}
+              onChange={(id, name) => {
+                setServerErrors({});
+                setP((d) => ({ ...d, flagId: id, flag: name }));
+              }}
+            />
 
             {/* two descriptions: SHORT (card + top of the detail page) and LONG (the "Chi tiết sản phẩm" block) */}
             <div data-tour="peek-short" className="space-y-6">
@@ -896,48 +906,6 @@ function ProductPeek({ site, original, initial, categories, brands: _brands /* T
           </div>
         </div>
       </aside>
-    </div>
-  );
-}
-
-/**
- * Product label (backend `flag`): free text up to 100 chars, with one-click suggestions.
- * Shown as a badge in the top-left corner of the product card and photo. Empty = no badge.
- */
-function FlagField({ value, onChange, error }: { value: string; onChange: (v: string) => void; error?: string }) {
-  const current = value.trim();
-  return (
-    <div data-tour="peek-flags" className="space-y-2">
-      <TextField
-        label="Nhãn sản phẩm"
-        value={value}
-        onChange={(v) => onChange(v.slice(0, 100))}
-        error={error}
-        recommended={FLAG_MAX_RECOMMENDED}
-        placeholder="Để trống nếu không cần nhãn"
-        hint="Hiện ở góc trên bên trái ảnh sản phẩm (thẻ danh sách và trang chi tiết). Nên ngắn: 1–3 chữ."
-      />
-      <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Nhãn gợi ý">
-        {FLAG_SUGGESTIONS.map((s) => {
-          const on = current.toLowerCase() === s.toLowerCase();
-          return (
-            <button
-              key={s}
-              type="button"
-              aria-pressed={on}
-              onClick={() => onChange(on ? "" : s)}
-              className={cn("rounded-full border px-2.5 py-1 text-[12px] transition-colors", on ? "border-hub-blue bg-hub-blue-tint text-hub-blue" : "border-hub-line text-hub-ink/70 hover:bg-hub-canvas")}
-            >
-              {s}
-            </button>
-          );
-        })}
-        {current && (
-          <span className="ml-auto inline-flex items-center gap-2 text-[12px] text-hub-ink/50">
-            Xem trước <ProductFlag flag={current} size="sm" />
-          </span>
-        )}
-      </div>
     </div>
   );
 }

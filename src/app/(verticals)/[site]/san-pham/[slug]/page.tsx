@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/shared/json-ld";
 import { getCategories, getProduct, getProducts } from "@/lib/data/catalog";
+import { getCatalogSuggestionPool } from "@/lib/products/server";
 import { absoluteUrl } from "@/lib/site";
 import { resolveSite } from "@/lib/site-params";
 import { CATALOG_SITES, isCatalogSite } from "@/lib/verticals";
@@ -51,10 +52,12 @@ export default async function ProductDetail({ params }: { params: Params }) {
   const { site: rawSite, slug } = await params;
   const { site, vertical } = await resolveSite(rawSite);
   // every read at once – in sequence they were ~5 backend round trips (2–3 s) on a fresh render
+  // Suggestions: 2 small reads once the product's category is known (no longer the site's whole product list).
+  const productP = getProduct(site, slug);
   const [settings, product, allProducts, categories, detailCopy] = await Promise.all([
     getSettings(),
-    getProduct(site, slug),
-    getProducts(site),
+    productP,
+    productP.then((p) => (p ? getCatalogSuggestionPool(site, p.categorySlug) : [])),
     getCategories(site),
     getWebContent("web.product.detail"),
   ]);

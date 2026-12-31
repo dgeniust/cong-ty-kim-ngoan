@@ -8,7 +8,7 @@ import { JsonLd } from "@/components/shared/json-ld";
 import type { Crumb } from "@/components/phanbon/catalog/breadcrumbs";
 import { getContent } from "@/lib/content/store";
 import { getFertilizerCategories } from "@/lib/categories/server";
-import { getFertilizerProduct as getProduct, getFertilizerProducts } from "@/lib/products/server";
+import { getFertilizerProduct as getProduct, getFertilizerProducts, getFertilizerSuggestionPool } from "@/lib/products/server";
 import { absoluteUrl } from "@/lib/site";
 import { siteNameFor } from "@/lib/site-name";
 import { prerenderParams } from "@/lib/api/prerender";
@@ -49,12 +49,14 @@ export default async function ProductDetailPage({ params }: { params: Params }) 
   // Every read starts at once: product, company content/settings, categories, the product list (suggestions) and
   // the detail copy. In sequence these were 5 backend round trips (~0.4–0.7 s each) = 2–3 s whenever the page had
   // to be rendered fresh (first visit of a new product, after an admin save). In parallel: the slowest one.
+  // Suggestions: 2 small reads once the product's category is known (no longer the site's whole product list).
+  const productP = getProduct(slug);
   const [product, { site }, settings, categories, allProducts, detailCopy] = await Promise.all([
-    getProduct(slug),
+    productP,
     getContent(),
     getSettings(),
     getFertilizerCategories(),
-    getFertilizerProducts(),
+    productP.then((p) => (p ? getFertilizerSuggestionPool(p.categorySlug) : [])),
     getWebContent("web.product.detail"),
   ]);
   if (!product) notFound();

@@ -59,8 +59,13 @@ export const getProducts = (site: CatalogSite) => getCatalogProducts(site);
 
 /** One product with its full description, or `undefined` on 404. */
 export const getProduct = (site: CatalogSite, slug: string) => getCatalogProduct(site, slug);
-/** Distinct non-empty brands of a site, sorted for the filter menu. */
-export const getBrands = async (site: CatalogSite) => [...new Set((await getCatalogProducts(site)).map((p) => p.brand).filter(Boolean))].sort((a, b) => a.localeCompare(b, "vi"));
+/**
+ * Distinct non-empty brands of a site for the brand filter. TODO(BE): the backend has no brand field yet, so every
+ * product's `brand` is "" and the list is always empty – it used to read EVERY product of the site on each listing
+ * view just to find that out. Restore the commented line when the backend adds brands (better: a brands endpoint).
+ */
+export const getBrands = async (_site: CatalogSite): Promise<string[]> => [];
+// export const getBrands = async (site: CatalogSite) => [...new Set((await getCatalogProducts(site)).map((p) => p.brand).filter(Boolean))].sort((a, b) => a.localeCompare(b, "vi"));
 /** Up to `limit` products, featured ones first (for home-page teasers). */
 export const getFeatured = async (site: CatalogSite, limit = 4) =>
   [...(await getCatalogProducts(site))].sort((a, b) => Number(!!b.featured) - Number(!!a.featured)).slice(0, limit);

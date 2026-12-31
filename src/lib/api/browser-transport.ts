@@ -41,8 +41,10 @@ export function redirectToLogin(reason: "expired" | "required" = "expired") {
 /** Resource whose public pages change after a successful admin write (`null` = nothing public). */
 function writtenResource(req: ApiRequest): AdminResource | null {
   if ((req.method ?? "GET") === "GET") return null;
-  const m = req.path.match(/^\/api\/v1\/admin\/(products|categories|news|common|image_common)\b/);
-  return m ? (m[1] as AdminResource) : null;
+  const m = req.path.match(/^\/api\/v1\/admin\/(products|product-flags|categories|news|common|image_common)\b/);
+  if (!m) return null;
+  // a label rename / delete changes the products that carry it (and the label filter) → product pages
+  return m[1] === "product-flags" ? "products" : (m[1] as AdminResource);
 }
 
 /** Hook set by the admin shell (avoids importing Server Actions into this isomorphic module). */
